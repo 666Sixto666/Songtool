@@ -189,11 +189,12 @@ audio{ width:100%; margin-top:8px; }
 #stapvak{ position:absolute; inset:0; z-index:2; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:12px; padding:14px max(16px, calc((100% - 560px) / 2)) calc(16px + var(--bot)); }
 #stapvak > *{ flex:none; }
 .stappenbalk{ flex:none; display:flex; gap:4px; padding:8px 10px; border-bottom:1px solid var(--line); }
-.stappenbalk button{ flex:1; min-width:0; padding:0 0 2px; background:none; border:none; border-radius:0; font-size:10px; color:var(--dim); display:flex; flex-direction:column; gap:4px; align-items:center; overflow:hidden; }
+.stappenbalk button{ flex:1; min-width:0; padding:0 0 2px; background:none; border:none; border-radius:0; font-size:10px; letter-spacing:-.02em; color:var(--dim); display:flex; flex-direction:column; gap:4px; align-items:center; overflow:hidden; }
 .stappenbalk i{ display:block; width:100%; height:4px; border-radius:2px; background:var(--line); }
 .stappenbalk .klaar i{ background:var(--accent2); }
 .stappenbalk .nu i{ background:var(--accent); }
 .stappenbalk .nu{ color:var(--accent); font-weight:600; }
+@media (max-width: 400px){ .stappenbalk button{ font-size:9px; } }
 .stapvoet{ flex:none; display:flex; gap:8px; padding:8px max(12px, calc((100% - 560px) / 2)) calc(8px + var(--bot)); background:var(--panel); border-top:1px solid var(--line); }
 .stapvoet > *{ min-height:44px; }
 .stapvoet .primair{ flex:1; }
@@ -240,6 +241,16 @@ body.typt .stapvoet, body.typt .stappenbalk{ display:none; }
 .d-veld{ margin:0; }
 .d-sugg{ align-self:flex-start; background:none; color:var(--muse); border-color:var(--line); border-radius:16px; padding:5px 11px; font-size:13px; }
 .d-knoplink{ flex:1; display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid var(--line); border-radius:9px; background:var(--panel2); color:var(--ink); text-decoration:none; font-size:14px; padding:6px 10px; }
+.ak-blad{ font-family:var(--serif); font-size:17px; line-height:1.15; }
+.ak-lijn{ display:flex; flex-wrap:wrap; column-gap:5px; row-gap:2px; margin:0 0 8px; }
+.ak-w{ display:inline-flex; flex-direction:column; align-items:flex-start; background:none; border:none; border-radius:6px; padding:2px 2px 3px; margin:0; font:inherit; color:var(--ink); min-height:0; }
+.ak-w:active, .ak-w:focus-visible{ background:var(--panel2); outline:none; }
+.ak-w .ak-a{ font-family:var(--mono); font-weight:700; font-size:13px; color:var(--accent); min-height:16px; white-space:pre; }
+.ak-w:not(.met) .ak-a{ border-bottom:1px dashed var(--line); min-width:14px; }
+.ak-sectie{ font-family:var(--sans); font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--accent2); margin:12px 0 6px; }
+.ak-notitie{ font-style:italic; color:var(--dim); font-size:14px; margin:0 0 6px; }
+.ak-leeg{ height:6px; }
+.ak-alleen{ display:block; font-family:var(--mono); font-weight:700; color:var(--accent); background:none; border:1px dashed var(--line); border-radius:8px; padding:4px 10px; margin:0 0 8px; font-size:14px; min-height:0; }
 .d-melodie{ display:flex; flex-direction:column; gap:6px; padding:8px 0; border-bottom:1px solid var(--line); }
 .d-rij.d-los.rij > *{ flex:none; }
 .rij.d-los > *{ flex:none; }
@@ -334,7 +345,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '5 nov, 3';
+var SONGTOOL_VERSIE = '14 nov, 1';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -584,6 +595,7 @@ function toonBalk(){
     balk.appendChild(el('button', { klasse: 'chip sectie', tekst: '＋ Uit Fragments', onclick: function(){ openLade('frag'); } }));
     balk.appendChild(el('button', { klasse: 'chip sectie', style: 'color:var(--muse)', tekst: '✦ Muze', onclick: toonMuze }));
   } else if (modus === 'bewerk') {
+    if (ROL === 'vol') balk.appendChild(el('button', { klasse: 'chip sectie acc', tekst: '☝ Aantikken', title: 'Akkoorden plaatsen door op een woord te tikken', onclick: function(){ ui.akkTekst = false; lsSet(UI_KEY, ui); editor.blur(); tekenHoofd(); } }));
     var invoer = el('input', { type: 'text', placeholder: '+ akkoord', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done' });
     invoer.addEventListener('keydown', function(e){
       if (e.key === 'Enter') { e.preventDefault(); var a = invoer.value.trim().replace(/[\[\]]/g, ''); if (a) { invoer.value = ''; voegIn('[' + a + ']'); } }
@@ -1543,7 +1555,9 @@ function studioVersies(s){
 }
 var STAPNAAM = { gids: 'Gids', opname: 'Opname', drums: 'Drums', keys: 'Keys', mix: 'Mix', master: 'Master', bewaar: 'Bewaar' };
 function stapChips(x){
-  return el('div', { klasse: 'statuschips' }, Object.keys(STAPNAAM).map(function(k){
+  var st = x.stappen || {}, idee = st.gids !== undefined && st.opname !== 'klaar';
+  var welke = Object.keys(STAPNAAM).filter(function(k){ return idee ? (k === 'gids' || k === 'opname') : k !== 'gids' && k !== 'opname'; });
+  return el('div', { klasse: 'statuschips' }, welke.map(function(k){
     var v = (x.stappen || {})[k] || 'open';
     return el('span', { klasse: 'sc ' + v, tekst: ({ klaar: '✓ ', oud: '• ', uit: '– ', open: '○ ' }[v] || '') + STAPNAAM[k] });
   }));
@@ -1592,7 +1606,7 @@ function toonStudio(){
       } })]));
       blok.appendChild(speler);
     });
-    if (!(x.exports || []).some(function(e){ return e.mp3; })) blok.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Nog geen export: maak er een in de Studio (Exporteren, met "Ook in Dropbox"), dan kun je hier luisteren, ook buitenshuis.' }));
+    if (!(x.exports || []).some(function(e){ return e.mp3; })) blok.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Nog niets afgewerkt. Bewaar het in de Studio (stap Bewaar), dan kun je hier luisteren, ook buitenshuis.' }));
     var link = studioLink(x);
     if (link) blok.appendChild(el('div', { klasse: 'knoppen' }, [el('a', { href: link, target: '_blank', rel: 'noopener', klasse: 'd-knoplink', tekst: 'Open in de Studio ↗ (thuis, zelfde wifi als de laptop)' })]));
     inhoud.push(blok);
@@ -1630,7 +1644,7 @@ var SCHRIJFSTAPPEN = [['tekst', 'Tekst'], ['vorm', 'Vorm'], ['akkoorden', 'Akkoo
 var FEELS = { recht: 'Recht', licht: 'Licht swingend', shuffle: 'Shuffle' };
 function schrijfVan(s){ return s.schrijf || {}; }
 function stapNaam(k){ return SCHRIJFSTAPPEN.filter(function(x){ return x[0] === k; })[0][1]; }
-function isEditorStap(){ return stapNu === 'tekst' || stapNu === 'akkoorden'; }
+function isEditorStap(){ return stapNu === 'tekst' || (stapNu === 'akkoorden' && !!ui.akkTekst); }
 
 // ---------- ongedaan maken ----------
 // ↶ onthoudt elke wijziging zolang de app open staat; ⧖ (s.versies) blijft bewaard en reist mee tussen toestellen.
@@ -1687,7 +1701,7 @@ function toonTijd(){
   var vast = (schrijfVan(s).vast || []).slice().reverse(), oud = (s.versies || []).slice().reverse();
   function rij(titel, v, klasse){
     return el('div', { klasse: 'd-rij' }, [el('div', { klasse: 'd-groei' }, [el('div', { klasse: klasse || '', tekst: titel }),
-      el('div', { klasse: 'zacht klein d-kort', tekst: (v.lyrics || '').replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70) || '(leeg)' })]),
+      el('div', { klasse: 'zacht klein d-kort', tekst: (v.lyrics || '').replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70) || '(leeg)' })]),
       el('button', { tekst: 'Terug', onclick: function(){ zetTerug(s, v); sluitVel(); toastActie('Teruggezet', 'Ongedaan', maakOngedaan); } })]);
   }
   var lijst = vast.map(function(v){ return rij('Versie ' + v.versie + ' · ' + wanneer(v.tijd), v, 'd-acc'); })
@@ -1755,7 +1769,7 @@ function tekenHoofd(){
 function nietVerbonden(){
   return el('div', { klasse: 'd-kader' }, [
     el('b', { tekst: 'Dit venster is nog niet verbonden met Dropbox' }),
-    el('p', { klasse: 'zacht klein', style: 'margin:0', tekst: 'Je nummers staan veilig in Dropbox. Verbind om ze hier te zien: het is eenmalig op dit toestel.' }),
+    el('p', { klasse: 'zacht klein', style: 'margin:0', tekst: Object.keys(db.songs).length ? 'Wat je hier schrijft, staat nu alleen op dit toestel. Verbind eenmalig, dan is het overal hetzelfde en veilig in Dropbox.' : 'Je nummers staan veilig in Dropbox. Verbind om ze hier te zien: het is eenmalig op dit toestel.' }),
     el('div', { klasse: 'knoppen', style: 'margin-top:0' }, [el('button', { klasse: 'primair', tekst: '☁ Verbind met Dropbox', onclick: toonSync }),
       el('button', { tekst: 'Back-up importeren', onclick: function(){ $('bestandJson').click(); } })])]);
 }
@@ -1931,7 +1945,7 @@ function voetVolgende(voet, label, actie){
 }
 function tekenStap(vak, voet){
   var s = huidig(); if (!s) { hoofd = 'writing'; return tekenHoofd(); }
-  ({ vorm: stapVorm, melodie: stapMelodie, feel: stapFeel, idee: stapIdee, klaar: stapVast })[stapNu](vak, s, voet);
+  ({ vorm: stapVorm, akkoorden: stapAkkoorden, melodie: stapMelodie, feel: stapFeel, idee: stapIdee, klaar: stapVast })[stapNu](vak, s, voet);
   if (stapNu !== 'klaar') voetVolgende(voet);
 }
 function wijzigVeld(s, fn){ onthoud(s); fn(); s.updated = stempel(s.updated); gewijzigd(); toonKop(); tekenHoofd(); }
@@ -1962,7 +1976,7 @@ function stapVorm(vak, s){
   vak.appendChild(el('h2', { klasse: 'd-vraag', tekst: 'Hoe zit het in elkaar?' }));
   if (!b.lijst.length) vak.appendChild(el('p', { klasse: 'zacht', tekst: 'Nog geen secties. Voeg er een toe, of zet {Vers} en {Refrein} in je tekst.' }));
   vak.appendChild(el('div', { klasse: 'd-lijst' }, b.lijst.map(function(x, i){
-    var eerste = x.regels.join(' ').replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ').replace(/\s+/g, ' ').trim();
+    var eerste = x.regels.join(' ').replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, ' ').replace(/\s+/g, ' ').trim();
     return el('div', { klasse: 'd-rij' }, [
       el('button', { klasse: 'd-groei d-plat', onclick: function(){ vormMenu(s, i); } }, [el('span', { klasse: 'd-kort', tekst: x.naam }), el('span', { klasse: 'zacht klein d-kort', tekst: eerste.slice(0, 44) || 'leeg' })]),
       el('button', { klasse: 'd-klein', tekst: '↑', 'aria-label': 'Hoger', disabled: i === 0 ? 'disabled' : null, onclick: function(){ var k = b.lijst.splice(i, 1)[0]; b.lijst.splice(i - 1, 0, k); zetVorm(s, b); } }),
@@ -2030,6 +2044,84 @@ function suggestieKnop(s, lijst){
     }
     openVel('Suggesties', lijst.map(rij));
   } });
+}
+
+// Akkoorden: tik op een woord. Het akkoord komt vlak vóór dat woord in de tekst, zoals [G]woord.
+function akkRegel(raw){
+  var plat = '', naarRaw = [], akk = [], i = 0;
+  while (i < raw.length) {
+    if (raw[i] === '[') { var e = raw.indexOf(']', i); if (e < 0) e = raw.length - 1; akk.push({ pos: plat.length, van: i, tot: e + 1, naam: raw.slice(i + 1, e) }); i = e + 1; continue; }
+    naarRaw.push(i); plat += raw[i]; i++;
+  }
+  naarRaw.push(raw.length);
+  var woorden = [], m, re = /\S+/g;
+  while ((m = re.exec(plat))) woorden.push({ van: m.index, tot: m.index + m[0].length, tekst: m[0], akk: [] });
+  akk.forEach(function(a){
+    var w = woorden.filter(function(x){ return x.tot > a.pos; })[0] || woorden[woorden.length - 1];
+    if (w) w.akk.push(a); else woorden.push({ van: plat.length, tot: plat.length, tekst: '', akk: [a] });
+  });
+  return { plat: plat, woorden: woorden, naarRaw: naarRaw };
+}
+function isAkkoordRegel(t){
+  var d = t.split(/\s+/).filter(Boolean);
+  return d.length > 0 && d.some(function(x){ return /^[A-G]/.test(x); }) && d.every(function(x){ return /^(\|+:?|:?\|+|x\d+|\d+x|-|%|[A-G][#b]?(m|maj|min|dim|aug|sus|add)?\d*(sus\d)?(\/[A-G][#b]?)?)$/.test(x); });
+}
+function toonladder(key){
+  var m = /^([A-G][#b]?)(m(?!aj))?/.exec(key || ''); if (!m || NOOT[m[1]] === undefined) return [];
+  var r = NOOT[m[1]], mol = /b/.test(m[1]) || ['F', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm'].indexOf(m[0]) >= 0 || (!m[2] && 'F Bb Eb Ab Db Gb'.split(' ').indexOf(m[1]) >= 0);
+  var trappen = m[2] ? [[0, 'm'], [3, ''], [5, 'm'], [7, 'm'], [7, ''], [8, ''], [10, '']] : [[0, ''], [2, 'm'], [4, 'm'], [5, ''], [7, ''], [9, 'm']];
+  return trappen.map(function(t){ return (mol ? NOTEN_MOL : NOTEN_KRUIS)[(r + t[0]) % 12] + t[1]; });
+}
+function zetRegel(s, li, nieuw){
+  var rg = String(s.lyrics || '').split('\n'), y = $('stapvak').scrollTop;
+  if (rg[li] === nieuw) return;
+  onthoud(s); rg[li] = nieuw; s.lyrics = rg.join('\n'); s.updated = stempel(s.updated); editor.value = s.lyrics;
+  gewijzigd(); tekenHoofd(); $('stapvak').scrollTop = y;
+}
+function kiesAkkoord(s, li, w, info){
+  var raw = String(s.lyrics || '').split('\n')[li], bestaand = w.akk[0];
+  var gebruikt = gebruikteAkkoorden(s.lyrics), ladder = toonladder(s.key).filter(function(a){ return gebruikt.indexOf(a) < 0; });
+  function zet(naam){
+    sluitVel();
+    var nieuw = bestaand ? raw.slice(0, bestaand.van) + '[' + naam + ']' + raw.slice(bestaand.tot)
+                         : raw.slice(0, info.naarRaw[w.van]) + '[' + naam + ']' + raw.slice(info.naarRaw[w.van]);
+    zetRegel(s, li, nieuw); ui.laatsteAkk = naam;
+  }
+  var vrij = el('input', { type: 'text', placeholder: 'Ander akkoord, bv. Gsus4', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done' });
+  vrij.addEventListener('keydown', function(e){ if (e.key === 'Enter' && vrij.value.trim()) { e.preventDefault(); zet(vrij.value.trim().replace(/[\[\]\s]/g, '')); } });
+  function rij(lijst){ return el('div', { klasse: 'statuschips' }, lijst.map(function(a){ return el('button', { klasse: 'chip' + (bestaand && bestaand.naam === a ? ' aan' : ''), tekst: a, onclick: function(){ zet(a); } }); })); }
+  openVel((bestaand ? bestaand.naam + ' op ' : 'Akkoord op ') + '"' + (w.tekst || '…') + '"', [
+    gebruikt.length ? el('p', { klasse: 'zacht klein', style: 'margin:0 0 4px', tekst: 'In dit nummer' }) : null, gebruikt.length ? rij(gebruikt) : null,
+    ladder.length ? el('p', { klasse: 'zacht klein', style: 'margin:8px 0 4px', tekst: 'Uit ' + s.key }) : null, ladder.length ? rij(ladder) : null,
+    el('div', { klasse: 'rij', style: 'margin-top:8px' }, [vrij, el('button', { klasse: 'primair', style: 'flex:none', tekst: 'Zet', onclick: function(){ if (vrij.value.trim()) zet(vrij.value.trim().replace(/[\[\]\s]/g, '')); } })]),
+    bestaand ? el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'gevaar', tekst: 'Haal ' + bestaand.naam + ' weg', onclick: function(){ sluitVel(); zetRegel(s, li, raw.slice(0, bestaand.van) + raw.slice(bestaand.tot)); } })]) : null]);
+}
+function stapAkkoorden(vak, s){
+  vak.appendChild(el('div', { klasse: 'd-rij d-los' }, [el('h2', { klasse: 'd-vraag d-groei', tekst: 'Welke akkoorden?' }),
+    el('button', { klasse: 'plat zacht', tekst: '✎ Tekstvak', title: 'De tekst met [akkoorden] zelf bewerken', onclick: function(){ ui.akkTekst = true; lsSet(UI_KEY, ui); tekenHoofd(); } })]));
+  vak.appendChild(el('p', { klasse: 'zacht klein', style: 'margin:0', tekst: 'Tik op een woord om er een akkoord op te zetten, of op een akkoord om het te wijzigen.' }));
+  var blad = el('div', { klasse: 'ak-blad' });
+  String(s.lyrics || '').split('\n').forEach(function(raw, li){
+    var t = raw.trim(), sec = t.match(/^\{([^:}]+)\}$/);
+    if (!t) { blad.appendChild(el('div', { klasse: 'ak-leeg' })); return; }
+    if (sec) { blad.appendChild(el('div', { klasse: 'ak-sectie', tekst: sec[1] })); return; }
+    if (/^\{c:/i.test(t)) { blad.appendChild(el('div', { klasse: 'ak-notitie', tekst: t.replace(/^\{c:\s*|\}$/gi, '') })); return; }
+    var haak = /^\[[^\]]+\]$/.test(t);
+    if (haak || isAkkoordRegel(t)) {     // een regel met enkel akkoorden: als geheel bewerken
+      blad.appendChild(el('button', { klasse: 'ak-alleen', tekst: haak ? t.slice(1, -1) : t, onclick: function(){
+        var inp = el('input', { type: 'text', value: haak ? t.slice(1, -1) : t, autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false' });
+        openVel('Regel met enkel akkoorden', [inp, el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Bewaar', onclick: function(){ sluitVel(); var v = inp.value.trim(); zetRegel(s, li, !v ? '' : (haak ? '[' + v + ']' : v)); } })])]);
+      } }));
+      return;
+    }
+    var info = akkRegel(raw), lijn = el('div', { klasse: 'ak-lijn' });
+    info.woorden.forEach(function(w){
+      lijn.appendChild(el('button', { klasse: 'ak-w' + (w.akk.length ? ' met' : ''), onclick: function(){ kiesAkkoord(s, li, w, info); } }, [
+        el('span', { klasse: 'ak-a', tekst: w.akk.map(function(a){ return a.naam; }).join(' ') || ' ' }), el('span', { klasse: 'ak-t', tekst: w.tekst || '·' })]));
+    });
+    blad.appendChild(lijn);
+  });
+  vak.appendChild(blad);
 }
 
 // Opnames in een stap: altijd een gewoon fragment, gekoppeld aan het nummer.
@@ -2116,7 +2208,7 @@ function stapVast(vak, s, voet){
   var veranderd = !l || l.lyrics !== (s.lyrics || '') || l.key !== (s.key || '') || l.bpm !== (s.bpm || '') || l.feel !== (sv.feel || '') || l.richting !== (sv.richting || '');
   vak.appendChild(el('h2', { klasse: 'd-vraag', tekst: l && !veranderd ? 'Versie ' + l.versie + ' staat vast' : 'Klaar voor de Studio?' }));
   var inhoud = [['tekst', 'Tekst'], ['vorm', 'Vorm: ' + blokVan(s.lyrics).lijst.length + ' secties'], ['akkoorden', 'Akkoorden'], ['melodie', 'Melodie'],
-    ['feel', [s.bpm ? s.bpm + ' BPM' : 'Tempo', sv.feel ? FEELS[sv.feel] : 'feel'].join(', ')], ['idee', 'Idee-opname']];
+    ['feel', (s.bpm ? s.bpm + ' BPM' : 'Tempo nog open') + ', ' + (sv.feel ? FEELS[sv.feel].toLowerCase() : 'feel nog open')], ['idee', 'Idee-opname']];
   vak.appendChild(el('div', { klasse: 'd-lijst' }, inhoud.map(function(x){
     var ok = stapKlaar(s, x[0]);
     return el('button', { klasse: 'd-rijknop', onclick: function(){ naarStap(x[0]); } }, [el('span', { klasse: ok ? 'd-ok' : 'zacht', tekst: ok ? '✓' : '○' }), el('span', { klasse: 'd-groei', tekst: x[1] }), el('span', { klasse: 'zacht', tekst: '›' })]);
