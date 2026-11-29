@@ -314,11 +314,14 @@ body.bandmodus .toast{ bottom:calc(24px + var(--bot)) !important; }
 
 /* click-balk en schets voor de bandmodus (nakijkronde OpenCode, 29/11) */
 #bspeler .brij:first-child{ flex-wrap:wrap; gap:6px 8px; }
-#bspeler .click-knop{ min-width:120px; min-height:48px; border-radius:12px; font-size:17px; font-weight:700; }
+#bspeler .click-knop{ min-width:100px; min-height:48px; border-radius:12px; font-size:17px; font-weight:700; }
 #bspeler .brij:first-child .chip.sectie{ flex:none; min-width:46px; min-height:46px; font-size:20px; line-height:1; }
-#bspeler .brij:first-child .toon{ min-width:96px; font-size:17px; color:var(--accent); }
+#bspeler .brij:first-child .toon{ min-width:72px; font-size:17px; color:var(--accent); }
 #bspeler .btijd{ flex:1 0 100%; margin-left:0; text-align:center; font-family:var(--mono); font-size:14px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:6px 8px; }
 @media (max-width:430px){ #bspeler .brij + .brij{ display:none; } }
+#bspeler .brij:first-child{ gap:6px; }
+#bspeler .brij:first-child .chip.sectie{ min-width:42px; }
+#bspeler #bkliksnel{ min-width:0; padding:0 10px; font-size:15px; }
 .maat-rij.schets .maat{ border-style:dashed; background:var(--panel2); }
 </style>
 </head>
@@ -396,7 +399,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '29 nov, 2';
+var SONGTOOL_VERSIE = '29 nov, 3';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2555,12 +2558,21 @@ function bSongs(){ return (bstof.band && bstof.band.songs) || {}; }
 function bOpn(id){ return ((bstof.opnames && bstof.opnames.songs) || {})[id] || null; }
 // akkoorden in een regel: [Am] vóór een woord ([Bm A x2] mag), of een regel met enkel akkoorden ('| Am | F |', 'Am F x2')
 function bAkkoordWoord(a){ return /^[A-G][#b]?[a-zA-Z0-9#+°ø()]*(\/[A-G][#b]?)?$/.test(a) && a.length <= 12; }
+function bHerhaalReeks(woorden){   // 'Am F x2' of '2x' herhaalt wat ervoor staat (hoogstens 8 keer)
+  var uit = [];
+  woorden.forEach(function(a){
+    var h = /^(?:x|×)(\d+)$|^(\d+)(?:x|×)$/i.exec(a);
+    if (h) { var n = Math.min(8, parseInt(h[1] || h[2], 10) || 1), reeks = uit.slice(); for (var i = 1; i < n; i++) uit = uit.concat(reeks); }
+    else if (bAkkoordWoord(a)) uit.push(a);
+  });
+  return uit;
+}
 function bAkkoordenOpRegel(raw){
   var uit = [], m, re = /\[([^\]]*)\]/g;
-  while ((m = re.exec(raw)) !== null) m[1].trim().split(/\s+/).forEach(function(a){ if (bAkkoordWoord(a)) uit.push(a); });
+  while ((m = re.exec(raw)) !== null) uit = uit.concat(bHerhaalReeks(m[1].trim().split(/\s+/)));
   if (uit.length) return uit;
   var t = raw.trim();
-  return t && !/^\{/.test(t) && isAkkoordRegel(t) ? t.split(/\s+/).filter(bAkkoordWoord) : [];
+  return t && !/^\{/.test(t) && isAkkoordRegel(t) ? bHerhaalReeks(t.split(/\s+/)) : [];
 }
 // schets in de vorm van een opname, uit de akkoorden van Tom (zonder Studio-opname)
 function bSchets(s){
@@ -2740,14 +2752,19 @@ function bTijdVanMaat(o, m){ return (o.maat1_op || 0) + (m - 1) * bMaatS(o); }
 function bMaatVanTijd(o, t){ return Math.floor((t - (o.maat1_op || 0)) / bMaatS(o)) + 1; }
 function bSpelerStop(){ if (bAudio) { bAudio.pause(); bAudio = null; } bLus = null; cancelAnimationFrame(bRaf); bKlikStop(); }
 // click zonder opname: één AudioContext, korte klikjes en een planner met lookahead
-var bKlikCtx = null, bKlik = null;
+var bKlikCtx = null, bKlik = null, bKlikSnel = 1, bKlikSlaap = null;   // eigen snelheid: los van het meespelen op een opname
 var bKlikLock = null;
 function bKlikWakker(aan){   // scherm aan zolang de click loopt (een vergrendeld scherm stopt de timers)
   if (bKlikLock) { bKlikLock.release().catch(function(){}); bKlikLock = null; }
   if (aan && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then(function(w){ if (bKlik) bKlikLock = w; else w.release().catch(function(){}); }).catch(function(){});
 }
 function bKlikStop(){
-  if (bKlik) { clearTimeout(bKlik.timer); bKlik = null; bKlikWakker(false); }
+  if (bKlik) {
+    clearTimeout(bKlik.timer);
+    try { bKlik.uit.gain.setValueAtTime(0, bKlikCtx.currentTime); } catch (e) {}   // al geplande tikken niet meer laten horen
+    bKlik = null; bKlikWakker(false);
+    clearTimeout(bKlikSlaap); bKlikSlaap = setTimeout(function(){ if (!bKlik && bKlikCtx && bKlikCtx.suspend) bKlikCtx.suspend(); }, 400);   // batterij sparen
+  }
   var knop = document.querySelector('#bspeler .click-knop'); if (knop) knop.textContent = '▶ Click';
   var tel = $('bkliktel'); if (tel) tel.textContent = 'Één maat intellen';
 }
@@ -2759,7 +2776,8 @@ function bKlikBpm(s, o){
 }
 function bKlikLabel(){
   if (!bKlik) return 'Één maat intellen';
-  var i = bKlik.tel - 1;
+  var i = bKlik.gehoord;   // de tel die je nu hoort, niet de laatst geplande
+  if (i < 0) return 'Intellen…';
   if (i < bKlik.maat) return 'Intellen ' + (i + 1) + '/' + bKlik.maat;
   var j = i - bKlik.maat;
   return 'Maat ' + (Math.floor(j / bKlik.maat) + 1) + ' · tel ' + (j % bKlik.maat + 1);
@@ -2771,30 +2789,35 @@ function bKlikStart(s, o){
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 17+: ook hoorbaar met de schakelaar op stil
   if (bKlikCtx.resume) bKlikCtx.resume();   // aanmaken/resume bij de tik, ook op iOS
   try { var leeg = bKlikCtx.createBufferSource(); leeg.buffer = bKlikCtx.createBuffer(1, 1, 22050); leeg.connect(bKlikCtx.destination); leeg.start(0); } catch (e) {}
-  bKlikWakker(true);
-  bKlik = { timer: null, volgende: bKlikCtx.currentTime + 0.1, tel: 0, bpm: bKlikBpm(s, o),
+  clearTimeout(bKlikSlaap);
+  var uit = bKlikCtx.createGain(); uit.connect(bKlikCtx.destination);
+  bKlik = { timer: null, volgende: bKlikCtx.currentTime + 0.15, tel: 0, gehoord: -1, wachtrij: [], uit: uit, bpm: bKlikBpm(s, o),
             maat: Math.max(1, parseInt(String((o && o.maatsoort) || '4/4'), 10) || 4) };
+  bKlikWakker(true);
   bKlikPlan();
 }
 function bKlikPlan(){
   if (!bKlik) return;
-  var st = bKlik, nu = bKlikCtx.currentTime, per = 60 / (st.bpm * (bSnel || 1));
-  if (st.volgende < nu - 0.3) { st.volgende = nu + 0.1; st.tel = 0; }   // na slapen opnieuw intellen
+  var st = bKlik, nu = bKlikCtx.currentTime, per = 60 / (st.bpm * bKlikSnel);
+  if (st.volgende < nu - 0.3) { st.volgende = nu + 0.1; st.tel = 0; st.gehoord = -1; st.wachtrij = []; }   // na slapen opnieuw intellen
   while (st.volgende < nu + 0.2) {
     var soort = st.tel < st.maat ? 'intel' : (st.tel % st.maat === 0 ? 'accent' : 'gewoon');
-    bKlikPiep(st.volgende, soort);
+    bKlikPiep(st.volgende, soort, st.uit);
+    st.wachtrij.push({ t: st.volgende, tel: st.tel });
     st.tel++; st.volgende += per;
   }
+  while (st.wachtrij.length && st.wachtrij[0].t <= nu) st.gehoord = st.wachtrij.shift().tel;
   var tel = $('bkliktel'); if (tel) tel.textContent = bKlikLabel();
   st.timer = setTimeout(bKlikPlan, 50);
 }
-function bKlikPiep(tijd, soort){
+function bKlikPiep(tijd, soort, uit){
   var os = bKlikCtx.createOscillator(), g = bKlikCtx.createGain();
   os.type = 'sine'; os.frequency.value = soort === 'intel' ? 1200 : (soort === 'accent' ? 950 : 650);
   g.gain.setValueAtTime(0.0001, tijd);
   g.gain.exponentialRampToValueAtTime(soort === 'accent' ? 0.3 : 0.16, tijd + 0.003);
   g.gain.exponentialRampToValueAtTime(0.0001, tijd + 0.05);
-  os.connect(g); g.connect(bKlikCtx.destination);
+  os.connect(g); g.connect(uit || bKlikCtx.destination);
+  os.onended = function(){ os.disconnect(); g.disconnect(); };
   os.start(tijd); os.stop(tijd + 0.06);
 }
 function bSpelerToon(o, s){
@@ -2809,15 +2832,17 @@ function bSpelerToon(o, s){
       var nieuw = Math.max(30, Math.min(300, bKlikBpm(s, o) + d));
       ui.bandClick[bHuidig] = nieuw; lsSet(UI_KEY, ui);
       if (bKlik) bKlik.bpm = nieuw;
-      bSpelerToon(o, s);
+      toonTempo();
     }
+    function tempoTekst(){ var b = bKlikBpm(s, o); return Math.round(b * bKlikSnel) + ' BPM'; }
+    function toonTempo(){ var e = $('bklikbpm'); if (e) e.textContent = tempoTekst(); var k = $('bkliksnel'); if (k) { k.textContent = Math.round(bKlikSnel * 100) + '%'; k.classList.toggle('aan', bKlikSnel < 1); } }
     sp.appendChild(el('div', { klasse: 'brij' }, [
       el('button', { klasse: 'primair click-knop', style: 'flex:none', tekst: (bKlik ? '❚❚' : '▶') + ' Click', title: 'Click met één maat intellen en accent op tel 1', onclick: function(){
         if (bKlik) bKlikStop(); else bKlikStart(s, o); bSpelerToon(o, s); } }),
       el('button', { klasse: 'chip sectie', tekst: '−', title: '1 BPM trager', onclick: function(){ zetBpm(-1); } }),
-      el('span', { klasse: 'toon', tekst: String(bpm) + ' BPM' }),
+      el('span', { klasse: 'toon', id: 'bklikbpm', tekst: tempoTekst() }),
       el('button', { klasse: 'chip sectie', tekst: '＋', title: '1 BPM sneller', onclick: function(){ zetBpm(1); } }),
-      el('button', { klasse: 'chip sectie' + (bSnel < 1 ? ' aan' : ''), tekst: Math.round(bSnel * 100) + '%', title: 'Trager clicken', onclick: function(){ bSnel = bSnel === 1 ? 0.85 : (bSnel === 0.85 ? 0.75 : 1); bSpelerToon(o, s); } }),
+      el('button', { klasse: 'chip sectie' + (bKlikSnel < 1 ? ' aan' : ''), id: 'bkliksnel', tekst: Math.round(bKlikSnel * 100) + '%', title: 'Trager clicken (100, 85, 75 %)', onclick: function(){ bKlikSnel = bKlikSnel === 1 ? 0.85 : (bKlikSnel === 0.85 ? 0.75 : 1); toonTempo(); } }),
       el('span', { klasse: 'btijd', id: 'bkliktel', tekst: bKlikLabel() })
     ]));
     sp.appendChild(el('div', { klasse: 'brij' }, [el('span', { klasse: 'zacht klein', tekst: maat + '/4 · accent op tel 1 · één maat intellen' })]));
