@@ -311,6 +311,15 @@ body.bandmodus .toast{ bottom:calc(24px + var(--bot)) !important; }
 #live{ animation:live-in .18s ease-out; }
 @keyframes live-in{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce){ #live{ animation:none; } }
+
+/* click-balk en schets voor de bandmodus (nakijkronde OpenCode, 29/11) */
+#bspeler .brij:first-child{ flex-wrap:wrap; gap:6px 8px; }
+#bspeler .click-knop{ min-width:120px; min-height:48px; border-radius:12px; font-size:17px; font-weight:700; }
+#bspeler .brij:first-child .chip.sectie{ flex:none; min-width:46px; min-height:46px; font-size:20px; line-height:1; }
+#bspeler .brij:first-child .toon{ min-width:96px; font-size:17px; color:var(--accent); }
+#bspeler .btijd{ flex:1 0 100%; margin-left:0; text-align:center; font-family:var(--mono); font-size:14px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:6px 8px; }
+@media (max-width:430px){ #bspeler .brij + .brij{ display:none; } }
+.maat-rij.schets .maat{ border-style:dashed; background:var(--panel2); }
 </style>
 </head>
 <body>
@@ -387,7 +396,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '29 nov, 1';
+var SONGTOOL_VERSIE = '29 nov, 2';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -1155,6 +1164,7 @@ var MUZE_FOCUS = [
   { id: 'haperingen', naam: 'Haperingen', vraag: 'Wijs op inhoudelijke haperingen: tegenspraak, onduidelijke verwijzingen (wie is "you", "she", "they"?), beelden die botsen, wissels in tijd of perspectief die niet bedoeld lijken, regels die iets uitleggen wat al getoond werd, clichés die net te vertrouwd zijn. Zeg bij elk punt ook of het gezongen misschien net werkt.' },
   { id: 'schrijfstijl', naam: 'Schrijfstijl', vraag: 'Kijk naar het schrijven zelf: woordkeuze, ritme van de taal, rijm en klank, concreet tegenover abstract, wat er uitgelegd wordt en wat er weggelaten is. Wat is hier eigen aan mijn stem? Wat klinkt geleend of braaf? Noem bij elk punt de regel.' },
   { id: 'perspectief', naam: 'Perspectief', vraag: 'Wie spreekt hier, tegen wie, van hoe dichtbij, en wanneer? Stel een paar andere perspectieven voor (een ander personage, tweede persoon, terugblik, een buitenstaander, een kleiner of groter beeld) en wat elk ervan zou openen of verliezen.' },
+  { id: 'melodie', naam: 'Melodie', vraag: 'Kijk naar de melodie en de akkoorden met de blik van Paul McCartney (contrast tussen couplet en refrein, een hook die blijft hangen, beweging en sprongen), George Harrison (een onverwachte akkoordkleur, modale wendingen, ruimte en eenvoud) en Brian Wilson (harmonische wendingen, lagen en stemvoering, een verrassende toonsoortwissel). Wees eerlijk: je hoort niets; je ziet enkel de geschatte noten (experimenteel), de akkoorden en het ritme van de tekst. Geef een paar richtingen, zeg wat je vooral zou laten, en herschrijf niets.' },
   { id: 'bril', naam: 'Door de bril van…', vraag: '' }];
 
 var MUZE_FRAG_FOCUS = [
@@ -1182,14 +1192,36 @@ function muzeFragVraag(x, o){
 var muzeDoel = null, muzeStart = null;
 function toonFragMuze(x){ muzeDoel = x; toonMuze(); }
 function toonMuzeOver(focus){ muzeStart = focus; toonMuze(); }
+// melodie-gegevens uit de opnames die aan het nummer hangen (idee + per sectie)
+function muzeMelodieTekst(s){
+  var delen = [], gezien = {};
+  function voeg(id, sectie){
+    if (!id || gezien[id]) return;
+    gezien[id] = 1;
+    var f = memoFrag(id); if (!f) return;
+    var r = memoResultaat(f); if (!r || r.status === 'bezig' || r.status === 'mislukt' || r.fout) return;
+    var regels = ['Sectie: ' + (sectie || 'hele nummer')];
+    if (r.toonaard) regels.push('Toonaard: ' + r.toonaard);
+    if (r.tempo) regels.push('Tempo: ' + r.tempo + ' BPM');
+    if (r.akkoordenreeks) regels.push('Akkoordenreeks: ' + r.akkoordenreeks);
+    var noten = (Array.isArray(r.melodie) ? r.melodie : []).slice(0, 80).map(function(n){ return n.noot; }).filter(Boolean);
+    if (noten.length) regels.push('Noten (geschat, experimenteel): ' + noten.join(' ') + ((r.melodie || []).length > 80 ? ' …' : ''));
+    if (regels.length > 1) delen.push(regels.join('\n'));
+  }
+  voeg(schrijfVan(s).idee, 'hele nummer');
+  melodieLijst(s).forEach(function(m){ voeg(m.id, m.sectie || 'hele nummer'); });
+  return delen.length ? delen.join('\n\n') : 'Nog geen geanalyseerde melodie-opname: baseer je op de akkoorden en het ritme van de tekst.';
+}
 function muzeVraag(s, o){
   var f = MUZE_FOCUS.filter(function(x){ return x.id === o.focus; })[0] || MUZE_FOCUS[0];
   var vraag = f.vraag;
   if (f.id === 'bril') vraag = o.schrijver
     ? 'Lees het nummer door de bril van ' + o.schrijver + ': wat zou die schrijver hier anders doen? Denk aan beeldspraak, woordkeuze, vertelperspectief, humor, ritme van de taal, en vooral wat hij of zij weglaat. Geef een paar concrete richtingen als inspiratie; het nummer moet het mijne blijven.'
     : 'Kies zelf één of twee schrijvers uit mijn lijst die het best bij dit nummer passen, zeg waarom, en lees het door hun bril: wat zouden zij hier anders doen? Geef een paar concrete richtingen als inspiratie; het nummer moet het mijne blijven.';
-  return muzeHouding() + '\n\nVRAAG\n' + vraag + (o.eigen && o.eigen.trim() ? '\n\nWat ik zelf wil zeggen, of waar ik twijfel:\n' + o.eigen.trim() : '') +
+  var uit = muzeHouding() + '\n\nVRAAG\n' + vraag + (o.eigen && o.eigen.trim() ? '\n\nWat ik zelf wil zeggen, of waar ik twijfel:\n' + o.eigen.trim() : '') +
     '\n\nHET NUMMER\n' + museTekst(s);
+  if (o.focus === 'melodie') uit += '\n\nMELODIE-GEGEVENS\n' + muzeMelodieTekst(s);
+  return uit;
 }
 function muzeHouding(soort){
   return 'Je bent mijn muze bij het schrijven van songteksten. ' + (soort === 'fragment' ? 'Dit is een ruw fragment: een idee, nog geen nummer. Beoordeel het dus niet als afgewerkt werk.' : 'Dit nummer is naar mijn gevoel tekstueel zo\'n 75 à 85 % af.') + '\n\n' +
@@ -2236,6 +2268,7 @@ function stapMelodie(vak, s){
     });
     return blok;
   })));
+  vak.appendChild(el('button', { klasse: 'd-sugg', tekst: '✦ Melodie-blik van de muze', onclick: function(){ toonMuzeOver('melodie'); } }));
 }
 function feelBlok(vak, s){
   var sv = schrijfVan(s), bpm = parseFloat(s.bpm) || 0;
@@ -2520,6 +2553,33 @@ var BDB_KEY = 'songtool_band_v1', BMETA_KEY = 'songtool_bandmeta_v1', BSTOF_KEY 
 function bWijzig(){ bmeta.dirty = true; bmeta.seq = (bmeta.seq || 0) + 1; lsSet(BDB_KEY, bdb); lsSet(BMETA_KEY, bmeta); clearTimeout(wijzigTimer); wijzigTimer = setTimeout(bandSync, 1000); }
 function bSongs(){ return (bstof.band && bstof.band.songs) || {}; }
 function bOpn(id){ return ((bstof.opnames && bstof.opnames.songs) || {})[id] || null; }
+// akkoorden in een regel: [Am] vóór een woord ([Bm A x2] mag), of een regel met enkel akkoorden ('| Am | F |', 'Am F x2')
+function bAkkoordWoord(a){ return /^[A-G][#b]?[a-zA-Z0-9#+°ø()]*(\/[A-G][#b]?)?$/.test(a) && a.length <= 12; }
+function bAkkoordenOpRegel(raw){
+  var uit = [], m, re = /\[([^\]]*)\]/g;
+  while ((m = re.exec(raw)) !== null) m[1].trim().split(/\s+/).forEach(function(a){ if (bAkkoordWoord(a)) uit.push(a); });
+  if (uit.length) return uit;
+  var t = raw.trim();
+  return t && !/^\{/.test(t) && isAkkoordRegel(t) ? t.split(/\s+/).filter(bAkkoordWoord) : [];
+}
+// schets in de vorm van een opname, uit de akkoorden van Tom (zonder Studio-opname)
+function bSchets(s){
+  if (!s) return null;
+  var maten = [], secties = [], naam = '', begin = 0;
+  function sluit(){ if (maten.length > begin) secties.push({ naam: naam, start: begin + 1, eind: maten.length }); }
+  String(s.lyrics || '').replace(/\r\n/g, '\n').split('\n').forEach(function(raw){
+    var t = raw.trim(), sec = t.match(/^\{([^:}]+)\}$/);
+    if (sec) { sluit(); naam = sec[1].trim(); begin = maten.length; return; }
+    if (!t || /^\{c:/i.test(t)) return;
+    bAkkoordenOpRegel(raw).forEach(function(a){
+      if (maten.length > begin && maten[maten.length - 1].akkoorden[0] === a) return;   // gelijk: één vakje
+      maten.push({ akkoorden: [a] });
+    });
+  });
+  sluit();
+  if (!maten.length) return null;
+  return { schets: true, tempo: parseFloat(s.bpm) || 0, maatsoort: '4/4', secties: secties, maten: maten };
+}
 function bEerste(){ var al = (bstof.band && bstof.band.albums) || []; for (var i = 0; i < al.length; i++) if (al[i].songIds.length) return al[i].songIds[0]; return null; }
 function vervang(id){ var o = $(id), n = o.cloneNode(true); o.parentNode.replaceChild(n, o); return n; }
 
@@ -2564,16 +2624,17 @@ function bOpen(id){
 }
 function bToon(){
   var s = bHuidig ? bSongs()[bHuidig] : null, o = bHuidig ? bOpn(bHuidig) : null;
+  var heeftMaten = !!(o && (o.maten || []).length), schets = (!heeftMaten && s) ? bSchets(s) : null;
   editor.classList.add('verborgen'); weergave.classList.remove('verborgen');
   $('kModus').textContent = bWeergave === 'blad' ? 'Maten' : 'Blad';
-  $('kModus').classList.toggle('verborgen', !s || !o || !(o.maten || []).length);
+  $('kModus').classList.toggle('verborgen', !s || (!heeftMaten && !schets));
   if (!s) {
     $('tTitel').textContent = 'Songtool · band'; $('tMeta').textContent = 'tik ☰ voor de nummers';
     balk.classList.add('verborgen'); weergave.innerHTML = '';
     weergave.appendChild(el('div', { klasse: 'leeg' }, [
       el('p', { tekst: !bdb.link ? 'Welkom! Open de uitnodigingslink die Tom je stuurde.' : (!verbonden() ? 'Welkom! Verbind met je eigen Dropbox: daar komen je notities en opnames, en zo krijg je de nummers van Tom.' : 'De nummers worden opgehaald…') }),
       !verbonden() ? el('button', { klasse: 'primair', tekst: '☁ Verbinden met Dropbox', onclick: toonSync }) : null]));
-    $('bspeler').classList.add('verborgen');
+    bKlikStop(); $('bspeler').classList.add('verborgen');
     return;
   }
   $('tTitel').textContent = s.title;
@@ -2598,10 +2659,11 @@ function bToon(){
   weergave.style.overflow = '';
   var notitie = (n && n.sound ? '<div class="mijn-sound" onclick="bNotitie()"><b>🎛 Sound</b> ' + esc(n.sound) + '</div>' : '') +
                 (n && n.tekst ? '<div class="mijn-notitie" onclick="bNotitie()">' + esc(n.tekst) + '</div>' : '');
-  if (bWeergave === 'maten' && o) {
+  if (bWeergave === 'maten' && (heeftMaten || schets)) {
     weergave.style.setProperty('--schaal', 1);
-    weergave.innerHTML = notitie + matenHtml(o);
-    [].forEach.call(weergave.querySelectorAll('.maat'), function(c){ c.addEventListener('click', function(){
+    var uitleg = schets ? '<p class="zacht klein" style="max-width:900px;margin:0 auto 12px">Schets uit Toms akkoorden: één vakje per akkoordwissel, nog geen echte maten. Die komen zodra Tom het nummer in de Studio heeft.</p>' : '';
+    weergave.innerHTML = notitie + uitleg + matenHtml(schets || o);
+    if (!schets) [].forEach.call(weergave.querySelectorAll('.maat'), function(c){ c.addEventListener('click', function(){
       var m = +c.getAttribute('data-maat');
       if (bRunsModus) bRunVel('maat', String(m), 'Maat ' + m + ' (' + c.textContent.replace(/^\d+/, '').trim() + ')'); else bSpring(m); }); });
   } else {
@@ -2610,16 +2672,17 @@ function bToon(){
     bRunsInBlad(s);
     if (ui.passend) pasIn();
   }
-  bSpelerToon(o);
+  bSpelerToon(o, s);
 }
 function matenHtml(o){
   var html = '<div class="maten">', secs = o.secties && o.secties.length ? o.secties : [{ naam: '', start: 1, eind: o.maten.length }];
   secs.forEach(function(x){
-    html += '<div class="maat-sectie"><div class="sectie-kop">' + esc(x.naam) + ' <span class="zacht">· maat ' + x.start + '–' + x.eind + ' (' + (x.eind - x.start + 1) + ')</span></div><div class="maat-rij">';
+    var aantal = x.eind - x.start + 1;
+    html += '<div class="maat-sectie"><div class="sectie-kop">' + esc(x.naam || (o.schets ? 'Begin' : '')) + ' <span class="zacht">· ' + (o.schets ? aantal + (aantal === 1 ? ' akkoord' : ' akkoorden') : 'maat ' + x.start + '–' + x.eind + ' (' + aantal + ')') + '</span></div><div class="maat-rij' + (o.schets ? ' schets' : '') + '">';
     for (var i = x.start; i <= x.eind; i++) {
       var m = o.maten[i - 1] || { akkoorden: [] };
-      var run = ((bdb.runs[bHuidig] || {})['maat:' + i] || {}).tekst;
-      html += '<div class="maat' + (run ? ' met-run' : '') + '" data-maat="' + i + '"><span class="nr">' + i + '</span>' + esc(m.akkoorden.map(function(a){ return transponeer(a, ui.transpose || 0, (bSongs()[bHuidig] || {}).key || o.toonaard_kort || o.toonaard); }).join(' ') || '·') +
+      var run = o.schets ? '' : ((bdb.runs[bHuidig] || {})['maat:' + i] || {}).tekst;
+      html += '<div class="maat' + (run ? ' met-run' : '') + '" data-maat="' + i + '">' + (o.schets ? '' : '<span class="nr">' + i + '</span>') + esc(m.akkoorden.map(function(a){ return transponeer(a, ui.transpose || 0, (bSongs()[bHuidig] || {}).key || o.toonaard_kort || o.toonaard); }).join(' ') || '·') +
         (run ? '<span class="run-maat">' + esc(run) + '</span>' : '') + '</div>';
     }
     html += '</div></div>';
@@ -2675,10 +2738,92 @@ var BRONNAAM = { master: 'Master', zonder_bas: 'Zonder bas', bas: 'Bas alleen' }
 function bMaatS(o){ return (parseInt(String(o.maatsoort || '4/4'), 10) || 4) * 60 / (o.tempo || 100); }
 function bTijdVanMaat(o, m){ return (o.maat1_op || 0) + (m - 1) * bMaatS(o); }
 function bMaatVanTijd(o, t){ return Math.floor((t - (o.maat1_op || 0)) / bMaatS(o)) + 1; }
-function bSpelerStop(){ if (bAudio) { bAudio.pause(); bAudio = null; } bLus = null; cancelAnimationFrame(bRaf); }
-function bSpelerToon(o){
+function bSpelerStop(){ if (bAudio) { bAudio.pause(); bAudio = null; } bLus = null; cancelAnimationFrame(bRaf); bKlikStop(); }
+// click zonder opname: één AudioContext, korte klikjes en een planner met lookahead
+var bKlikCtx = null, bKlik = null;
+var bKlikLock = null;
+function bKlikWakker(aan){   // scherm aan zolang de click loopt (een vergrendeld scherm stopt de timers)
+  if (bKlikLock) { bKlikLock.release().catch(function(){}); bKlikLock = null; }
+  if (aan && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then(function(w){ if (bKlik) bKlikLock = w; else w.release().catch(function(){}); }).catch(function(){});
+}
+function bKlikStop(){
+  if (bKlik) { clearTimeout(bKlik.timer); bKlik = null; bKlikWakker(false); }
+  var knop = document.querySelector('#bspeler .click-knop'); if (knop) knop.textContent = '▶ Click';
+  var tel = $('bkliktel'); if (tel) tel.textContent = 'Één maat intellen';
+}
+function bKlikBpm(s, o){
+  ui.bandClick = ui.bandClick || {};
+  var n = parseFloat(ui.bandClick[bHuidig]);
+  if (!isFinite(n) || n < 30) n = parseFloat(s && s.bpm) || parseFloat(o && o.tempo) || 90;
+  return Math.max(30, Math.min(300, Math.round(n)));
+}
+function bKlikLabel(){
+  if (!bKlik) return 'Één maat intellen';
+  var i = bKlik.tel - 1;
+  if (i < bKlik.maat) return 'Intellen ' + (i + 1) + '/' + bKlik.maat;
+  var j = i - bKlik.maat;
+  return 'Maat ' + (Math.floor(j / bKlik.maat) + 1) + ' · tel ' + (j % bKlik.maat + 1);
+}
+function bKlikStart(s, o){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { toast('Click werkt niet in deze browser'); return; }
+  try { if (!bKlikCtx) bKlikCtx = new AC(); } catch (e) { toast('Click kan niet starten'); return; }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iOS 17+: ook hoorbaar met de schakelaar op stil
+  if (bKlikCtx.resume) bKlikCtx.resume();   // aanmaken/resume bij de tik, ook op iOS
+  try { var leeg = bKlikCtx.createBufferSource(); leeg.buffer = bKlikCtx.createBuffer(1, 1, 22050); leeg.connect(bKlikCtx.destination); leeg.start(0); } catch (e) {}
+  bKlikWakker(true);
+  bKlik = { timer: null, volgende: bKlikCtx.currentTime + 0.1, tel: 0, bpm: bKlikBpm(s, o),
+            maat: Math.max(1, parseInt(String((o && o.maatsoort) || '4/4'), 10) || 4) };
+  bKlikPlan();
+}
+function bKlikPlan(){
+  if (!bKlik) return;
+  var st = bKlik, nu = bKlikCtx.currentTime, per = 60 / (st.bpm * (bSnel || 1));
+  if (st.volgende < nu - 0.3) { st.volgende = nu + 0.1; st.tel = 0; }   // na slapen opnieuw intellen
+  while (st.volgende < nu + 0.2) {
+    var soort = st.tel < st.maat ? 'intel' : (st.tel % st.maat === 0 ? 'accent' : 'gewoon');
+    bKlikPiep(st.volgende, soort);
+    st.tel++; st.volgende += per;
+  }
+  var tel = $('bkliktel'); if (tel) tel.textContent = bKlikLabel();
+  st.timer = setTimeout(bKlikPlan, 50);
+}
+function bKlikPiep(tijd, soort){
+  var os = bKlikCtx.createOscillator(), g = bKlikCtx.createGain();
+  os.type = 'sine'; os.frequency.value = soort === 'intel' ? 1200 : (soort === 'accent' ? 950 : 650);
+  g.gain.setValueAtTime(0.0001, tijd);
+  g.gain.exponentialRampToValueAtTime(soort === 'accent' ? 0.3 : 0.16, tijd + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001, tijd + 0.05);
+  os.connect(g); g.connect(bKlikCtx.destination);
+  os.start(tijd); os.stop(tijd + 0.06);
+}
+function bSpelerToon(o, s){
   var sp = $('bspeler'); sp.innerHTML = '';
-  if (!o || !o.audio || !o.audio.master) { sp.classList.add('verborgen'); return; }
+  s = s || (bHuidig ? bSongs()[bHuidig] : null);
+  if (!o || !o.audio || !o.audio.master) {
+    if (!s) { sp.classList.add('verborgen'); return; }
+    sp.classList.remove('verborgen');
+    var bpm = bKlikBpm(s, o), maat = Math.max(1, parseInt(String((o && o.maatsoort) || '4/4'), 10) || 4);
+    function zetBpm(d){
+      ui.bandClick = ui.bandClick || {};
+      var nieuw = Math.max(30, Math.min(300, bKlikBpm(s, o) + d));
+      ui.bandClick[bHuidig] = nieuw; lsSet(UI_KEY, ui);
+      if (bKlik) bKlik.bpm = nieuw;
+      bSpelerToon(o, s);
+    }
+    sp.appendChild(el('div', { klasse: 'brij' }, [
+      el('button', { klasse: 'primair click-knop', style: 'flex:none', tekst: (bKlik ? '❚❚' : '▶') + ' Click', title: 'Click met één maat intellen en accent op tel 1', onclick: function(){
+        if (bKlik) bKlikStop(); else bKlikStart(s, o); bSpelerToon(o, s); } }),
+      el('button', { klasse: 'chip sectie', tekst: '−', title: '1 BPM trager', onclick: function(){ zetBpm(-1); } }),
+      el('span', { klasse: 'toon', tekst: String(bpm) + ' BPM' }),
+      el('button', { klasse: 'chip sectie', tekst: '＋', title: '1 BPM sneller', onclick: function(){ zetBpm(1); } }),
+      el('button', { klasse: 'chip sectie' + (bSnel < 1 ? ' aan' : ''), tekst: Math.round(bSnel * 100) + '%', title: 'Trager clicken', onclick: function(){ bSnel = bSnel === 1 ? 0.85 : (bSnel === 0.85 ? 0.75 : 1); bSpelerToon(o, s); } }),
+      el('span', { klasse: 'btijd', id: 'bkliktel', tekst: bKlikLabel() })
+    ]));
+    sp.appendChild(el('div', { klasse: 'brij' }, [el('span', { klasse: 'zacht klein', tekst: maat + '/4 · accent op tel 1 · één maat intellen' })]));
+    return;
+  }
+  if (bKlik) bKlikStop();
   sp.classList.remove('verborgen');
   var bronnen = Object.keys(BRONNAAM).filter(function(k){ return o.audio[k]; });
   if (bronnen.indexOf(bBron) < 0) bBron = bronnen.indexOf('zonder_bas') >= 0 ? 'zonder_bas' : 'master';
