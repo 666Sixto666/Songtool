@@ -808,7 +808,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '1 dec';
+var SONGTOOL_VERSIE = '1 dec, 2';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2119,10 +2119,10 @@ function toonStudio(){
 function toonStudioOverzicht(){
   if (!studio || !studio.songs) {
     openVel('Studio', [el('p', { tekst: verbonden() ? 'Nog geen gegevens van de Studio. Staat de laptop aan en draait Blaasveld Studio?' : 'Verbind eerst met Dropbox (Menu › Synchronisatie): daarlangs vertelt de Studio op de laptop wat er met je opnames gebeurt.' }),
-      el('p', { klasse: 'zacht klein', tekst: 'Nieuwe opname? Zet je GarageBand-project in Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames (Bestanden-app: lang indrukken › Kopieer › Plak). De laptop pakt het vanzelf op.' })]);
+      el('p', { klasse: 'zacht klein', tekst: 'Ruwe take of demo: opnemen in Writing en „Stuur naar de Studio”. Definitieve opnames: Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames › de map met de titel van je nummer (Bestanden-app: lang indrukken › Kopieer › Plak).' })]);
     return;
   }
-  var inhoud = [el('p', { klasse: 'zacht klein', tekst: 'Nieuwe opname: zet je GarageBand-project in Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames. Bijgewerkt ' + wanneer(studio.bijgewerkt_ms) + '.' })];
+  var inhoud = [el('p', { klasse: 'zacht klein', tekst: 'Definitieve opnames: Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames › de map met de titel van je nummer. Bijgewerkt ' + wanneer(studio.bijgewerkt_ms) + '.' })];
   studio.songs.slice().sort(function(a, b){ return String(b.aangemaakt).localeCompare(String(a.aangemaakt)); }).forEach(function(x){
     var s = null; Object.keys(db.songs).forEach(function(id){ if (!s && studioVersies(db.songs[id]).indexOf(x) >= 0) s = db.songs[id]; });
     inhoud.push(el('div', { klasse: 'studio-versie' }, [
@@ -2750,7 +2750,7 @@ function stapVast(vak, s, voet){
     : 'Bewaard ' + wanneer(l.tijd) + '. Schrijf je verder, dan wordt het versie ' + (l.versie + 1) + '.';
   if (!veranderd && sv2) tekst += ' Dit nummer staat in de Studio.';
   else if (!veranderd && verstuurd) tekst += ' Onderweg naar de Studio: de laptop pakt je idee-opname op zodra die aan staat.';
-  else if (!veranderd && !heeftIdee) tekst += ' Zonder idee-opname: neem het op in GarageBand en zet het project in Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames.';
+  else if (!veranderd && !heeftIdee) tekst += ' Zonder idee-opname: voeg eerst een ruwe take toe, of zet je definitieve opnames in Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames, in een map met de titel (zelf maken).';
   vak.appendChild(el('p', { klasse: 'zacht klein', tekst: tekst }));
   if (veranderd) voetVolgende(voet, 'Zet vast als versie ' + (vast.length + 1), function(){
     wijzigVeld(s, function(){
@@ -2787,7 +2787,7 @@ function tekenStudioLijst(vak, voet){
     return el('button', { klasse: 'd-rijknop', onclick: function(){ if (s) { openSong(s.id, true); toonStudio(); } else toonStudioOverzicht(); } }, [
       el('span', { klasse: 'd-groei d-kort', tekst: x.titel }), el('span', { klasse: 'd-badge ' + (open ? 'nu' : 'ok'), tekst: open ? STAPNAAM[open] : 'Klaar' }), el('span', { klasse: 'zacht', tekst: '›' })]);
   })));
-  vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Bijgewerkt ' + wanneer(studio.bijgewerkt_ms) + '. Nieuwe opname: zet je GarageBand-project in Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames.' }));
+  vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Bijgewerkt ' + wanneer(studio.bijgewerkt_ms) + '. Definitieve opnames: Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames › de map met de titel van je nummer.' }));
   if (studio.lan_url) voet.appendChild(el('a', { klasse: 'd-knoplink', href: studio.lan_url, target: '_blank', rel: 'noopener', tekst: 'Open Blaasveld Studio ↗ (thuis, zelfde wifi)' }));
 }
 
