@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signaal</title>
+<style>
+:root{--bg:#15110d;--panel:#221c16;--panel2:#2a231c;--line:#3d3328;--text:#f4ece1;--muted:#c3b2a0;--soft:#9d8b78;--accent:#f0a35e;
+--xlr:#f0a35e;--jack:#8fb7d9;--usb:#a8b98a;--mini:#c9a0dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+h1{margin:0;font-size:2.1rem;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:4px 0 18px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0;color:var(--muted);font-size:.9rem}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend b{width:34px;height:0;border-top:4px solid}
+.xlr{--c:var(--xlr)}.jack{--c:var(--jack)}.usb{--c:var(--usb)}.mini{--c:var(--mini)}
+.legend .xlr b{border-color:var(--xlr)}.legend .jack b{border-color:var(--jack)}.legend .usb b{border-color:var(--usb)}.legend .mini b{border-color:var(--mini)}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 22px 18px;margin:22px 0;scroll-margin-top:70px}
+section.card h2{margin:0 0 2px;font-size:1.45rem}
+.goal{color:var(--muted);margin:0 0 14px}
+.route{margin:14px 0 6px}
+.route .lab{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+.route.alt .lab{color:var(--accent)}
+.chain{display:flex;align-items:stretch;flex-wrap:wrap;row-gap:12px}
+.node{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:10px 14px;min-width:112px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.node b{font-size:1rem}
+.node small{color:var(--muted);font-size:.78rem;line-height:1.3}
+.node.end{border-color:var(--accent)}
+.cab{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;padding:0 4px;color:var(--c)}
+.cab i{display:block;width:100%;min-width:52px;border-top:4px solid var(--c);position:relative}
+.cab i:after{content:"";position:absolute;right:-1px;top:-8px;border:6px solid transparent;border-left:9px solid var(--c);border-right:0}
+.cab span{font-size:.74rem;font-weight:650;margin-top:4px;white-space:nowrap}
+.steps{margin:14px 0 0;padding-left:20px;color:var(--text)}
+.steps li{margin:4px 0}
+.note{margin-top:12px;padding:10px 14px;border-left:3px solid var(--accent);background:rgba(240,163,94,.08);border-radius:0 10px 10px 0;color:var(--muted);font-size:.93rem}
+.note.test{border-color:#b45a4a;background:rgba(180,90,74,.1)}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+ul.tips{margin:6px 0 0;padding-left:20px}
+[hidden]{display:none!important}
+.group{border:2px dashed var(--accent);border-radius:18px;padding:10px;display:flex;align-items:stretch;flex-wrap:wrap;row-gap:10px;position:relative;margin-top:14px}
+.group>.gl{position:absolute;top:-11px;left:16px;background:var(--panel);padding:0 8px;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.node.amp{border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.mini2{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.mini2 h3{margin:0 0 2px;font-size:1.1rem}
+.mini2 .who{color:var(--soft);font-size:.82rem;margin-bottom:8px}
+.mini2 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.92rem}
+.mini2 dt{color:var(--accent);font-weight:650}
+.mini2 dd{margin:0;color:var(--text)}
+.mini2 .gp{margin-top:10px;padding:8px 12px;border-radius:10px;background:rgba(143,183,217,.1);border-left:3px solid var(--jack);font-size:.9rem}
+.mini2 .gp b{color:var(--jack)}
+.knobs{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+.knob{flex:1 1 180px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.knob b{display:block;color:var(--accent)}
+.tag{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:999px;border:1px solid var(--soft);color:var(--soft);margin-left:6px;vertical-align:middle}
+@media print{[hidden]{display:block!important}nav{display:none}}
+@media(max-width:700px){
+ .chain,.group{flex-direction:column;align-items:stretch}
+ .chain{flex-direction:column;align-items:stretch}
+ .cab{flex-direction:row;gap:10px;min-height:44px;justify-content:flex-start;padding-left:24px}
+ .cab i{width:0;min-width:0;height:30px;border-top:0;border-left:4px solid var(--c)}
+ .cab i:after{right:auto;top:auto;bottom:-2px;left:-8px;border:6px solid transparent;border-top:9px solid var(--c);border-bottom:0}
+ .cab span{margin:0}
+}
+@media print{body{background:#fff;color:#000}nav{display:none}section.card{break-inside:avoid;border-color:#999;background:#fff}.node{background:#f3f3f3;border-color:#999}.node small,.goal,.note,.legend{color:#333}}
+
+nav{position:sticky;top:0;background:var(--bg);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;z-index:5;border-bottom:1px solid var(--line)}
+nav button{font:inherit;font-size:.95rem;font-weight:650;color:var(--text);cursor:pointer;border:1px solid var(--accent);background:var(--panel);padding:8px 18px;border-radius:999px}
+nav button.on{background:var(--accent);color:#1b140d}
+nav button.ghost{border-color:var(--line);font-weight:500;color:var(--muted)}
+nav .sep{width:1px;background:var(--line);margin:0 4px}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.subnav a{color:var(--muted);text-decoration:none;border:1px solid var(--line);padding:4px 11px;border-radius:999px;font-size:.84rem;cursor:pointer}
+.subnav a:hover{border-color:var(--accent);color:var(--text)}
+section.card>h2.fh{cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none}
+section.card>h2.fh:before{content:"▸";color:var(--accent);transition:transform .15s}
+section.card.open>h2.fh:before{transform:rotate(90deg)}
+section.card.fold:not(.open)>*:not(h2){display:none}
+section.card.fold:not(.open){padding-bottom:14px}
+.mini2.mfold h3{cursor:pointer}
+.mini2.mfold h3:after{content:" ▾";color:var(--accent);font-size:.8em}
+.mini2.mfold:not(.open)>*:not(h3):not(.who){display:none}
+.ico{display:flex;justify-content:center;color:var(--accent);margin-bottom:4px}
+.ico svg{width:34px;height:34px}
+[data-tip]{position:relative;border-bottom:1px dotted var(--accent);cursor:help}
+[data-tip]:hover:after,[data-tip]:focus:after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:20;background:#000;color:#fff;border:1px solid var(--accent);border-radius:8px;padding:6px 10px;font-size:.82rem;line-height:1.35;width:max-content;max-width:260px;white-space:normal;font-weight:400}
+details.brand,details.fxcat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 14px}
+details.brand>summary,details.fxcat>summary{cursor:pointer;padding:12px 0;list-style:none}
+details.brand>summary::-webkit-details-marker,details.fxcat>summary::-webkit-details-marker{display:none}
+details.brand>summary:before,details.fxcat>summary:before{content:"▸ ";color:var(--accent)}
+details[open]>summary:before{content:"▾ "}
+details[open]{padding-bottom:12px}
+details.brand p{color:var(--muted);margin:0 0 10px}
+.vt{color:var(--jack)}
+.timeline{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tlc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;min-width:92px}
+.tlc b{display:block;color:var(--accent);font-size:1.05rem}.tlc span{font-size:.82rem;color:var(--muted)}
+.blkrow{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 6px}
+.blk{font:inherit;cursor:pointer;color:var(--text);background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-width:64px;text-align:center}
+.blk i{display:block;font-style:normal;font-weight:700;font-size:.95rem}.blk span{font-size:.72rem;color:var(--muted)}
+.blk.ca{border-color:#8fb7d9}.blk.cb{border-color:var(--accent)}.blk.cc{border-color:#c9a0dc}.blk.cd{border-color:#a8b98a}
+.blk.sel{background:var(--accent);color:#1b140d}.blk.sel span{color:#3b2a18}
+.blkleg{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-bottom:8px}
+.blkleg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;border:2px solid}
+.blkleg .ca:before{border-color:#8fb7d9}.blkleg .cb:before{border-color:var(--accent)}.blkleg .cc:before{border-color:#c9a0dc}.blkleg .cd:before{border-color:#a8b98a}
+#blkpanel h3{margin:0 0 4px}#blkpanel p{margin:4px 0}
+#fxfilter{width:100%;max-width:380px;font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin:4px 0 8px}
+a{color:var(--jack)}
+.mini2 dl{align-items:start}
+@media print{.tab[hidden]{display:block!important}section.card.fold>*:not(h2),.mini2.mfold>*{display:block!important}#tabbar,.subnav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Signaal</h1>
+<p class="sub">Opstellingen, klank en tones. Klik op een titel om open of dicht te klappen.</p>
+<nav id="tabbar">
+ <button data-tab="rig" class="on">Opstellingen</button><button data-tab="basis">Basis</button><button data-tab="amps">Amps</button><button data-tab="tones">Tones</button><button data-tab="valeton">Valeton</button>
+ <span class="sep"></span><button id="alles" class="ghost" title="Alle blokken open of dicht">Alles open</button>
+</nav>
+<div class="subnav" id="subnav"></div>
+<div class="tab" id="tab-rig">
+<div class="legend">
+ <span class="xlr"><b></b>XLR (microfoonkabel)</span>
+ <span class="jack"><b></b>jack 6,3 mm (gitaarkabel)</span>
+ <span class="usb"><b></b>USB</span>
+ <span class="mini"><b></b>3,5 mm (koptelefoonstekker)</span>
+</div>
+<section class="card" id="kamer">
+ <h2>1 · Opname kamer</h2>
+ <p class="goal">De klank van de ruimte opvangen, bv. akoestische gitaar of een groep op afstand.</p>
+ <div class="route"><div class="lab">Gangbare weg</div>
+  <div class="chain">
+   <div class="node"><b>AKG room</b><small>condensatormicrofoon</small></div>
+   <div class="cab xlr"><i></i><span>XLR</span></div>
+   <div class="node"><b>Mackie Mix8</b><small>XLR-kanaal, 48V aan</small></div>
+   <div class="cab jack"><i></i><span>jack · Main Out L</span></div>
+   <div class="node"><b>iRig 2</b></div>
+   <div class="cab mini"><i></i><span>3,5 mm</span></div>
+   <div class="node end"><b>iPad</b><small>GarageBand</small></div>
+  </div>
+ </div>
+ <div class="route alt"><div class="lab">Of: laptop in plaats van iPad</div>
+  <div class="chain">
+   <div class="node"><b>iRig 2</b></div>
+   <div class="cab mini"><i></i><span>3,5 mm</span></div>
+   <div class="node end"><b>Laptop</b><small>Audacity</small></div>
+  </div>
+ </div>
+ <div class="note">Een condensatormicrofoon heeft <b>48V (phantom power)</b> nodig: zet die aan op de Mackie vóór je opneemt, en zet hem weer uit voor je een andere bron insteekt.</div>
+</section><section class="card" id="zang">
+ <h2>2 · Opname zang</h2>
+ <p class="goal">Je stem op de iPad (of laptop).</p>
+ <div class="route"><div class="lab">Gangbare weg</div>
+  <div class="chain">
+   <div class="node"><b>Shure SM58</b><small>zangmicrofoon</small></div>
+   <div class="cab xlr"><i></i><span>XLR</span></div>
+   <div class="node"><b>Mackie Mix8</b><small>XLR-kanaal, 48V uit</small></div>
+   <div class="cab jack"><i></i><span>jack · Main Out L</span></div>
+   <div class="node"><b>iRig 2</b></div>
+   <div class="cab mini"><i></i><span>3,5 mm</span></div>
+   <div class="node end"><b>iPad</b><small>GarageBand</small></div>
+  </div>
+ </div>
+ <div class="route alt"><div class="lab">Of: laptop in plaats van iPad</div>
+  <div class="chain">
+   <div class="node"><b>iRig 2</b></div>
+   <div class="cab mini"><i></i><span>3,5 mm</span></div>
+   <div class="node end"><b>Laptop</b><small>Audacity</small></div>
+  </div>
+ </div>
+ <ol class="steps">
+  <li>Gesloten koptelefoon in de iRig 2 (daar hoor je jezelf).</li>
+  <li>Main-knop van de Mackie dicht, kanaal open, gain laag; dan traag open tot de pieken rond −10 dB zitten.</li>
+ </ol>
+</section><section class="card" id="gitaar">
+ <h2>3 · Opname gitaar</h2>
+ <p class="goal">Elektrische gitaar met de klank van de GP-150.</p>
+ <div class="route"><div class="lab">Gangbare weg · laptop</div>
+  <div class="chain">
+   <div class="node"><b>Gitaar</b></div>
+   <div class="cab jack"><i></i><span>jack</span></div>
+   <div class="node"><b>Valeton GP-150</b><small>klank · looper · drums</small></div>
+   <div class="cab usb"><i></i><span>USB</span></div>
+   <div class="node end"><b>Laptop</b><small>Audacity</small></div>
+  </div>
+ </div>
+ <div class="route alt"><div class="lab">Of: iPad via iRig</div>
+  <div class="chain">
+   <div class="node"><b>Gitaar</b></div>
+   <div class="cab jack"><i></i><span>jack</span></div>
+   <div class="node"><b>Valeton GP-150</b></div>
+   <div class="cab jack"><i></i><span>jack · Out L</span></div>
+   <div class="node"><b>iRig 2</b></div>
+   <div class="cab mini"><i></i><span>3,5 mm</span></div>
+   <div class="node end"><b>iPad</b><small>GarageBand</small></div>
+  </div>
+ </div>
+ <ol class="steps">
+  <li>Luister mee via de koptelefoon in de GP-150 (PHONES), niet via de laptop: zo heb je geen vertraging.</li>
+  <li>Houd het spoor liefst droog of met een eenvoudige klank; je kan achteraf nog bijwerken.</li>
+ </ol>
+ <div class="note test">Nog niet bevestigd: de GP-150 als USB-interface op de laptop (Audacity ziet hem?). Staat op de testlijst.</div>
+</section><section class="card" id="live">
+ <h2>4 · Repetitie / live</h2>
+ <p class="goal">Zang en gitaar door de EV ZLX. De Vox is enkel reserve.</p>
+ <div class="route"><div class="lab">Zang</div>
+  <div class="chain">
+   <div class="node"><b>Shure SM58</b></div>
+   <div class="cab xlr"><i></i><span>XLR</span></div>
+   <div class="node"><b>Mackie Mix8</b></div>
+   <div class="cab xlr"><i></i><span>Main Out → combo-ingang</span></div>
+   <div class="node end"><b>EV ZLX</b></div>
+  </div>
+ </div>
+ <div class="route"><div class="lab">Gitaar</div>
+  <div class="chain">
+   <div class="node"><b>Gitaar</b></div>
+   <div class="cab jack"><i></i><span>jack</span></div>
+   <div class="node"><b>Valeton GP-150</b><small>preset met amp + cab</small></div>
+   <div class="cab jack"><i></i><span>jack</span></div>
+   <div class="node end"><b>EV ZLX</b></div>
+  </div>
+ </div>
+ <div class="route alt"><div class="lab">Samen door één ZLX</div>
+  <div class="chain">
+   <div class="node"><b>GP-150</b></div>
+   <div class="cab jack"><i></i><span>jack · lijn-ingang</span></div>
+   <div class="node"><b>Mackie Mix8</b><small>zang + gitaar</small></div>
+   <div class="cab jack"><i></i><span>Main Out</span></div>
+   <div class="node end"><b>EV ZLX</b></div>
+  </div>
+ </div>
+ <div class="note">Richt de ZLX niet naar de microfoon. Begin met de level dicht en draai traag open.</div>
+</section><section class="card" id="repopname">
+ <h2>5 · Opname repetitie</h2>
+ <p class="goal">De hele repetitie vastleggen om terug te luisteren. Alles zit al samen in de Mackie, dus je neemt de <b>mix</b> op.</p>
+ <div class="route"><div class="lab">Beste weg met wat je hebt</div>
+  <div class="chain">
+   <div class="node"><b>Opstelling 4</b><small>SM58 + GP-150 (+ AKG room) in de Mackie</small></div>
+   <div class="cab jack"><i></i><span>samen in</span></div>
+   <div class="node"><b>Mackie Mix8</b><small>Tape Out (RCA)</small></div>
+   <div class="cab jack"><i></i><span>RCA → jack</span></div>
+   <div class="node"><b>iRig 2</b></div>
+   <div class="cab mini"><i></i><span>3,5 mm</span></div>
+   <div class="node end"><b>iPad</b><small>GarageBand, één spoor</small></div>
+  </div>
+ </div>
+ <div class="route alt"><div class="lab">Vangnet</div>
+  <div class="chain">
+   <div class="node"><b>iPhone</b><small>spraakmemo in de kamer</small></div>
+  </div>
+ </div>
+ <ol class="steps">
+  <li>De Tape Out loopt naast de ZLX: je neemt op wat de Mackie mengt, de luidspreker staat apart.</li>
+  <li>Zet de AKG room als extra kanaal bij: dat geeft de sfeer van de kamer erbij (48V aan, SM58 heeft het niet nodig).</li>
+  <li>Zet de gain zo dat de pieken rond −10 dB zitten, ook als iedereen luid speelt.</li>
+ </ol>
+ <div class="note test">Nog te testen: de Tape Out van de Mix8 in de iRig 2 (mono: zang en gitaar komen samen op één spoor) en welke RCA-naar-jackkabel je daarvoor nodig hebt. Wil je later gitaar en zang apart kunnen mixen, dan heb je een interface met meerdere ingangen nodig.</div>
+</section><section class="card" id="toestellen">
+ <h2>Toestellen</h2>
+ <table>
+  <tr><th>Toestel</th><th>Wat</th><th>Let op</th></tr>
+  <tr><td>AKG room</td><td>condensatormicrofoon voor de ruimte</td><td>48V aan</td></tr>
+  <tr><td>Shure SM58</td><td>dynamische zangmicrofoon</td><td>48V uit; zing iets naast de kop</td></tr>
+  <tr><td>Mackie Mix8</td><td>mengpaneel, <b>geen USB</b></td><td>Main Out L naar iRig of ZLX</td></tr>
+  <tr><td>iRig 2</td><td>analoge tussenstap naar de iPad (of laptop)</td><td>gain laag beginnen</td></tr>
+  <tr><td>iPad Air 2</td><td>opnemen in GarageBand</td><td>meeluisteren in de iRig-koptelefoon</td></tr>
+  <tr><td>Valeton GP-150</td><td>gitaarklank, looper, drums, USB-interface</td><td>koptelefoon op PHONES om te oefenen</td></tr>
+  <tr><td>Laptop</td><td>opnemen met Audacity; mixen in Blaasveld Studio</td><td>—</td></tr>
+  <tr><td>EV ZLX</td><td>actieve speaker voor repetitie en live</td><td>niet naar de microfoon richten</td></tr>
+  <tr><td>Vox</td><td>reserve, en thuis als je eens niet digitaal wil spelen</td><td>—</td></tr>
+ </table>
+</section><section class="card" id="altijd">
+ <h2>Altijd</h2>
+ <ul class="tips">
+  <li>Pieken rond <b>−10 dB</b>, nooit in het rood (zang piekte al op −0,1 dBFS).</li>
+  <li>Main-knop eerst dicht, dan traag open.</li>
+  <li>Gesloten koptelefoon, anders hoort de microfoon je koptelefoon.</li>
+  <li>Kanalen die je niet gebruikt: dicht.</li>
+ </ul>
+</section>
+</div>
+<div class="tab" id="tab-basis" hidden>
+<section class="card" id="keten">
+ <h2>De weg van het geluid</h2>
+ <p class="goal">Een gitaar geeft een heel zwak signaal. Elk toestel erna doet één taak, altijd in dezelfde richting.</p>
+ <div class="chain">
+  <div class="node"><b>Gitaar</b><small>zwak signaal</small></div>
+  <div class="cab jack"><i></i><span>jack</span></div>
+  <div class="node"><b>Pedalen</b><small>drive, wah, fuzz</small></div>
+  <div class="cab jack"><i></i><span>jack</span></div>
+  <div class="node amp"><b>Preamp</b><small>klank + vervorming</small></div>
+  <div class="cab jack"><i></i><span>↔ loop</span></div>
+  <div class="node amp"><b>Power amp</b><small>maakt het sterk</small></div>
+  <div class="cab jack"><i></i><span>speaker-kabel</span></div>
+  <div class="node end"><b>Cab</b><small>speakers: het geluid</small></div>
+ </div>
+ <table style="margin-top:16px">
+  <tr><th>Woord</th><th>Wat het is</th></tr>
+  <tr><td><b>Preamp</b></td><td>Het eerste deel van een versterker (gain, bas/mid/treble). Hier krijgt de amp zijn karakter, en hier ontstaat de vervorming bij hoge gain.</td></tr>
+  <tr><td><b>Power amp</b></td><td>Het tweede deel: maakt het signaal sterk genoeg voor de speakers. Bij een hoog volume vervormt ook dit deel een beetje (dat is de "zachte" overdrive van oude amps).</td></tr>
+  <tr><td><b>Cab</b> (cabinet)</td><td>De kast met speakers. Een groot deel van de klank zit in de speaker, niet in de amp.</td></tr>
+  <tr><td><b>Head</b></td><td>Preamp + power amp in een kistje, zonder speaker. Je hebt een cab nodig.</td></tr>
+  <tr><td><b>Combo</b></td><td>Head + cab in één kast. Je Vox is een combo.</td></tr>
+  <tr><td><b>FX-loop</b></td><td>Een uitgang (send) en ingang (return) op de achterkant van sommige amps, tussen preamp en power amp. Je haalt het signaal eruit, stuurt het door effecten en brengt het terug.</td></tr>
+  <tr><td><b>Gain</b></td><td>Hoeveel het signaal wordt aangezet voor het vervormt. Meer gain = meer vuil.</td></tr>
+ </table>
+ <div class="note">In de GP-150 zit dezelfde weg digitaal in één toestel: drive-blok → amp-blok (preamp) → cab-blok (speaker) → effectblokken. Daarom zie je daar zowel "amp" als "cab": ze zijn los, net als hierboven.</div>
+</section><section class="card" id="plaats">
+ <h2>Wat waar: voor of na de amp?</h2>
+ <p class="goal">Vuile effecten vóór de amp, ruimte-effecten na de preamp. Dat is de hele regel.</p>
+ <div class="route"><div class="lab">Standaardvolgorde (links naar rechts)</div>
+  <div class="chain">
+   <div class="node"><b>Wah</b></div><div class="cab jack"><i></i><span></span></div>
+   <div class="node"><b>Compressor</b></div><div class="cab jack"><i></i><span></span></div>
+   <div class="node"><b>Drive / fuzz</b><small>Klon hier</small></div><div class="cab jack"><i></i><span></span></div>
+   <div class="node amp"><b>Amp + cab</b></div><div class="cab usb"><i></i><span>na de amp</span></div>
+   <div class="node"><b>Modulatie</b><small>chorus, phaser</small></div><div class="cab usb"><i></i><span></span></div>
+   <div class="node"><b>Delay</b></div><div class="cab usb"><i></i><span></span></div>
+   <div class="node end"><b>Reverb</b></div>
+  </div>
+ </div>
+ <div class="grid">
+  <div class="mini2"><h3>Vóór de amp</h3><div class="who">pedalen tussen gitaar en amp-ingang</div>
+   De amp reageert op wat je erin stuurt. Drive, fuzz en wah horen hier: de amp kleurt ze mee en ze voelen natuurlijk. Je kan ook de amp net op de rand van vuil zetten en met een pedaal duwen.</div>
+  <div class="mini2"><h3>Na de amp</h3><div class="who">in de FX-loop, of na de cab-sim bij digitaal</div>
+   Delay en reverb blijven helder en netjes. Zet je ze vóór een vuile amp, dan worden de herhalingen mee vervormd en klinkt het modderig. Heeft een amp geen loop, dan kan je ze enkel vóór de amp zetten (en ze worden mee vervormd), of je zet ze na de amp, op de mixer of in de GP-150.</div>
+ </div>
+ <div class="note">Een digitaal pedaal zoals de GP-150 doet dit voor jou zodra je de blokken in deze volgorde zet. Je kan ook gewoon experimenteren: niets gaat stuk, enkel de klank verandert.</div>
+</section><section class="card" id="klon">
+ <h2>Klon Centaur</h2>
+ <p class="goal">Een gouden overdrive-pedaal uit 1990 (Bill Finnegan), nu legendarisch en duur. Bekend als "transparant": hij laat je gitaar en amp horen en geeft er een duw bij.</p>
+ <div class="route"><div class="lab">Plaats</div>
+  <div class="chain">
+   <div class="node"><b>Gitaar</b></div><div class="cab jack"><i></i><span></span></div>
+   <div class="node end"><b>Klon</b><small>voor de amp</small></div><div class="cab jack"><i></i><span></span></div>
+   <div class="node amp"><b>Amp</b><small>net op de rand van vuil</small></div>
+  </div>
+ </div>
+ <div class="knobs">
+  <div class="knob"><b>Gain</b>Hoeveel vuil. Laag (9–11 uur) = bijna enkel een duw; hoog = echte overdrive.</div>
+  <div class="knob"><b>Treble</b>Hoogtes erbij of eraf. Rond 12 uur is neutraal; helderder bij een donkere amp.</div>
+  <div class="knob"><b>Output</b>Volume van het pedaal. Hoger dan je amp-volume = boost die de amp harder duwt.</div>
+ </div>
+ <ul class="tips">
+  <li><b>Waarom speciaal:</b> een deel van je schone signaal loopt altijd ongewijzigd mee naast het vervormde deel. Daardoor blijft je aanslag zichtbaar en wordt de klank niet dichtgesmeerd.</li>
+  <li><b>Gebruik:</b> (1) als boost voor een amp die al net kraakt: lage gain, output hoog. (2) als lichte overdrive: gain halfopen. In beide gevallen klinkt het als jouw gitaar, maar rijker.</li>
+  <li><b>Betaalbaar alternatief:</b> kloons zoals de Wampler Tumnus, JHS Archer, EHX Soul Food of Mosky Golden Horse. Soul Food en Golden Horse zijn de goedkoopste.</li>
+  <li><b>In de GP-150:</b> in de fabrieks-SnapTones van de GP-50 staat geen Klon, wel een transparante overdrive: <b>SweetDrive</b> (Mad Professor Sweet Honey) en <b>Force OCD</b> (Fulltone OCD). Een Klon zelf kan je als capture van TONE3000 laden. Of de GP-150 een Klon in de drive-lijst heeft, is niet bevestigd.</li>
+ </ul>
+</section>
+</div>
+<div class="tab" id="tab-amps" hidden>
+<section class="card" id="amps">
+ <h2>Amps door de tijd</h2>
+ <p class="goal">Van 1946 tot nu. Elk merk bracht een nieuwe klank. Hover of tik op een jaartal voor een korte uitleg; klap een merk open voor de modellen.</p>
+ <div class="timeline"><div class="tlc" tabindex="0" data-tip="helder en glazig. Klik op de merknaam hieronder voor de modellen."><b>1946</b><span>Fender</span></div><div class="tlc" tabindex="0" data-tip="belachtig en bijtend. Klik op de merknaam hieronder voor de modellen."><b>1957</b><span>Vox</span></div><div class="tlc" tabindex="0" data-tip="rauw en luid. Klik op de merknaam hieronder voor de modellen."><b>1962</b><span>Marshall</span></div><div class="tlc" tabindex="0" data-tip="kraakhelder en luid. Klik op de merknaam hieronder voor de modellen."><b>1964</b><span>Hiwatt</span></div><div class="tlc" tabindex="0" data-tip="dik en ronde mids. Klik op de merknaam hieronder voor de modellen."><b>1968</b><span>Orange</span></div><div class="tlc" tabindex="0" data-tip="de legende. Klik op de merknaam hieronder voor de modellen."><b>1970</b><span>Dumble</span></div><div class="tlc" tabindex="0" data-tip="strak en zingend. Klik op de merknaam hieronder voor de modellen."><b>1971</b><span>Mesa/Boogie</span></div><div class="tlc" tabindex="0" data-tip="zingende hi-gain. Klik op de merknaam hieronder voor de modellen."><b>1987</b><span>Soldano</span></div><div class="tlc" tabindex="0" data-tip="boutique-Vox. Klik op de merknaam hieronder voor de modellen."><b>1989</b><span>Matchless</span></div><div class="tlc" tabindex="0" data-tip="Peter Diezel (ca. 1994). Klik op de merknaam hieronder voor de modellen."><b>1989</b><span>Bogner & Diezel</span></div><div class="tlc" tabindex="0" data-tip="boetiek en dynamisch. Klik op de merknaam hieronder voor de modellen."><b>2000</b><span>Two-Rock</span></div></div>
+ <div class="note"><b>Kolom "In je Valeton":</b> de naam van de amp- of SnapTone-keuze die ernaar verwijst (volgens de GP-50-lijst; controleren op de GP-150).</div>
+ <details class="brand"><summary><b>Fender</b> · Leo Fender · 1946 · helder en glazig</summary><p>Fender maakte de standaard van de schone amp: veel headroom, spring-reverb, een klank die goed met pedalen werkt. Tweed (jaren '50) is warm en ruw, Blackface (1963–67) helder en strak, Silverface (vanaf 1968) lijkt erop.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>1955</td><td><b>Tweed Deluxe (5E3)</b></td><td>Klein en warm; breekt vroeg op tot ruwe crunch</td><td>Neil Young</td><td><span class='vt'>Tweedy</span></td></tr><tr><td>1958</td><td><b>Tweed Bassman (5F6-A)</b></td><td>Luid en vol; voorbeeld voor de eerste Marshall</td><td>JTM45 is eruit gegroeid</td><td><span class='vt'>Bellman 59N/59B</span></td></tr><tr><td>1963</td><td><b>Blackface Deluxe Reverb</b></td><td>Helder met reverb; breekt bij hoog volume op</td><td>Studio- en bluesstandaard</td><td><span class='vt'>—</span></td></tr><tr><td>1965</td><td><b>Blackface Twin Reverb</b></td><td>Zeer luid en glashelder (veel headroom)</td><td>Jazz, country, pedaal-platform</td><td><span class='vt'>Dark Twin · SnapTone Twin RVB</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Vox</b> · Jennings Musical Industries · 1957 · belachtig en bijtend</summary><p>Vox is de Britse klank van de jaren '60. De EL84-buizen geven een <span data-tip="belachtige, rinkelende hoge tonen">chime</span> en een snelle crunch. De Top Boost-regeling (ca. 1960) maakte hem helderder.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>1958</td><td><b>AC15</b></td><td>Klein, snel oversturend, belachtig</td><td>The Shadows (vroeg)</td><td><span class='vt'>Foxy 1x12 (cab)</span></td></tr><tr><td>1958</td><td><b>AC30</b></td><td>30 W, twee speakers; de Britse klassieker</td><td>The Beatles</td><td><span class='vt'>Foxy 30N · SnapTone Foxy 30</span></td></tr><tr><td>ca. 1960</td><td><b>AC30 Top Boost</b></td><td>Extra treble en bas; helder en bijtend</td><td>Brian May, The Edge</td><td><span class='vt'>Foxy 30TB</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Marshall</b> · Jim Marshall · 1962 · rauw en luid</summary><p>Jim Marshall bouwde eerst een Bassman na, maar dikker en rauwer. Dat werd de klank van de Britse rock: Bluesbreaker en Plexi in de jaren '60, JCM800 in de jaren '80.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>1962</td><td><b>JTM45</b></td><td>Kopie van de Bassman; warm en dik</td><td>Het begin van Marshall</td><td><span class='vt'>UK 45</span></td></tr><tr><td>1965</td><td><b>Bluesbreaker (1962-combo)</b></td><td>2x12, warm; de Clapton-klank van 1966</td><td>Eric Clapton</td><td><span class='vt'>SnapTone UK BB OD/CL</span></td></tr><tr><td>ca. 1966</td><td><b>Super Lead 'Plexi' (1959)</b></td><td>100 W, rauw, volle bas en mids</td><td>Hendrix, Page, Van Halen</td><td><span class='vt'>SnapTone UK SLP · UK 50JP</span></td></tr><tr><td>1981</td><td><b>JCM800 (2203)</b></td><td>Strak en agressief; de jaren-'80 hardrock</td><td>—</td><td><span class='vt'>UK 800 · SnapTone UK 800</span></td></tr><tr><td>1987</td><td><b>Silver Jubilee (2555)</b></td><td>Twee kanalen, smeuïge lead</td><td>Slash</td><td><span class='vt'>—</span></td></tr><tr><td>1990</td><td><b>JCM900</b></td><td>Scherper, meer gain</td><td>—</td><td><span class='vt'>SnapTone UK900-reeks</span></td></tr><tr><td>2007</td><td><b>JVM410</b></td><td>Vier kanalen, modern</td><td>—</td><td><span class='vt'>SnapTone UK 410</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Orange</b> · Cliff Cooper · 1968 · dik en ronde mids</summary><p>Orange viel op door de oranje kleur en klank: dik, rond, romig, met veel mid. Populair bij stoner, bluesrock en hard rock.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>ca. 1971</td><td><b>OR80 / OR120</b></td><td>Dikke, ronde mids, romige overdrive</td><td>—</td><td><span class='vt'>SnapTone Juice CR N</span></td></tr><tr><td>2004</td><td><b>Tiny Terror</b></td><td>Klein (15 W), groot geluid</td><td>—</td><td><span class='vt'>—</span></td></tr><tr><td>2004</td><td><b>Rockerverb</b></td><td>Moderne, brede, zware overdrive</td><td>—</td><td><span class='vt'>Juice R100</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Hiwatt</b> · Dave Reeves · ca. 1964 · kraakhelder en luid</summary><p>Hiwatt klinkt open en strak, ook bij hoog volume: ideaal voor pedalen ervoor. Gebouwd met militaire precisie.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>ca. 1966</td><td><b>DR103 Custom 100</b></td><td>Heel helder en strak, enorme headroom</td><td>Pete Townshend, David Gilmour</td><td><span class='vt'>SnapTone HW100</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Dumble</b> · Alexander Dumble · ca. 1970 · de legende</summary><p>Dumble bouwde met de hand amps op maat voor een paar gitaristen. Zeer weinig, zeer duur, onwaarschijnlijk dynamisch. Zijn <b>Overdrive Special</b> zingt en blijft helder; de <b>Steel String Singer</b> is de clean-versie. Veel amps (o.a. Two-Rock) zijn erdoor geïnspireerd.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>ca. 1970s</td><td><b>Overdrive Special (ODS)</b></td><td>Romig, zingend, zeer dynamisch</td><td>Robben Ford, Larry Carlton</td><td><span class='vt'>Geen; zoek een capture op TONE3000</span></td></tr><tr><td>ca. 1970s</td><td><b>Steel String Singer</b></td><td>Groot, helder, clean</td><td>Stevie Ray Vaughan</td><td><span class='vt'>Geen</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Two-Rock</b> · Bill Krinard & Joe Mloganoski · 2000 · boetiek en dynamisch</summary><p>Two-Rock bouwt moderne boetiek-amps in de geest van Dumble en Fender: rond, helder, zeer dynamisch.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>2000s</td><td><b>Custom Reverb Signature</b></td><td>Rijke, ronde, driedimensionale clean</td><td>John Mayer</td><td><span class='vt'>SnapTone Rock2 OD</span></td></tr><tr><td>2000s</td><td><b>Classic Reverb Signature</b></td><td>Helder en open; reageert op de gitaar</td><td>—</td><td><span class='vt'>SnapTone Rock2 CL</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Matchless</b> · Mark Sampson · 1989 · boutique-Vox</summary><p>Matchless bouwt Vox-geïnspireerde amps met meer headroom en dikkere mids. Het is het boetiekmerk van de jaren '90.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>1989</td><td><b>DC-30</b></td><td>Helder, rijk, dynamisch; boutique-AC30</td><td>—</td><td><span class='vt'>SnapTone Match 30</span></td></tr><tr><td>1990s</td><td><b>Chieftain</b></td><td>Compacter, dikke mids</td><td>—</td><td><span class='vt'>Match CL</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Mesa/Boogie</b> · Randall Smith · ca. 1971 · strak en zingend</summary><p>Smith bouwde Fender-amps om tot veel hardere. Het resultaat: zingende lead, strakke bas, veel gain. Basis voor hard rock en metal.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>ca. 1971</td><td><b>Mark I</b></td><td>Fender Princeton, opgevoerd tot 60 W; de eerste 'boogie'</td><td>Carlos Santana</td><td><span class='vt'>—</span></td></tr><tr><td>1983</td><td><b>Mark IIC+</b></td><td>Strak, zingende lead</td><td>James Hetfield</td><td><span class='vt'>—</span></td></tr><tr><td>1989</td><td><b>Dual Rectifier</b></td><td>Zwaar, veel gain en bas</td><td>—</td><td><span class='vt'>Mess DualV/DualM</span></td></tr><tr><td>2000s</td><td><b>Lone Star</b></td><td>Warm, all-round, clean tot crunch</td><td>—</td><td><span class='vt'>L-Star CL</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Soldano</b> · Mike Soldano · 1987 · zingende hi-gain</summary><p>De Soldano SLO-100 zet de standaard voor rijke, zingende high-gain, nog muzikaal en niet te 'sneu'.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>1987</td><td><b>SLO-100</b></td><td>Zingende, volle hi-gain</td><td>Eric Clapton, Warren Haynes</td><td><span class='vt'>Solo100 OD/LD</span></td></tr></tbody></table></details>
+<details class="brand"><summary><b>Bogner & Diezel</b> · Reinhold Bogner (1989) · Peter Diezel (ca. 1994)</summary><p>Twee moderne, strakke high-gain-merken uit het hoogste segment.</p><table><thead><tr><th>Jaar</th><th>Model</th><th>Klank</th><th>Bekend van</th><th>In je Valeton</th></tr></thead><tbody><tr><td>1989</td><td><b>Bogner Ecstasy / XTC</b></td><td>Rijke hi-gain met vintage mids</td><td>—</td><td><span class='vt'>Bog RedV · SnapTone Bog DST</span></td></tr><tr><td>ca. 1994</td><td><b>Diezel VH4</b></td><td>Vier kanalen, strakke moderne hi-gain</td><td>James Hetfield</td><td><span class='vt'>Dizz VH / VH+</span></td></tr></tbody></table></details>
+
+</section>
+</div>
+<div class="tab" id="tab-tones" hidden>
+<section class="card" id="tones">
+ <h2>Tones van de grote namen</h2>
+ <p class="goal">Vertrekpunten, geen wet. Pas gain en volume op het gehoor aan. Alles wat met "onzeker" staat, is onzeker.</p>
+ <div class="grid">
+
+  <div class="mini2"><h3>Eric Clapton · Cream</h3><div class="who">"Woman Tone", 1967–68</div>
+   <dl><dt>Gitaar</dt><dd>Gibson SG of Les Paul, halsmicrofoon, humbucker</dd>
+   <dt>Amp</dt><dd>Marshall (JTM45/Plexi), stevig aangezet</dd>
+   <dt>Trucje</dt><dd>Toonknop op de gitaar bijna dicht, volume vol: dik, rond, zangerig</dd>
+   <dt>Effecten</dt><dd>Nauwelijks; wah op sommige songs</dd></dl>
+   <div class="gp"><b>GP-150:</b> SnapTone <b>UK SLP</b> (Marshall 1959 Plexi) of <b>UK BB OD</b> (Bluesbreaker), gain rond 5, treble laag. Toonknop op je gitaar dicht. Weinig reverb. Gitaar: Les Paul of SG, halspickup.</div>
+  </div>
+
+  <div class="mini2"><h3>Eric Clapton · later</h3><div class="who">Strat-jaren (ca. 1970–nu)</div>
+   <dl><dt>Gitaar</dt><dd>Fender Stratocaster ("Blackie")</dd>
+   <dt>Amp</dt><dd>Fender Deluxe/Twin, clean tot lichte crunch</dd>
+   <dt>Trucje</dt><dd>Ingebouwde mid-boost in de gitaar: dikker, zingender</dd>
+   <dt>Effecten</dt><dd>Lichte reverb, soms wah</dd></dl>
+   <div class="gp"><b>GP-150:</b> SnapTone <b>Twin RVB</b> (Fender '65 Twin), gain laag. SweetDrive of een licht drive-blok als mid-boost. Gitaar: Strat. Reverb mild.</div>
+  </div>
+
+  <div class="mini2"><h3>Peter Green</h3><div class="who">Fleetwood Mac ("Black Magic Woman", "Green Manalishi")</div>
+   <dl><dt>Gitaar</dt><dd>Gibson Les Paul, de ene magneet omgedraaid: holle, neusachtige klank in de middenstand</dd>
+   <dt>Amp</dt><dd>Marshall of Vox AC30</dd>
+   <dt>Effecten</dt><dd>Praktisch geen: de klank zit in de gitaar en in zijn vingers</dd></dl>
+   <div class="gp"><b>GP-150:</b> SnapTone <b>Foxy 30</b> (Vox AC30) of <b>UK BB OD</b>, crunch. Gitaar: P90 double cut of Les Paul in de middenstand. Haal wat lage mids weg in de EQ voor het holle effect. Weinig reverb.</div>
+  </div>
+
+  <div class="mini2"><h3>Warren Haynes</h3><div class="who">Gov't Mule, Allman Brothers</div>
+   <dl><dt>Gitaar</dt><dd>Gibson Les Paul, humbuckers</dd>
+   <dt>Amp</dt><dd>Marshall en Soldano, vol open</dd>
+   <dt>Pedalen</dt><dd>Tube Screamer als boost, wah</dd>
+   <dt>Slide</dt><dd>Veel slide in blues</dd></dl>
+   <div class="gp"><b>GP-150:</b> SnapTone <b>UK SLP</b> of <b>UK 800</b> (JCM800), gain 5–6, ervoor <b>Force OCD</b> als boost (gain laag, level hoog). Wah-blok vooraan. Gitaar: Les Paul.</div>
+  </div>
+
+  <div class="mini2"><h3>Marcus King</h3><div class="who">Marcus King Band, soul-blues</div>
+   <dl><dt>Gitaar</dt><dd>Gibson ES-335/ES-345 (semi-akoestisch), humbuckers</dd>
+   <dt>Amp</dt><dd>Warme, vintage amps die aan de rand van vuil staan (onzeker welke)</dd>
+   <dt>Pedalen</dt><dd>Een transparante overdrive (Klon-achtig, onzeker), vibrato of phaser</dd>
+   <dt>Stijl</dt><dd>Veel vibrato in de aanslag, expressief</dd></dl>
+   <div class="gp"><b>GP-150:</b> SnapTone <b>BJ3 OD</b> (Fender Blues Jr) of <b>Twin RVB</b>, ervoor <b>SweetDrive</b> als boost, een lichte phaser of vibrato, mild reverb. Gitaar: Gretsch of P90.</div>
+  </div>
+
+  <div class="mini2"><h3>Hank Marvin</h3><div class="who">The Shadows ("Apache", "Wonderful Land")</div>
+   <dl><dt>Gitaar</dt><dd>Fender Stratocaster (single coils, tremolo-arm)</dd>
+   <dt>Amp</dt><dd>Vox AC30, clean en helder</dd>
+   <dt>Effecten</dt><dd>Echo (Binson-tape) en een beetje reverb</dd>
+   <dt>Trucje</dt><dd>Delay in <b>gepuncteerde achtste noten</b> (3 noten tegen 4): de bekende rollende echo</dd></dl>
+   <div class="gp"><b>GP-150:</b> SnapTone <b>Foxy 30</b> (Vox AC30) clean, delay op "dotted eighth" (tap tempo), mix rond 30%, feedback laag. Licht reverb. Gitaar: Strat of Jazzmaster.</div>
+  </div>
+
+  <div class="mini2"><h3>Jimmy Page</h3><div class="who">Led Zeppelin</div>
+   <dl><dt>Gitaar</dt><dd>Gibson Les Paul (later), Fender Telecaster (vroeger)</dd>
+   <dt>Amp</dt><dd>Marshall Super Lead (en Vox/Orange vroeger)</dd>
+   <dt>Pedalen</dt><dd>Fuzz (Tone Bender), wah (Vox)</dd>
+   <dt>Effecten</dt><dd>Tape-echo (Echoplex): korte "slapback" (ca. 100–150 ms, één herhaling)</dd>
+   <dt>Extra</dt><dd>Theremin en strijkstok op de snaren</dd></dl>
+   <div class="gp"><b>GP-150:</b> SnapTone <b>UK SLP</b> (Marshall Super Lead), fuzz- of drive-blok ervoor, wah, en een tape- of slapback-delay (120 ms, feedback laag). Gitaar: Les Paul, of de Tele voor de vroege klank.</div>
+  </div>
+
+ </div>
+ <div class="note">Je gitaar telt zwaar mee: humbuckers (dik, rond) voor Clapton, Green, Haynes, King en Page; single coils (helder, bijtend) voor Hank en latere Clapton. Welke van jouw gitaren waar past, staat hieronder.</div>
+</section><section class="card" id="gitaren">
+ <h2>Je gitaren: wat de bouw en pickups doen</h2>
+ <p class="goal">Wat een gitaar met een amp of NAM doet, hangt af van drie dingen: <b>output</b> (hoe hard de pickup het signaal duwt), <b>toonkleur</b> (magneet, spoel, hout) en <b>dynamiek</b> (hoe zacht en hard aanslaan het verschil laat horen).</p>
+ <div class="grid">
+  <div class="mini2"><h3>Output: waarom het ertoe doet</h3>
+   Een amp of NAM is een gevoelige "gain-bak": hoe harder het signaal binnenkomt, hoe meer vuil. Een gitaar met meer output geeft dus <b>meer drive bij dezelfde instelling</b>. Grove volgorde (niet gemeten): Jazzmaster, Tele en Gretsch laag tot middel; P90, Strat met ceramics en Burstbuckers middel; Custombuckers, Seymour Duncan en Firebird middel tot hoog. Welke Duncan precies, weet ik niet.</div>
+  <div class="mini2"><h3>Magneten in het kort</h3>
+   <b>Alnico</b> (II, III, V): warm tot helder, zachter attack, vintage klank. <b>Ceramic</b>: scherper, harder attack, meer bijt. Op een Strat met ceramic single coils klinkt een schone klank snel hard; neem treble of presence terug en gebruik een amp of capture die warm klinkt.</div>
+ </div>
+ <table style="margin-top:14px">
+  <tr><th>Gitaar</th><th>Wat de bouw doet</th><th>Reactie op drive en NAM</th></tr>
+  <tr><td><b>Epi Les Paul</b><br>Burstbuckers</td><td>Mahonie met esdoorn top en lange sustain. Burstbuckers zijn nagemaakte PAF's uit de jaren '50: warm, rond, met een lichte "vocale" mid.</td><td>Reageert zeer goed op het volumeknopje: vol = vuil, 7–8 = bijna clean met behoud van toon. Ideaal voor Clapton en Haynes. Neck + toon dicht = Woman Tone.</td></tr>
+  <tr><td><b>Flying V</b> korina<br>Burstbuckers</td><td>Korina is lichter en luchtiger dan mahonie: iets opener, minder donker, snelle aanslag.</td><td>Zelfde pickups als de Les Paul maar helderder in het totaal. Goed voor Page en Haynes; neem minder treble.</td></tr>
+  <tr><td><b>SG</b><br>Seymour Duncan Blues</td><td>Dun mahoniehout, lichte body, hals dicht bij de body: open en bijtend voor een humbucker, minder mid-dik dan een Les Paul.</td><td>Snijdt goed door in een mix en bij hoge gain. Clapton had in Cream een SG.</td></tr>
+  <tr><td><b>Firebird</b><br>Custombuckers</td><td>Doorlopende hals door het lichaam (neck-through): veel sustain, dik en soepel. Custombuckers zijn PAF-nauwkeurig met alnico III: donker en gelijkmatig.</td><td>Warm en dik: geef de EQ wat treble en haal bas weg om niet modderig te klinken. Mooi voor blues en zangerige solo's.</td></tr>
+  <tr><td><b>Double cut</b><br>Gotoh P90</td><td>P90 = brede spoel zonder humbuckermagneet: dikker dan single coil, bijtender dan humbucker. Gevoelig voor brom bij veel gain.</td><td>Zeer dynamisch en "rauw": crunch is vol en direct. Perfect voor Peter Green en soul-blues. Brom: noise gate (NR-blok) kan helpen.</td></tr>
+  <tr><td><b>Gretsch</b> hollowbody</td><td>Holle kast + Filter'Tron-achtige pickups (waarschijnlijk): helder, luchtig, minder lage mids, "chime".</td><td>Op hoge gain en volume gaat hij terugkoppelen. Gebruik laag tot middelmatige gain, dan klinkt hij prachtig.</td></tr>
+  <tr><td><b>Tele</b> (2009 MIM)</td><td>Es- of elzenhout, metalen brugplaat: droog, helder en bijtend. Brugpickup = twang, halspickup = warm.</td><td>Laag output, dus een drive ervoor heeft meer werk. Past bij Page (vroeg Led Zeppelin) en slapback.</td></tr>
+  <tr><td><b>Strat</b><br>3 ceramic single coils</td><td>Scherpe, rijke highs, met de typische "quack" in stand 2 en 4.</td><td>Stuurt amps hard aan en klinkt snel scherp: bas en mid erbij, treble erafhalen. Hank en Clapton.</td></tr>
+  <tr><td><b>Jazzmaster</b> 60th</td><td>Brede, vlakke pickups: ronder en zachter dan een Strat; drijvende tremolo.</td><td>Laag output, breed en zacht: schone klank met delay en reverb (surf, Hank-sfeer). Met drive moet je meer gain geven.</td></tr>
+ </table>
+ <div class="note">Peter Green's omgedraaide magneet kan je niet nabootsen zonder verbouwen. Tip: P90 in de middenstand met wat lage mids eraf, of de twee pickups samen op de Les Paul. Niet aan je gitaren sleutelen.</div>
+</section>
+</div>
+<div class="tab" id="tab-valeton" hidden>
+<section class="card" id="keten2">
+ <h2>De keten in de GP-150</h2>
+ <p class="goal">Klik op een blok voor uitleg. Volgorde zoals in de GP-150 (links → rechts).</p>
+ <div class="blkrow"><button class="blk ca" data-id="NR"><i>NR</i><span>Gate</span></button><button class="blk ca" data-id="PRE"><i>PRE</i><span>Voor</span></button><button class="blk ca" data-id="WAH"><i>WAH</i><span>Wah</span></button><button class="blk cb" data-id="DST"><i>DST</i><span>Drive</span></button><button class="blk cb" data-id="N→S"><i>N→S</i><span>NAM</span></button><button class="blk cb" data-id="AMP"><i>AMP</i><span>Amp</span></button><button class="blk cb" data-id="CAB"><i>CAB</i><span>Cab</span></button><button class="blk cb" data-id="EQ"><i>EQ</i><span>EQ</span></button><button class="blk cc" data-id="MOD"><i>MOD</i><span>Mod</span></button><button class="blk cc" data-id="DLY"><i>DLY</i><span>Delay</span></button><button class="blk cc" data-id="RVB"><i>RVB</i><span>Reverb</span></button><button class="blk cd" data-id="VOL"><i>VOL</i><span>Volume</span></button></div>
+ <div class="blkleg"><span class="ca">schoonmaken & kleuren</span><span class="cb">drive, amp, cab</span><span class="cc">ruimte</span><span class="cd">volume</span></div>
+ <div id="blkpanel" class="note"></div>
+</section><section class="card" id="fabriek">
+ <h2>Standaardtones van de Valeton (en het echte apparaat)</h2>
+ <p class="goal">Elke naam op het pedaal verwijst naar een echt toestel. Zoek hieronder (bv. "marshall", "tweed", "delay").</p>
+ <input id="fxfilter" type="search" placeholder="Zoek in alle tabellen…" aria-label="Zoek">
+ <div class="note">Bron: lijst uit de handleiding van de GP-50 (de GP-150 is nauw verwant, maar de lijst kan verschillen). De kolommen "Klank" en "Typisch gebruik" zijn aangevuld door een scout en niet allemaal nagekeken.</div>
+ <details class="fxcat"><summary><b>NR</b> · Vermindert ongewenste ruis en brom in het gitaarsignaal.</summary><table><tr><td>Gate</td><td>ISP® Decimator™</td><td>Strakke ruisonderdrukking</td><td>Stilte bewaren bij niet spelen</td></tr></table></details><details class="fxcat"><summary><b>PRE</b> · Vormt, stimuleert en verandert het inkomende gitaarsignaal vóór de versterker.</summary><table><tr><td>COMP</td><td>Ross™ Compressor</td><td>Natuurlijke en milde compressie</td><td>Volume gelijkmaken en sustain verhogen</td></tr><tr><td>COMP4</td><td>Keeley® C4 4-knob</td><td>Heldere studioproductie compressie</td><td>Gitaar helderder laten klinken</td></tr><tr><td>Boost</td><td>Xotic® EP Booster</td><td>Zuivere boost met extra laag en hoog</td><td>Solo's luider maken of versterker duwen</td></tr><tr><td>Micro Boost</td><td>MXR® M133 Micro Amp2</td><td>Transparante volumeboost</td><td>Signaal harder zetten zonder klankverandering</td></tr><tr><td>B-Boost</td><td>Xotic® BB Preamp</td><td>Dikke en romige overdrive/boost</td><td>Warme solo's en crunch</td></tr><tr><td>Toucher</td><td>Onzeker</td><td>Raakgevoelige auto-wah (envelope filter)</td><td>Funk-ritmes en expressieve filterklanken</td></tr><tr><td>Crier</td><td>Onzeker</td><td>Variabele auto-wah met instelbare snelheid</td><td>Automatische wah-effecten zonder pedaalbeweging</td></tr><tr><td>C-Wah</td><td>Dunlop® CryBaby®</td><td>Klassieke wah-wah klank</td><td>Expressieve 'vocal' filtereffecten</td></tr><tr><td>OCTA</td><td>Onzeker</td><td>Polyfoon oktaafeffect (omhoog en omlaag)</td><td>Dikkere klanken of bassen simuleren</td></tr><tr><td>Pitch</td><td>Onzeker</td><td>Polyfone pitch shifter en harmonizer</td><td>Harmonieën en toonhoogte veranderen</td></tr><tr><td>Detune</td><td>Onzeker</td><td>Subtiele ontstemming voor chorus-klank</td><td>Breed en zwevend gitaargeluid</td></tr><tr><td>AC Sim</td><td>Onzeker</td><td>Akoestische gitaarsimulator</td><td>Elektrische gitaar als akoestisch laten klinken</td></tr></table></details><details class="fxcat"><summary><b>DST</b> · Voegt oversturing, vervorming of fuzz toe aan de klank.</summary><table><tr><td>Green OD</td><td>Ibanez® TS-808 Tube Screamer®</td><td>Warme en delicate overdrive</td><td>Blues en doorsnee rock-solos</td></tr><tr><td>Yellow OD</td><td>Onzeker</td><td>Asymmetrische overdrive dicht bij origineel</td><td>Subtiele vervorming met behoud van basisklank</td></tr><tr><td>Super OD</td><td>Onzeker</td><td>Warme en aangename asymmetrische overdrive</td><td>Traditionele overdrive-klanken</td></tr><tr><td>SM Dist</td><td>Onzeker</td><td>Klassieke 70s-80s distortion</td><td>Hardrock uit de jaren 70 en 80</td></tr><tr><td>Plustortion</td><td>MXR® M104 Distortion +</td><td>Duitse germanium soft-clipping distortion</td><td>Ruige hardrock (zoals Randy Rhoads)</td></tr><tr><td>La Charger</td><td>MI Audio® Crunch Box®</td><td>Gevoelige en gebalanceerde distortion</td><td>Strakke riffs en solo's met veel gain</td></tr><tr><td>Darktale</td><td>ProCo™ The Rat</td><td>Heldere en volle distortion met brede filter</td><td>Veelzijdige rock- en punknummers</td></tr><tr><td>Sora Fuzz</td><td>Dallas-Arbiter® Fuzz Face®</td><td>Zware en sch Snerpende fuzz</td><td>Klassieke rock-'n-roll uit de jaren 60</td></tr><tr><td>Red Haze</td><td>Dallas-Arbiter® Fuzz Face®</td><td>Zware en scherpe fuzz</td><td>Psychedelische rock en heftige solo's</td></tr><tr><td>Bass OD</td><td>Onzeker</td><td>Overdrive speciaal voor basgitaar</td><td>Basgitaar laten grommen met behoud van lage tonen</td></tr></table></details>
+<details class="fxcat"><summary><b>AMP</b> · Simuleert de klank en het gedrag van verschillende legendarische gitaar- en basversterkers</summary><table><tr><th>Naam op Valeton</th><th>Echt apparaat (merk + model)</th><th>Klank in 1 korte zin</th><th>Past bij (gitarist of genre)</th></tr><tr><td>Tweedy</td><td>Fender® Tweed Deluxe*</td><td>Dynamisch van helder tot ruige overdrive</td><td>Country rock en blues</td></tr><tr><td>Bellman 59N</td><td>Fender® '59 Bassman®*</td><td>Kristalheldere buizenklank</td><td>Rock & roll</td></tr><tr><td>Dark Twin</td><td>Fender® '65 Twin Reverb®*</td><td>Klassieke heldere reverbklank</td><td>Country, jazz en rock</td></tr><tr><td>Foxy 30N</td><td>VOX® AC30HW*</td><td>Heldere en warme Britse crunch</td><td>The Beatles, Radiohead, Oasis</td></tr><tr><td>J-120 CL</td><td>Roland Jazz Chorus</td><td>Zuivere solid-state klank met chorus</td><td>Jazz en cleane pop</td></tr><tr><td>Match CL</td><td>Matchless™ Chieftain 212*</td><td>Crisp en dynamisch</td><td>All-round gitaarspel</td></tr><tr><td>L-Star CL</td><td>Mesa/Boogie® Lone Star™*</td><td>Zacht mid-laag met glinsterend hoog</td><td>Melodische gitaarstijlen</td></tr><tr><td>UK 45</td><td>Marshall® JTM45*</td><td>Klassieke plexi rockklank</td><td>Jaren 60 rock</td></tr><tr><td>UK 50JP</td><td>Marshall® JMP50*</td><td>Volle plexi overdrive</td><td>Klassieke rock</td></tr><tr><td>UK 800</td><td>Marshall® JCM800*</td><td>Uitstekende high-gain metal sound</td><td>Jaren 80 rock en metal</td></tr><tr><td>Bellman 59B</td><td>Fender® '59 Bassman®* (Bright)</td><td>Heldere buizenklank</td><td>Rock & roll</td></tr><tr><td>Foxy 30TB</td><td>VOX® AC30HW* (Top Boost)</td><td>Warme en scherpe overdrive</td><td>Britse rock</td></tr><tr><td>SUPDual OD</td><td>Supro® Dual-Tone 1624T*</td><td>Evolueert van dikke clean naar herkenbare grind</td><td>Vintage rock</td></tr><tr><td>Solo100 OD</td><td>Soldano® SLO100*</td><td>Krachtige brown sound overdrive</td><td>Eddie Van Halen, Steve Vai</td></tr><tr><td>Z38 OD</td><td>Dr. Z® Maz 38 Sr.*</td><td>Breed frequentiebereik en dynamiek</td><td>Britse en Amerikaanse rock</td></tr><tr><td>Bad-KT OD</td><td>Bad Cat® Hot Cat 30*</td><td>Rijke harmonischen met voldoende headroom</td><td>Rock en fusion</td></tr><tr><td>Juice R100</td><td>Orange® Rockerverb 100™*</td><td>Van warme clean tot zware muziek</td><td>Rockmusici</td></tr><tr><td>Dizz VH</td><td>Diezel® VH4* CH3</td><td>Unieke moderne high-gain</td><td>Moderne metal</td></tr><tr><td>Dizz VH+</td><td>Diezel® VH4* CH4</td><td>Diepgaande moderne high-gain</td><td>Moderne metal</td></tr><tr><td>Eagle 120</td><td>ENGL® Savage 120*</td><td>Straf en flexibel metalgeluid</td><td>Metal</td></tr><tr><td>EV 51</td><td>Peavey® 5150®</td><td>Iconische metallische high-gain</td><td>Eddie Van Halen en metal</td></tr><tr><td>Solo100 LD</td><td>Soldano® SLO100* (Lead)</td><td>Scheurende high-gain lead sound</td><td>Rock en shred</td></tr><tr><td>Mess DualV</td><td>Mesa/Boogie® Dual Rectifier* (Vintage)</td><td>Warme en dikke rectifiersound</td><td>Rock en metal</td></tr><tr><td>Mess DualM</td><td>Mesa/Boogie® Dual Rectifier* (Modern)</td><td>Solide en agressieve high-gain</td><td>Metal</td></tr><tr><td>Power LD</td><td>ENGL® Powerball II E645/2*</td><td>Compact laag en strakke dynamiek</td><td>Moderne rock en metal</td></tr><tr><td>Flagman+</td><td>Brown Eye UK-style amp (HBE)</td><td>Boetiek high-gain buizenklank</td><td>Hardrock</td></tr><tr><td>Bog RedV</td><td>Bogner® XTC*</td><td>Vurig rode high-gain vervorming</td><td>Hardrock en metal</td></tr><tr><td>Classic Bass</td><td>Ampeg® SVT*</td><td>Krachtige en vormbare basgitaarweergave</td><td>Basgitaar / rock</td></tr><tr><td>Foxy Bass</td><td>VOX® AC-100*</td><td>Klassieke jaren 60 bassound</td><td>Basgitaar / 60s pop</td></tr><tr><td>Mess Bass</td><td>Mesa/Boogie® Bass 400*</td><td>Vroege buizenbasgitaarklank</td><td>Basgitaar</td></tr><tr><td>AC Pre1</td><td>Acoustic preamp (AER Colourizer 2)</td><td>Rijke akoestische dynamiek en overtonen</td><td>Akoestische gitaar</td></tr><tr><td>AC Pre2</td><td>Acoustic preamp (AER Colourizer 2)</td><td>Heldere akoestische versterking</td><td>Akoestische gitaar</td></tr></table></details><details class="fxcat"><summary><b>CAB</b> · Simuleert de luidsprekerkasten die de klank van de versterker kleuren</summary><table><tr><th>Naam op Valeton</th><th>Echt apparaat (merk + model)</th><th>Klank in 1 korte zin</th><th>Past bij (gitarist of genre)</th></tr><tr><td>TWD CP 1x8</td><td>Fender® Champ* 1x8"</td><td>Kleine, directe vintage luidsprekerklank</td><td>Studio blues en folk</td></tr><tr><td>Dark VIT 1x12</td><td>Fender® Vibrolux* 1x12"</td><td>Heldere open klank</td><td>Blues en country</td></tr><tr><td>Foxy 1x12</td><td>VOX® AC15* 1x12"</td><td>Klassieke Britse 1x12 klank</td><td>Indie en rock</td></tr><tr><td>L-Star 1x12</td><td>Mesa/Boogie® Lonestar* 1x12"</td><td>Volle en dynamische open klank</td><td>Rock en blues</td></tr><tr><td>Dark CS 2x12</td><td>Custom modified Fender®* 2x12"</td><td>Aangepaste warme gitaarklank</td><td>Rock</td></tr><tr><td>Dark Twin 2x12</td><td>Fender® '65 Twin Reverb* 2x12"</td><td>Brede, heldere clean klank</td><td>Pop en country</td></tr><tr><td>SUP Star 2x12</td><td>Mesa/Boogie® Lonestar* 2x12"</td><td>Rijke dynamische 2x12 klank</td><td>Blues en rock</td></tr><tr><td>J-120 2x12</td><td>Roland Jazz Chorus 2x12"</td><td>Zuivere, sprankelende respons</td><td>Jazz en cleane stijlen</td></tr><tr><td>Foxy 2x12</td><td>VOX® AC30* 2x12"</td><td>Karakteristieke Britse chime</td><td>Britpop en rock</td></tr><tr><td>UK GRN 2x12</td><td>Marshall® 2550* 2x12"</td><td>Punchy rockklank</td><td>Rock</td></tr><tr><td>UK GRN 4x12</td><td>Marshall® 4x12" (Celestion® Greenback®)</td><td>Houtachtige, warme rockcrunch</td><td>Classic rock</td></tr><tr><td>Bog 4x12</td><td>Bogner®* 4x12"</td><td>Diepe en strakke high-gain klank</td><td>Hardrock en metal</td></tr><tr><td>Dizz 4x12</td><td>Diezel®* 4x12"</td><td>Massieve en agressieve stack-klank</td><td>Moderne metal</td></tr><tr><td>EV 4x12</td><td>Peavey® 6505* 4x12"</td><td>Strakke, agressieve metalgitaarklank</td><td>Metal</td></tr><tr><td>Solo 4x12</td><td>Soldano®* 4x12"</td><td>Zingende leadklank met veel mid-range</td><td>Leadgitaar en hardrock</td></tr><tr><td>Mess 4x12</td><td>Mesa/Boogie® Rectifier®* 4x12"</td><td>Diepe, zware bas en aggresieve punch</td><td>Metal en hardrock</td></tr><tr><td>Eagle 120</td><td>ENGL®* 4x12"</td><td>Moderne, directe high-gain projectie</td><td>Metal</td></tr><tr><td>Juice 4x12</td><td>Orange® PPC412* 4x12"</td><td>Dikke, dichte klank met veel mid-range</td><td>Stoner rock en metal</td></tr><tr><td>Bellman 2x12</td><td>Fender® Bassman®* 2x12"</td><td>Vintage "Piggyback" bas- en gitaarklank</td><td>Blues en rock</td></tr><tr><td>AMPG 4x10</td><td>Ampeg® SVT-410HE* 4x10"</td><td>Directe en punchy basweergave</td><td>Basgitaar</td></tr><tr><td>AC</td><td>Dreadnought acoustic simulation</td><td>Simuleert een akoestische westerngitaar</td><td>Akoestische partijen</td></tr><tr><td>User IR 1-20</td><td>User IR (geen specifiek apparaat)</td><td>Eigen geladen impulsresponsbestand</td><td>Maatwerk</td></tr></table></details>
+<details class="fxcat"><summary><b>EQ</b> ·past de klankkleur aan door specifieke frequenties harder of zachter te zetten</summary><table><tr><td>Guitar EQ 1</td><td>onzeker (Valeton eigen)</td><td>Gelijkmatige toonvorming voor gitaar via 5 vaste frequenties</td><td>Het optimaliseren van de gitaartoon</td></tr><tr><td>Guitar EQ 2</td><td>onzeker (Valeton eigen)</td><td>Alternatieve frequentieverdeling voor gitaar</td><td>Het aanpassen van de gitaartoon</td></tr><tr><td>Bass EQ 1</td><td>onzeker (Valeton eigen)</td><td>Equalizer speciaal afgestemd op basgitaar</td><td>Het instellen van de basfrequenties</td></tr><tr><td>Bass EQ 2</td><td>onzeker (Valeton eigen)</td><td>Diepere bas-equalizer voor lage tonen</td><td>Het verbeteren van het basgeluid</td></tr><tr><td>Mess EQ</td><td>Mesa/Boogie amp (5-band EQ module)</td><td>Klassieke V-vormige boogie klank</td><td>Het krijgen van een strakke rock- of metaltoon</td></tr></table></details><details class="fxcat"><summary><b>MOD</b> ·maakt het geluid levendiger met beweging zoals kriebels of golven</summary><table><tr><td>A-Chorus</td><td>Arion SCH-1 stereo chorus</td><td>Jaren 80 sfeer, klassieke chorus of roterende speaker</td><td>Het breder en ruimtelijker maken van de gitaar</td></tr><tr><td>B-Chorus</td><td>onzeker (ensemble chorus unit)</td><td>Chorus speciaal afgestemd op bassisten</td><td>Het toevoegen van diepte aan een basgeluid</td></tr><tr><td>Jet</td><td>onzeker (klassiek flanger effect)</td><td>Rijke en natuurlijke flanger-klank</td><td>Het creëren van een straaljager-achtig geluid</td></tr><tr><td>N-Jet</td><td>onzeker (flanger met negatieve feedback)</td><td>Onderwater-stijl geluid</td><td>Het maken van een vreemd, hol effect</td></tr><tr><td>O-Phase</td><td>MXR M101 Phase 90</td><td>Gedraaide, vervormde klank zoals in Eruption</td><td>Het geven van een draaiende beweging aan solo's</td></tr><tr><td>M-Vibe</td><td>Voodoo Lab Micro Vibe / 1968 Uni-Vibe</td><td>Lichte en regelmatige pitch-veranderingen</td><td>Het nabootsen van psychedelische jaren 60 muziek</td></tr><tr><td>V-Roto</td><td>BBD-based blue vibrato pedal</td><td>Natuurlijk analoog vibrato-geluid</td><td>Het laten zweven van de toonhoogte</td></tr><tr><td>Vibrato</td><td>onzeker (klassiek vibrato effect)</td><td>Breed instelbaar vibrato-geluid</td><td>Het toevoegen van toonhoogte-schommelingen</td></tr><tr><td>O-Trem</td><td>Demeter TRM-1 Tremulator / Fender twin series</td><td>Klassiek opto tremolo-geluid</td><td>Het pulserend zachter en harder maken van het volume</td></tr><tr><td>Sine Trem</td><td>onzeker (sine tremolo)</td><td>Sine tremolo-golfvormen met breed bereik</td><td>Een gelijkmatige volumegolf</td></tr><tr><td>Bias Trem</td><td>onzeker (bias tremolo)</td><td>Bias tremolo-golfvormen met brede regeling</td><td>Een warme, vintage volumepuls</td></tr></table></details><details class="fxcat"><summary><b>DLY</b> ·herhaalt het geluid als een echo</summary><table><tr><td>Pure</td><td>onzeker (digitale delay)</td><td>Zuivere en nauwkeurige echo</td><td>Het creëren van heldere herhalingen</td></tr><tr><td>Analog</td><td>onzeker (analoge stijl delay)</td><td>Warme echo met analoog gevoel</td><td>Het toevoegen van een warme achtergrond</td></tr><tr><td>Slapback</td><td>onzeker (slapback echo)</td><td>Korte klassieke slapback echo</td><td>Het geven van een vroege rock-'n-roll sfeer</td></tr><tr><td>Sweet Echo</td><td>onzeker (1981-1984 analoge delay)</td><td>Warm, natuurlijk geluid met korte tijd</td><td>Het toevoegen van subtiele diepte</td></tr><tr><td>Tape</td><td>onzeker (solid-state tape echo)</td><td>Simulatie van een tape-echo</td><td>Het maken van vintage echo's</td></tr><tr><td>Tube</td><td>onzeker (tube-driven tape echo)</td><td>Simulatie van buizentape-echo</td><td>Een warme, vervormde echo</td></tr><tr><td>Rev Echo</td><td>onzeker (reverse delay)</td><td>Echo met omgekeerde herhalingen</td><td>Het maken van achterwaartse effecten</td></tr><tr><td>Ring Echo</td><td>onzeker (delay met ringmodulatie)</td><td>Echo met ring-gemoduleerde herhalingen</td><td>Het toevoegen van metalen, vreemde boventonen</td></tr><tr><td>Sweep Echo</td><td>onzeker (delay met veegfilter)</td><td>Echo met herhalingen door een veegfilter</td><td>Het geven van een bewegend filter over de echo</td></tr><tr><td>Ping Pong</td><td>onzeker (stereo ping-pong delay)</td><td>Stereo echo die springt tussen links en rechts</td><td>Het creëren van een breed ruimtelijk effect</td></tr></table></details><details class="fxcat"><summary><b>RVB</b> ·geeft het gevoel alsof je in een ruimte speelt</summary><table><tr><td>Air</td><td>onzeker (luchtige reverb)</td><td>Luchtig galmeffect met natuurlijke afval</td><td>Het toevoegen van openheid</td></tr><tr><td>Room</td><td>onzeker (kamer simulatie)</td><td>Simuleert de ruimtelijkheid van een kamer</td><td>Het klinken alsof je in een kleine studio speelt</td></tr><tr><td>Hall</td><td>onzeker (concertzaal simulatie)</td><td>Simuleert de ruimtelijkheid van een concertzaal</td><td>Het geven van een grootse, lege sfeer</td></tr><tr><td>Church</td><td>onzeker (kerk simulatie)</td><td>Simuleert de ruimtelijkheid van een kerk</td><td>Het creëren van een enorme, galmende klank</td></tr><tr><td>Plate L</td><td>onzeker (grote plaatgalm)</td><td>Geluid van een grote plaatreverb</td><td>Het gladstrijken van zang of gitaar</td></tr><tr><td>Plate</td><td>onzeker (vintage kleine plaatgalm)</td><td>Geluid van een kleine vintage plaatreverb</td><td>Een warme, vroege studio-galm</td></tr><tr><td>Spring</td><td>onzeker (veergalm)</td><td>Geluid van een vintage veergalm</td><td>Het typische surf-gitaar geluid</td></tr><tr><td>N-Star</td><td>onzeker (speciale reverb)</td><td>Speciaal afgestemde galm met heldere afval</td><td>Het geven van een heldere glans</td></tr><tr><td>Deepsea</td><td>onzeker (diepe reverb)</td><td>Speciaal afgestemde galm met diepe, enorme afval</td><td>Het creëren van een diepe oceaan-sfeer</td></tr><tr><td>Sweet Space</td><td>onzeker (gemoduleerde reverb)</td><td>Weelderige, zoete en gemoduleerde galm</td><td>Het toevoegen van beweging aan de galm</td></tr></table></details>
+
+ <details class="fxcat"><summary><b>SnapTone</b> · de 50 fabrieks-captures (volledige rigs)</summary><table>
+  <thead>
+    <tr>
+      <th>Naam op Valeton</th>
+      <th>Categorie</th>
+      <th>Echt apparaat</th>
+      <th>Kast</th>
+      <th>Klank in max 8 woorden</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>14 DST</td>
+      <td>Drive-pedaal</td>
+      <td>Fortin NATAS</td>
+      <td>Geen</td>
+      <td>Strakke, moderne high-gain distortion</td>
+    </tr>
+    <tr>
+      <td>Force OCD</td>
+      <td>Drive-pedaal</td>
+      <td>Fulltone OCD V3</td>
+      <td>Geen</td>
+      <td>Dynamische overdrive in HP-modus</td>
+    </tr>
+    <tr>
+      <td>Revolt DST</td>
+      <td>Drive-pedaal</td>
+      <td>Suhr Riot</td>
+      <td>Geen</td>
+      <td>Rijke distortion in natuurlijke modus</td>
+    </tr>
+    <tr>
+      <td>SweetDrive</td>
+      <td>Drive-pedaal</td>
+      <td>Mad Professor Sweet Honey</td>
+      <td>Geen</td>
+      <td>Warme, gevoelige overdrive</td>
+    </tr>
+    <tr>
+      <td>FlagmanDST</td>
+      <td>Drive-pedaal</td>
+      <td>British modern high-gain pedal</td>
+      <td>Geen</td>
+      <td>Klassieke Britse high-gain sound</td>
+    </tr>
+    <tr>
+      <td>Foxy 30</td>
+      <td>Clean amp</td>
+      <td>VOX AC30</td>
+      <td>2x12</td>
+      <td>Heldere Britse chime</td>
+    </tr>
+    <tr>
+      <td>Twin RVB</td>
+      <td>Clean amp</td>
+      <td>Fender 65 Twin Reverb</td>
+      <td>2x12</td>
+      <td>Diepe, iconische Amerikaanse clean</td>
+    </tr>
+    <tr>
+      <td>Match 30</td>
+      <td>Clean amp</td>
+      <td>Matchless DC-30</td>
+      <td>2x12</td>
+      <td>Expressieve, heldere boetiekklank</td>
+    </tr>
+    <tr>
+      <td>MessStar S</td>
+      <td>Clean amp</td>
+      <td>Mesa Boogie Lone Star Special</td>
+      <td>1x12</td>
+      <td>Warme, soulvolle buizenclean</td>
+    </tr>
+    <tr>
+      <td>MessJP CH1</td>
+      <td>Clean amp</td>
+      <td>Mesa Boogie JP2C</td>
+      <td>4x12</td>
+      <td>Strakke, heldere moderne clean</td>
+    </tr>
+    <tr>
+      <td>Rock2 CL</td>
+      <td>Clean amp</td>
+      <td>Two-Rock Classic Reverb Signature</td>
+      <td>1x12</td>
+      <td>Luxueuze, driedimensionale clean</td>
+    </tr>
+    <tr>
+      <td>Lany LH20</td>
+      <td>Clean amp</td>
+      <td>Laney Lionheart L20H</td>
+      <td>2x12</td>
+      <td>Dynamische, warme Britse clean</td>
+    </tr>
+    <tr>
+      <td>SUPDual</td>
+      <td>Clean amp</td>
+      <td>Supro Dual-Tone</td>
+      <td>2x12</td>
+      <td>Vintage rootsy clean</td>
+    </tr>
+    <tr>
+      <td>BJ3 CL</td>
+      <td>Clean amp</td>
+      <td>Fender Blues Junior III</td>
+      <td>1x12</td>
+      <td>Klassieke bluesachtige clean</td>
+    </tr>
+    <tr>
+      <td>UK BB CL</td>
+      <td>Clean amp</td>
+      <td>Marshall Bluesbreaker</td>
+      <td>2x12</td>
+      <td>Ronde, bluesachtige clean</td>
+    </tr>
+    <tr>
+      <td>BJ3 OD</td>
+      <td>Overdrive amp</td>
+      <td>Fender Blues Junior III</td>
+      <td>1x12</td>
+      <td>Lichte bluesoverdrive</td>
+    </tr>
+    <tr>
+      <td>UK BB OD</td>
+      <td>Overdrive amp</td>
+      <td>Marshall Bluesbreaker</td>
+      <td>2x12</td>
+      <td>Warme Britse overdrive</td>
+    </tr>
+    <tr>
+      <td>UK 410 OD</td>
+      <td>Overdrive amp</td>
+      <td>Marshall JVM410</td>
+      <td>4x12</td>
+      <td>Krachtige crunch</td>
+    </tr>
+    <tr>
+      <td>Rock2 OD</td>
+      <td>Overdrive amp</td>
+      <td>Two-Rock Custom Reverb Signature</td>
+      <td>2x12</td>
+      <td>Zingende, rijke overdrive</td>
+    </tr>
+    <tr>
+      <td>HW100</td>
+      <td>Overdrive amp</td>
+      <td>Hiwatt Custom 100 DR103</td>
+      <td>4x12</td>
+      <td>Enorme headroom en punch</td>
+    </tr>
+    <tr>
+      <td>Juice CR N</td>
+      <td>Overdrive amp</td>
+      <td>Orange CR120</td>
+      <td>4x12</td>
+      <td>Vuile, dikke crunch</td>
+    </tr>
+    <tr>
+      <td>Foxy 30JMI</td>
+      <td>Distortion amp</td>
+      <td>VOX JMI AC30</td>
+      <td>2x12</td>
+      <td>Klassieke vintage top-boost crunch</td>
+    </tr>
+    <tr>
+      <td>Bog DST</td>
+      <td>Distortion amp</td>
+      <td>Bogner Ecstasy 101B</td>
+      <td>4x12</td>
+      <td>Diepe, zingende distortion</td>
+    </tr>
+    <tr>
+      <td>CV XV</td>
+      <td>Distortion amp</td>
+      <td>Carvin XV-212</td>
+      <td>2x12</td>
+      <td>Aggressive lead-distortion</td>
+    </tr>
+    <tr>
+      <td>MessJP CH2</td>
+      <td>Distortion amp</td>
+      <td>Mesa Boogie JP2C</td>
+      <td>4x12</td>
+      <td>Snelle, strakke high-gain</td>
+    </tr>
+    <tr>
+      <td>MessJP CH3</td>
+      <td>Distortion amp</td>
+      <td>Mesa Boogie JP2C</td>
+      <td>4x12</td>
+      <td>Brute, moderne leadklank</td>
+    </tr>
+    <tr>
+      <td>UK 800</td>
+      <td>Distortion amp</td>
+      <td>Marshall JCM800</td>
+      <td>4x12</td>
+      <td>Iconische rockdistortion</td>
+    </tr>
+    <tr>
+      <td>UK SLP</td>
+      <td>Distortion amp</td>
+      <td>Marshall 1959SLP</td>
+      <td>4x12</td>
+      <td>Brullende plexi-rocksound</td>
+    </tr>
+    <tr>
+      <td>UK410 DST1</td>
+      <td>Distortion amp</td>
+      <td>Marshall JVM410</td>
+      <td>4x12</td>
+      <td>Hevige rode kanaal distortion</td>
+    </tr>
+    <tr>
+      <td>UK410 DST2</td>
+      <td>Distortion amp</td>
+      <td>Marshall JVM410</td>
+      <td>4x12</td>
+      <td>Extreme rode kanaal gain</td>
+    </tr>
+    <tr>
+      <td>UK 900</td>
+      <td>Distortion amp</td>
+      <td>Marshall JCM900</td>
+      <td>4x12</td>
+      <td>Scherpe, moderne rockdistortion</td>
+    </tr>
+    <tr>
+      <td>UK 2000</td>
+      <td>Distortion amp</td>
+      <td>Marshall JCM2000</td>
+      <td>4x12</td>
+      <td>Moderne metal distortion</td>
+    </tr>
+    <tr>
+      <td>UK DSL</td>
+      <td>Distortion amp</td>
+      <td>Marshall DSL100H</td>
+      <td>4x12</td>
+      <td>Diepe lead-distortion</td>
+    </tr>
+    <tr>
+      <td>Dizz VH</td>
+      <td>Hi-gain</td>
+      <td>Diezel VH4</td>
+      <td>4x12</td>
+      <td>Strakke, agressieve Duitse high-gain</td>
+    </tr>
+    <tr>
+      <td>Mess TriV</td>
+      <td>Hi-gain</td>
+      <td>Mesa Boogie Triple Rectifier</td>
+      <td>4x12</td>
+      <td>Vette vintage rectifier sound</td>
+    </tr>
+    <tr>
+      <td>Mess TriM</td>
+      <td>Hi-gain</td>
+      <td>Mesa Boogie Triple Rectifier</td>
+      <td>4x12</td>
+      <td>Moderne, schമസende high-gain</td>
+    </tr>
+    <tr>
+      <td>Mess 2C+</td>
+      <td>Hi-gain</td>
+      <td>Mesa Boogie Mark IIC+</td>
+      <td>4x12</td>
+      <td>Snelle, zingende lead-metal</td>
+    </tr>
+    <tr>
+      <td>Eagle Iron</td>
+      <td>Hi-gain</td>
+      <td>ENGL Ironball E606</td>
+      <td>4x12</td>
+      <td>Compacte, agressieve metal sound</td>
+    </tr>
+    <tr>
+      <td>H&K BLK200</td>
+      <td>Hi-gain</td>
+      <td>Hughes & Kettner Black Spirit 200</td>
+      <td>4x12</td>
+      <td>Heldere, moderne high-gain</td>
+    </tr>
+    <tr>
+      <td>JuiceCRMAX</td>
+      <td>Hi-gain</td>
+      <td>Orange CR120</td>
+      <td>4x12</td>
+      <td>Maximale, smerige distortion</td>
+    </tr>
+  </tbody>
+</table>
+</details>
+</section><section class="card" id="volume">
+ <h2>Volume en gain in de GP-150, met NAM</h2>
+ <p class="goal">Eén regel onthoudt alles: <b>wat vóór de capture zit, verandert de klank; wat erna zit, verandert enkel het volume.</b></p>
+ <div class="chain">
+  <div class="node end"><b>Gitaar-volume</b><small>klank</small></div><div class="cab jack"><i></i><span></span></div>
+  <div class="node end"><b>Input Level</b><small>klank · global</small></div><div class="cab jack"><i></i><span></span></div>
+  <div class="node end"><b>Drive (DST)</b><small>klank</small></div><div class="cab jack"><i></i><span></span></div>
+  <div class="node end"><b>N→S Gain</b><small>klank</small></div><div class="cab usb"><i></i><span></span></div>
+  <div class="node"><b>N→S VOL</b><small>enkel luider</small></div><div class="cab usb"><i></i><span></span></div>
+  <div class="node"><b>EQ · Mod · Delay · Reverb</b></div><div class="cab usb"><i></i><span></span></div>
+  <div class="node"><b>Patch Volume</b><small>luider</small></div><div class="cab usb"><i></i><span></span></div>
+  <div class="node"><b>Master</b><small>luider</small></div>
+ </div>
+ <table style="margin-top:16px">
+  <tr><th>Knop</th><th>Wat hij doet</th><th>Klank?</th></tr>
+  <tr><td><b>Input Level</b><br><small>Global Settings, −20 tot +20 dB</small></td><td>Stemt het signaal af op je gitaar. Zit helemaal vooraan, voor drive en capture. <b>Globaal</b>, dus voor alle presets. Meer = capture harder aangestuurd = meer vuil.</td><td>Ja</td></tr>
+  <tr><td><b>Drive-blok (DST)</b></td><td>Pedaal vóór de capture, zoals je een pedaal voor een amp zet. Duwt de capture.</td><td>Ja</td></tr>
+  <tr><td><b>N→S Gain</b></td><td>"Pre gain" van het SnapTone-blok. Hoeveel de capture wordt aangestuurd. Zo kan je de gain toch nog bijstellen, ook al zit de originele ampknop vast.</td><td>Ja</td></tr>
+  <tr><td><b>N→S Bass/Mid/Treble</b></td><td>Een eigen EQ <b>na</b> de capture. Het is niet de toonregeling van de originele amp. Draai ze rustig bij, ze breken niets.</td><td>Ja</td></tr>
+  <tr><td><b>N→S VOL</b></td><td>"Post gain": de uitgang van het blok. Hiermee gelijk je het volume van captures aan elkaar.</td><td>Nee</td></tr>
+  <tr><td><b>Patch Volume</b></td><td>Wordt per preset bewaard. Zo klinkt elke preset even luid.</td><td>Nee</td></tr>
+  <tr><td><b>Master Volume</b></td><td>Globale hoofdknop voor de ruimte (ZLX, koptelefoon).</td><td>Nee</td></tr>
+  <tr><td><b>No CAB Mode</b><br><small>Global Settings</small></td><td>Zet de cab-simulatie uit zonder je preset te veranderen. Enkel voor een echte versterker erachter. <b>Niet</b> voor de ZLX.</td><td>Ja, sterk</td></tr>
+  <tr><td><b>REC Level</b><br><small>USB-instellingen</small></td><td>Het opnameniveau naar de laptop. Richt je op pieken rond −10 dB.</td><td>Nee</td></tr>
+ </table>
+
+ <h3 style="margin:20px 0 6px;font-size:1.1rem">Wat de Valeton met een NAM doet</h3>
+ <ul class="tips">
+  <li><b>Het is een omgezette kopie.</b> Je converteert een .nam-bestand in de Valeton-app naar een "SnapTone". De GP-150 speelt dus niet het echte NAM-programma van de TONE3000-plugin af, maar een versie in zijn eigen processor. Verwacht dat het erg dicht bij de plugin ligt, maar niet identiek. Een winkel meldt dat A2 Lite-bestanden nodig zijn (firmware kan nodig zijn): kies de kleinere captures op TONE3000.</li>
+  <li><b>Het zit op een vaste plaats in de keten:</b> drive → <b>N→S</b> → amp → cab → EQ → modulatie → delay → reverb. Een drive ervoor werkt dus als een pedaal voor de amp, en delay en reverb komen erna, precies zoals je het leerde.</li>
+  <li><b>Amp en cab: samen of apart?</b> De 50 fabrieks-SnapTones zijn volledige rigs (amp én speaker: bv. "Marshall met 4x12"). Een capture van enkel de amp heeft nog een cab of IR nodig, anders klinkt het vlak en scherp door de ZLX. In de GP-50-handleiding zet het N→S-blok de amp- en cab-blokken uit; of dat op de GP-150 ook zo is, is niet bevestigd (een derde partij zegt dat het cab-blok op de GP-150 blijft). Kijk in je app.</li>
+  <li><b>Gain is niet meer vast.</b> Op de laptop is de NAM een foto van één instelling. Op de Valeton komt er een extra Gain en een 3-bands-EQ bovenop. Dat is handig, maar niet de originele ampknop.</li>
+  <li><b>Volume en klank luisteren je oor voor de gek:</b> luider klinkt altijd voller en beter. Vergelijk captures of presets daarom op gelijk volume (N→S VOL, Patch Volume).</li>
+ </ul>
+
+ <h3 style="margin:20px 0 6px;font-size:1.1rem">Zo stel je een preset in</h3>
+ <ol class="steps">
+  <li>Master en ZLX laag. Gitaar-volume vol, toon vol. Kies één referentiegitaar.</li>
+  <li>Kies de capture of amp. Zet N→S Gain en EQ in het midden.</li>
+  <li><b>Eerst de vuilheid</b> met de gitaar-volume en N→S Gain. Pas daarna de EQ.</li>
+  <li><b>Daarna het volume</b> met N→S VOL tot het even luid is als je andere presets. Niet met de Gain.</li>
+  <li>Delay en reverb erbij, mix laag (20–30%).</li>
+  <li>Patch Volume om presets gelijk te krijgen; Master voor de kamer.</li>
+  <li>Controleer: geen rood op de GP-150 of in de opname; pieken rond −10 dB.</li>
+ </ol>
+ <div class="note"><b>Gitaarwissel:</b> Input Level is globaal. Een humbucker (Les Paul, SG, Firebird) stuurt de capture harder aan dan de Jazzmaster of Tele en geeft meer vuil bij dezelfde preset. Zet je Input Level voor je referentiegitaar en pas het verschil aan met je gitaar-volume (7–8 bij de harde gitaren) of met N→S Gain.</div>
+ <div class="note test"><b>Bron en grenzen:</b> dit staat in de handleiding van de Valeton <b>GP-50</b> (firmware 1.0.5), omdat ik de GP-150-handleiding niet kon lezen. De GP-150 deelt de SnapTone-aanpak en de volgorde van de blokken, maar de details (amp/cab bij N→S, namen van parameters) kunnen verschillen. Zodra je hem hebt, controleren we dit samen in de app.</div>
+</section><section class="card" id="gp">
+ <h2>In de GP-150, door de EV ZLX</h2>
+ <p class="goal">Zo bouw je elk recept hierboven op.</p>
+ <ol class="steps">
+  <li><b>Zet de blokken in volgorde</b>: wah → compressor → drive → amp → cab → modulatie → delay → reverb.</li>
+  <li><b>Kies de amp</b> die bij het merk past (zie de tabel). Gain eerst laag, dan opendraaien tot het vuil juist is.</li>
+  <li><b>Laat het cab-blok altijd aan.</b> De ZLX is een gewone luidspreker met een vlakke klank, geen gitaarkast: zonder cab-simulatie klinkt het dun en scherp ("fizzy"). Hetzelfde geldt voor de koptelefoon en voor opnemen.</li>
+  <li><b>Drive-blok als Klon:</b> gain laag, output hoger dan je amp, voor de amp.</li>
+  <li><b>Delay en reverb laatst</b>, mix laag beginnen (20–30%).</li>
+  <li>Bewaar elke tone als <b>aparte preset</b> met de naam van de gitarist.</li>
+ </ol>
+ <div class="note">De SnapTone-namen komen uit de handleiding van de GP-50 (50 fabrieks-captures). De GP-150 heeft er ook 50, maar of het dezelfde zijn, controleren we samen zodra hij er is. Eigen NAM-captures van TONE3000 kan je erbij laden: zie het blok hierboven over volume en NAM.</div>
+</section><section class="card" id="vinden">
+ <h2>Waar vind je realistische captures?</h2>
+ <p class="goal">Kort antwoord: op <a href="https://www.tone3000.com" target="_blank" rel="noopener">TONE3000</a>, met de juiste filters. Onderstaande punten zijn onderzocht, maar niet alles is zelf getest.</p>
+ <div class="grid">
+  <div class="mini2"><h3>Zo herken je een goede capture</h3>
+   <dl><dt>Full rig</dt><dd>amp + speaker + micro samen. Speelklaar, zonder extra IR.</dd>
+   <dt>Amp-only</dt><dd>enkel de amp (DI-achtig). Heeft een IR of cab nodig.</dd>
+   <dt>A2</dt><dd>de nieuwere architectuur, volgens TONE3000 nauwkeuriger dan A1. A1 werkt nog overal.</dd>
+   <dt>Grootte</dt><dd>Standard = beste kwaliteit, zwaarst. Lite/Feather = lichter. Nano = kleinst, verliest wat detail.</dd>
+   <dt>Meer instellingen</dt><dd>één capture per knopstand: kies er een die bij je doel past (clean, crunch, lead).</dd></dl></div>
+  <div class="mini2"><h3>Op de GP-150</h3>
+   Retailers melden: 100 SnapTone-plaatsen (50 fabriek) en 20 IR's. <b>Niet bevestigd:</b> of de GP-150 A2 aankan en tot welke grootte. Kies <b>Lite of Feather</b> en test eerst één capture. Een Standard-capture kan zwaar zijn.</div>
+  <div class="mini2"><h3>Filters op TONE3000</h3>
+   Sorteren op <i>Popular / Trending / Best match</i>; filter op format (NAM of IR), tags, maker, "calibrated". Een account is nodig om te downloaden. Of elke capture gratis is, hangt af van de maker (niet nagekeken).</div>
+ </div>
+ <details class="fxcat"><summary><b>Voorbeelden gevonden</b> · per amp (kwaliteit niet beoordeeld)</summary>
+  <table><tr><th>Amp</th><th>Wat ik vond</th></tr>
+  <tr><td>Marshall Plexi</td><td><a href="https://www.tone3000.com/tones/-marshall-1959-plexi-super-lead--80875" target="_blank" rel="noopener">1959 Plexi Super Lead</a> · <a href="https://www.tone3000.com/tones/marshall-plexi-sample-pack-67950" target="_blank" rel="noopener">Plexi pack (3 gain-standen)</a> · <a href="https://www.tone3000.com/tones/jtm50-replica-classic-plexi-tones-pack-71572" target="_blank" rel="noopener">JTM50 Classic Plexi pack</a></td></tr>
+  <tr><td>Vox AC30</td><td><a href="https://www.tone3000.com/tones/vox-ac30-ch-hyper-accuracy-31267" target="_blank" rel="noopener">AC30 CH "Hyper Accuracy+"</a> · <a href="https://www.tone3000.com/blog/vox-guitar-amps-free-amp-sims" target="_blank" rel="noopener">blog met gratis Vox-sims</a></td></tr>
+  <tr><td>Dumble / Two-Rock</td><td><a href="https://tone3000.com/tones/dumble-overdrive-special-94" target="_blank" rel="noopener">Dumble Overdrive Special</a> · <a href="https://www.tone3000.com/tones/dumble-vibroverb-2rock--49868" target="_blank" rel="noopener">Dumble/Two-Rock Signature</a> (door fans gemaakt)</td></tr>
+  <tr><td>Klon / Tube Screamer</td><td><a href="https://www.tone3000.com/categories/gear/pedal" target="_blank" rel="noopener">pedaalcategorie</a> met Klon Centaur, Tube Screamer, Big Muff, RAT, DS-1</td></tr>
+  <tr><td>Fender, Orange, Hiwatt, Mesa</td><td>Niet bevestigd. Zoek op "Twin Reverb", "Bassman", "Rockerverb", "DR103". Eén Fender "Blues Deluxe" gevonden, geen Twin of Bassman.</td></tr>
+  </table></details>
+ <div class="note test">Let op: een capture klinkt niet altijd even goed in een Valeton als in de laptop-plugin: de Valeton zet hem om. Beoordeel een capture dus altijd op het toestel zelf.</div>
+</section>
+</div>
+</div>
+<script>
+(function(){
+var ICONS={"guitar": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 10 C 24 10, 28 14, 28 18 L 36 34 C 38 38, 34 42, 30 40 L 14 32 C 10 30, 12 24, 16 20 Z\"/><line x1=\"22\" y1=\"16\" x2=\"32\" y2=\"26\"/><path d=\"M14 6 L 10 10\"/></svg>", "pedal": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"12\" y=\"10\" width=\"24\" height=\"30\" rx=\"3\"/><circle cx=\"24\" cy=\"32\" r=\"4\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/><circle cx=\"30\" cy=\"18\" r=\"2\"/></svg>", "multifx": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"12\" width=\"36\" height=\"24\" rx=\"3\"/><rect x=\"14\" y=\"16\" width=\"20\" height=\"8\" rx=\"2\"/><circle cx=\"14\" cy=\"30\" r=\"3\"/><circle cx=\"34\" cy=\"30\" r=\"3\"/><circle cx=\"20\" cy=\"20\" r=\"1\"/><circle cx=\"24\" cy=\"20\" r=\"1\"/><circle cx=\"28\" cy=\"20\" r=\"1\"/><circle cx=\"32\" cy=\"20\" r=\"1\"/></svg>", "amphead": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"14\" width=\"32\" height=\"20\" rx=\"2\"/><line x1=\"12\" y1=\"20\" x2=\"36\" y2=\"20\"/><circle cx=\"16\" cy=\"27\" r=\"2\"/><circle cx=\"24\" cy=\"27\" r=\"2\"/><circle cx=\"32\" cy=\"27\" r=\"2\"/></svg>", "combo": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"10\" y=\"8\" width=\"28\" height=\"32\" rx=\"2\"/><line x1=\"14\" y1=\"14\" x2=\"34\" y2=\"14\"/><rect x=\"14\" y=\"20\" width=\"20\" height=\"16\" rx=\"2\"/><circle cx=\"24\" cy=\"28\" r=\"5\"/></svg>", "cab": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"10\" y=\"6\" width=\"28\" height=\"36\" rx=\"2\"/><circle cx=\"19\" cy=\"15\" r=\"4\"/><circle cx=\"29\" cy=\"15\" r=\"4\"/><circle cx=\"19\" cy=\"33\" r=\"4\"/><circle cx=\"29\" cy=\"33\" r=\"4\"/></svg>", "mixer": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"10\" width=\"36\" height=\"28\" rx=\"2\"/><line x1=\"12\" y1=\"16\" x2=\"12\" y2=\"32\"/><circle cx=\"12\" cy=\"22\" r=\"2\"/><line x1=\"20\" y1=\"16\" x2=\"20\" y2=\"32\"/><circle cx=\"20\" cy=\"26\" r=\"2\"/><line x1=\"28\" y1=\"16\" x2=\"28\" y2=\"32\"/><circle cx=\"28\" cy=\"20\" r=\"2\"/><line x1=\"36\" y1=\"16\" x2=\"36\" y2=\"32\"/><circle cx=\"36\" cy=\"24\" r=\"2\"/></svg>", "interface": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"14\" width=\"32\" height=\"20\" rx=\"3\"/><circle cx=\"16\" cy=\"24\" r=\"4\"/><circle cx=\"28\" cy=\"24\" r=\"2\"/><circle cx=\"36\" cy=\"24\" r=\"2\"/></svg>", "tablet": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"10\" y=\"6\" width=\"28\" height=\"36\" rx=\"3\"/><circle cx=\"24\" cy=\"39\" r=\"1\"/></svg>", "laptop": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"10\" width=\"32\" height=\"22\" rx=\"2\"/><path d=\"M4 36 L 44 36\"/><path d=\"M16 36 L 18 32 L 30 32 L 32 36\"/></svg>", "phone": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"14\" y=\"6\" width=\"20\" height=\"36\" rx=\"3\"/><circle cx=\"24\" cy=\"38\" r=\"1\"/></svg>", "speaker": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"12\" y=\"6\" width=\"24\" height=\"36\" rx=\"3\"/><circle cx=\"24\" cy=\"18\" r=\"5\"/><circle cx=\"24\" cy=\"32\" r=\"6\"/></svg>", "mic": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"20\" y=\"8\" width=\"8\" height=\"16\" rx=\"4\"/><path d=\"M14 18 C 14 26, 34 26, 34 18\"/><line x1=\"24\" y1=\"30\" x2=\"24\" y2=\"40\"/><line x1=\"18\" y1=\"40\" x2=\"30\" y2=\"40\"/></svg>", "micc": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"18\" r=\"8\"/><path d=\"M14 18 C 14 28, 34 28, 34 18\"/><rect x=\"20\" y=\"6\" width=\"8\" height=\"4\" rx=\"1\"/><line x1=\"24\" y1=\"30\" x2=\"24\" y2=\"42\"/><line x1=\"18\" y1=\"42\" x2=\"30\" y2=\"42\"/></svg>", "pluginicoon": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 12 H 24 V 16 C 24 20, 28 20, 28 16 V 12 H 36 V 20 C 32 20, 32 24, 36 24 H 40 V 32 H 32 V 28 C 32 24, 28 24, 28 28 V 32 H 20 V 24 C 20 20, 16 20, 16 24 V 32 H 8 V 24 H 12 C 16 24, 16 20, 12 20 V 12 H 16 Z\"/></svg>"};
+var MAP={"Gitaar":"guitar","Valeton GP-150":"multifx","GP-150":"multifx","Mackie Mix8":"mixer","iRig 2":"interface","iPad":"tablet","Laptop":"laptop","iPhone":"phone","EV ZLX":"speaker","Shure SM58":"mic","AKG room":"micc","Pedalen":"pedal","Drive / fuzz":"pedal","Wah":"pedal","Compressor":"pedal","Klon":"pedal","Preamp":"amphead","Power amp":"amphead","Amp":"amphead","Cab":"cab","Amp + cab":"combo"};
+document.querySelectorAll('.node').forEach(function(n){var b=n.querySelector('b');if(!b)return;var k=MAP[b.textContent.trim()];if(k&&ICONS[k]){var d=document.createElement('div');d.className='ico';d.innerHTML=ICONS[k];n.insertBefore(d,n.firstChild)}});
+var BLK={"NR": {"id": "NR", "naam": "Noise gate", "doet": "Filtert storende brom en ruis weg als je niet speelt.", "effect": "Met: stilte als je stopt. Zonder: storende achtergrondruis. Verandert de toon zelf niet.", "tip": "Zet de drempel (threshold) net hoog genoeg zodat de ruis wegvalt als je snaren dempt.", "echt": "Studio noise gate"}, "PRE": {"id": "PRE", "naam": "Effecten voor de versterker", "doet": "Beïnvloedt het signaal vóór de versterker, zoals een compressor, wah of booster.", "effect": "Met: meer sustain (compressor) of een huilend geluid (wah). Zonder: je directe gitaargeluid.", "tip": "Gebruik een compressor met mate om je geluid egaler te maken zonder dynamiek te verliezen.", "echt": "Diverse pedalen zoals Dunlop Cry Baby of MXR Dyna Comp"}, "DST": {"id": "DST", "naam": "Overdrive en distortion", "doet": "Geeft je gitaar een vuile, scheurende rockklank.", "effect": "Met: een agressieve, volle scheur. Zonder: clean geluid. Maakt je gitaar luider en vetter.", "tip": "Zet de gain niet te hoog, anders slibt je geluid dicht en verlies je definitie.", "echt": "Ibanez Tube Screamer of Boss DS-1"}, "N→S": {"id": "N→S", "naam": "SnapTone NAM-capture", "doet": "Speelt de exacte klank van een echte versterker na met AI-technologie.", "effect": "Met: de unieke, levendige klank van een dure buizenversterker. Zonder: geen versterkerklank.", "tip": "Kies een capture die past bij het genre dat je wil spelen.", "echt": "Neural Amp Modeler (NAM)"}, "AMP": {"id": "AMP", "naam": "Versterkersimulatie", "doet": "Simuleert het karakter en de klankregeling van een gitaarversterker.", "effect": "Met: warmte, bas en treble zoals een echte versterker. Zonder: kaal geluid.", "tip": "Laat de EQ (bass, mid, treble) op de versterker eerst op twaalf uur staan en regel van daaruit bij.", "echt": "Fender Deluxe Reverb, Marshall JCM800 of soortgelijke klassiekers"}, "CAB": {"id": "CAB", "naam": "Speakerkast", "doet": "Simuleert de luidspreker en microfoon die het geluid opvangen.", "effect": "Met: een realistisch, afgerond gitaargeluid. Zonder: scherp en bijtend geluid dat pijn doet aan je oren.", "tip": "Verander van speakerkast als je geluid te dof of te scherp klinkt.", "echt": "Celestion luidsprekers in houten kasten"}, "EQ": {"id": "EQ", "naam": "Equalizer", "doet": "Past specifieke frequenties (hoog, midden, laag) aan.", "effect": "Met: je snijdt door de mix of krijgt meer body. Zonder: de standaardklank van je versterker.", "tip": "Snijd liever frequenties weg die storen dan dat je alles blijft opboosten.", "echt": "Grafische of parametrische studio-EQ"}, "MOD": {"id": "MOD", "naam": "Modulatie", "doet": "Voegt beweging toe aan je geluid, zoals chorus, phaser of tremolo.", "effect": "Met: een zweverig, breed of golvend effect. Zonder: een statisch gitaargeluid.", "tip": "Houd de 'mix' of diepte laag voor een subtiele dikte in plaats van een kermisgeluid.", "echt": "Boss CE-1 Chorus of MXR Phase 90"}, "DLY": {"id": "DLY", "naam": "Delay", "doet": "Maakt herhalingen (echo's) van je spel.", "effect": "Met: meer diepte en ruimte, je gitaar klinkt groter. Zonder: droog geluid.", "tip": "Zet de tijd van de echo gelijk aan het tempo van je liedje voor het mooiste resultaat.", "echt": "Boss DM-2 of tape-echo's"}, "RVB": {"id": "RVB", "naam": "Reverb", "doet": "Simuleert de galm van een fysieke ruimte, zoals een kamer of kerk.", "effect": "Met: het voelt alsof je in een grote hal speelt. Zonder: erg plat en dood geluid.", "tip": "Gebruik minder reverb als je snel speelt, anders wordt je spel onverstaanbaar modderig.", "echt": "Lexicon studio-galm of veergalm (spring reverb)"}, "VOL": {"id": "VOL", "naam": "Volume", "doet": "Regelt het algemene uitgangsvolume van je hele keten.", "effect": "Met: je bepaalt hoe hard het signaal naar je versterker of koptelefoon gaat. Zonder: geen geluid.", "tip": "Zorg dat je totale volume ongeveer gelijk blijft of je nu aan- of uitschakelt, tenzij je een solosboost wil.", "echt": "Ernie Ball volumepedaal"}, "WAH": {"id": "WAH", "naam": "Wah-wah", "doet": "Een pedaal dat de klank laat 'wah' zeggen: een filter dat je met een voet-pedaal laat zwepen.", "effect": "Met: vocale, huilende klank (denk Hendrix, Clapton in Cream). Zonder: gewone klank.", "tip": "Zet hem vóór de drive, zoals bij een echt pedaal. Op de GP-150 kan je hem aan een expressiepedaal hangen (niet bevestigd).", "echt": "Dunlop Cry Baby"}};
+var tabs=['rig','basis','amps','tones','valeton'];
+function show(t){tabs.forEach(function(x){document.getElementById('tab-'+x).hidden=(x!==t)});
+ document.querySelectorAll('#tabbar button[data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t)});
+ buildSub(t);try{history.replaceState(null,'','#'+t)}catch(e){}window.scrollTo(0,0)}
+function buildSub(t){var s=document.getElementById('subnav');s.innerHTML='';
+ document.querySelectorAll('#tab-'+t+' section.card').forEach(function(c){var a=document.createElement('a');a.textContent=c.querySelector('h2').textContent.replace(/^\d+\s*·\s*/,'');
+  a.onclick=function(){c.classList.add('open');c.scrollIntoView({behavior:'smooth',block:'start'})};s.appendChild(a)})}
+document.getElementById('tabbar').addEventListener('click',function(e){var b=e.target.closest('button[data-tab]');if(b)show(b.dataset.tab)});
+// inklapbare secties (niet in Opstellingen)
+document.querySelectorAll('.tab:not(#tab-rig)').forEach(function(tb){tb.querySelectorAll('section.card').forEach(function(c,i){c.classList.add('fold');if(i===0)c.classList.add('open');c.querySelector('h2').classList.add('fh')})});
+document.addEventListener('click',function(e){var h=e.target.closest('h2.fh');if(h)h.parentNode.classList.toggle('open');
+ var m=e.target.closest('.mini2.mfold h3');if(m)m.parentNode.classList.toggle('open')});
+document.querySelectorAll('#tones .mini2').forEach(function(m){m.classList.add('mfold')});
+var all=false;document.getElementById('alles').onclick=function(){all=!all;this.textContent=all?'Alles dicht':'Alles open';
+ document.querySelectorAll('section.card.fold').forEach(function(c){c.classList.toggle('open',all)});document.querySelectorAll('.mini2.mfold').forEach(function(c){c.classList.toggle('open',all)});document.querySelectorAll('details.brand,details.fxcat').forEach(function(d){d.open=all})};
+// tooltips: ook met tik/toets
+document.querySelectorAll('[data-tip]').forEach(function(e){e.tabIndex=0});
+// keten-blokken
+function blk(id){var b=BLK[id];if(!b)return;document.querySelectorAll('.blk').forEach(function(x){x.classList.toggle('sel',x.dataset.id===id)});
+ document.getElementById('blkpanel').innerHTML='<h3>'+id+' · '+b.naam+'</h3><p><b>Wat het doet:</b> '+b.doet+'</p><p><b>Effect op de klank:</b> '+b.effect+'</p><p><b>Tip:</b> '+b.tip+'</p><p><b>Echt apparaat:</b> '+b.echt+'</p>'}
+document.querySelector('.blkrow').addEventListener('click',function(e){var b=e.target.closest('.blk');if(b)blk(b.dataset.id)});blk('AMP');
+// zoeken
+document.getElementById('fxfilter').addEventListener('input',function(){var q=this.value.toLowerCase().trim();
+ document.querySelectorAll('#fabriek details.fxcat').forEach(function(d){var any=false;d.querySelectorAll('tr').forEach(function(r,i){var th=r.querySelector('th');var ok=!q||th||r.textContent.toLowerCase().indexOf(q)>-1;r.style.display=ok?'':'none';if(!th&&ok)any=true});if(q&&any)d.open=true;if(q&&!any)d.open=false})});
+var h=location.hash.slice(1);show(tabs.indexOf(h)>-1?h:'rig');
+})();
+</script>
+</body>
+</html>
