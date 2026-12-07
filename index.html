@@ -153,6 +153,11 @@ main{ flex:1; min-height:0; position:relative; }
 .memo{ margin:6px 0 2px; }
 .memo .mini-blad{ max-height:none; background:var(--panel); }
 .memo .blad{ font-size:15px; }
+/* opnemen met tekst en akkoorden: blad scrolt, klok en knoppen blijven staan */
+.vel.opneem{ height:calc(var(--vh) - var(--top) - 8px); max-height:none; }
+.vel.opneem .vel-inhoud{ display:flex; flex-direction:column; overflow:hidden; }
+.vel.opneem .opneem-blad{ flex:1; min-height:0; max-height:none; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+.vel.opneem .opneem-blad .sectie-kop:first-child{ margin-top:0; }
 .melodie{ font-family:var(--mono); font-size:13px; color:var(--accent2); margin:6px 0; line-height:1.6; }
 .frag .ac button{ padding:6px 10px; font-size:14px; }
 .filters{ display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px; border-bottom:1px solid var(--line); }
@@ -1141,13 +1146,15 @@ $('kTitel').addEventListener('click', function(){ if (hoofd === 'song' && huidig
 // ---------- vel (onderblad) ----------
 function openVel(titel, inhoud){
   $('velTitel').textContent = titel;
+  $('vel').classList.remove('opneem');
   var v = $('velInhoud'); v.innerHTML = ''; v.scrollTop = 0;
   inhoud.forEach(function(x){ if (x) v.appendChild(x); });
   $('scherm-vel').classList.remove('verborgen'); $('vel').classList.add('open');
 }
 function sluitVel(){ $('vel').classList.remove('open'); $('scherm-vel').classList.add('verborgen'); var a = $('velInhoud').querySelector('audio'); if (a) a.pause(); }
-$('kVelDicht').addEventListener('click', sluitVel);
-$('scherm-vel').addEventListener('click', sluitVel);
+// Loopt er een opname, dan sluit een tik ernaast niets; ✕ stopt en bewaart.
+$('kVelDicht').addEventListener('click', function(){ if (opname) opname.rec.stop(); sluitVel(); });
+$('scherm-vel').addEventListener('click', function(){ if (!opname) sluitVel(); });
 function menuItem(icoon, tekst, uitleg, actie){
   return el('button', { klasse: 'menu-item', onclick: function(){ sluitVel(); setTimeout(actie, 60); } },
     [el('span', { klasse: 'i', tekst: icoon }), el('span', null, [tekst, uitleg ? el('span', { klasse: 'u', tekst: uitleg }) : null])]);
@@ -1431,21 +1438,33 @@ function memoAlle(){ return idbDoe('readonly', function(st){ return st.getAllKey
 function memoResultaat(x){ return memoInfo && memoInfo.memos ? memoInfo.memos[x.id] : null; }
 
 var opname = null;
-function opnemen(bestaand){
+// Het stuk tekst dat je zingt: één sectie (alle blokken met die naam) of het hele nummer.
+function opneemTekst(s, sectie){
+  if (!sectie) return s.lyrics || '';
+  return blokVan(s.lyrics).lijst.filter(function(b){ return b.naam === sectie; }).map(function(b){ return [b.kop].concat(b.regels).join('\n'); }).join('\n');
+}
+function opnemen(bestaand, zing){
   if (!window.MediaRecorder || !navigator.mediaDevices) { alert('Opnemen werkt niet in deze browser. Kies dan een bestaand geluidsbestand (bv. uit Dictafoon).'); return kiesMemoBestand(bestaand); }
-  var klok = el('div', { style: 'font-size:44px;text-align:center;font-family:var(--mono);margin:16px 0', tekst: '0:00' });
+  var tekst = zing ? opneemTekst(zing.s, zing.sectie) : '', blad = null;
+  if (tekst.replace(/\{[^}]*\}/g, '').trim()) blad = el('div', { klasse: 'mini-blad opneem-blad', html: bladHtml({ key: zing.s.key, lyrics: tekst }, ui.transpose || 0).replace(/<div class="info">[\s\S]*?<\/div><\/div>/, '') });
+  var klok = el('div', { style: 'text-align:center;font-family:var(--mono);' + (blad ? 'font-size:24px;margin:0' : 'font-size:44px;margin:16px 0'), tekst: '0:00' });
   var info = el('p', { klasse: 'zacht klein', style: 'text-align:center', tekst: 'Toegang tot de microfoon vragen…' });
   var stop = el('button', { klasse: 'primair', style: 'width:100%;padding:14px;font-size:18px', tekst: '■ Stop en bewaar', disabled: 'disabled' });
-  openVel('🎙 Voice memo', [klok, info, stop, el('div', { klasse: 'knoppen' }, [el('button', { tekst: 'Annuleren', onclick: function(){ if (opname) { opname.annuleer = true; opname.rec.stop(); } sluitVel(); } }),
+  openVel(blad ? '🎙 ' + (zing.sectie || 'Hele nummer') : '🎙 Voice memo', [blad, klok, info, stop, el('div', { klasse: 'knoppen' }, [el('button', { tekst: 'Annuleren', onclick: function(){ if (opname) { opname.annuleer = true; opname.rec.stop(); } sluitVel(); } }),
     el('button', { tekst: 'Of kies een bestand…', onclick: function(){ if (opname) { opname.annuleer = true; opname.rec.stop(); } sluitVel(); kiesMemoBestand(bestaand); } })])]);
+  if (blad) $('vel').classList.add('opneem');
   navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function(stream){
     var type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].filter(function(t){ return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || '';
     var rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined), stukken = [], t0 = Date.now();
+    if (!stop.isConnected || !$('vel').classList.contains('open')) { stream.getTracks().forEach(function(tr){ tr.stop(); }); return; }   // venster al dicht
     opname = { rec: rec, annuleer: false };
+    var wakker = null;   // scherm aan houden zolang je opneemt
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ if (rec.state === 'inactive') w.release(); else wakker = w; }, function(){});
     rec.ondataavailable = function(e){ if (e.data && e.data.size) stukken.push(e.data); };
     var timer = setInterval(function(){ klok.textContent = duurTekst((Date.now() - t0) / 1000); }, 250);
     rec.onstop = function(){
       clearInterval(timer); stream.getTracks().forEach(function(tr){ tr.stop(); });
+      if (wakker) wakker.release();
       var a = opname; opname = null;
       if (a.annuleer) return;
       var mime = rec.mimeType || type || 'audio/mp4';
@@ -2672,7 +2691,7 @@ function stapMelodie(vak, s){
     var bij = lijst.filter(function(m){ return (m.sectie || '') === n; });
     var blok = el('div', { klasse: 'd-melodie' }, [el('div', { klasse: 'd-rij d-los' }, [
       el('span', { klasse: 'd-groei d-kort', tekst: n || 'Hele nummer' }),
-      el('button', { klasse: 'd-klein', tekst: '🎙', 'aria-label': 'Neem op voor ' + (n || 'het hele nummer'), onclick: function(){ naMemo = koppel(n); opnemen(null); } }),
+      el('button', { klasse: 'd-klein', tekst: '🎙', 'aria-label': 'Neem op voor ' + (n || 'het hele nummer'), onclick: function(){ naMemo = koppel(n); opnemen(null, { s: s, sectie: n }); } }),
       el('button', { klasse: 'd-klein', tekst: '＋', 'aria-label': 'Kies uit Fragments', onclick: function(){ kiesMemo('Kies een opname', koppel(n)); } })])]);
     bij.forEach(function(m){
       var f = memoFrag(m.id);
@@ -2731,7 +2750,7 @@ function ideeBlok(vak, s){
     if (r.bereik) vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Je bewoog tussen ' + Math.round(r.bereik[0]) + ' en ' + Math.round(r.bereik[1]) + ' BPM.' }));
   }
   vak.appendChild(el('div', { klasse: 'knoppen' }, [
-    el('button', { tekst: f ? '🎙 Opnieuw' : '🎙 Neem op', onclick: function(){ naMemo = koppel; opnemen(null); } }),
+    el('button', { tekst: f ? '🎙 Opnieuw' : '🎙 Neem op', onclick: function(){ naMemo = koppel; opnemen(null, { s: s, sectie: '' }); } }),
     el('button', { tekst: 'Kies uit Fragments', onclick: function(){ kiesMemo('Kies een opname', koppel); } })]));
 }
 function stapVast(vak, s, voet){
