@@ -162,6 +162,8 @@ main{ flex:1; min-height:0; position:relative; }
 .lag-rij{ display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; }
 .lag-rij button{ min-height:44px; } .lag-rij button.aan{ border-color:var(--accent); color:var(--accent); }
 .lag-laag{ padding:6px 8px; border:1px solid var(--line); border-radius:12px; } .lag-laag.nu{ border-color:#c0503c; }
+.lag-ritme{ display:grid; gap:2px; } .lag-ritme i{ width:9px; height:12px; border-radius:2px; background:var(--line); } .lag-ritme i.tel{ background:var(--dim); opacity:.6; } .lag-ritme i.aan{ background:var(--accent); opacity:1; }
+.lag-pads{ display:flex; gap:10px; margin:8px 0; } .lag-pads button{ flex:1; min-height:84px; font-size:20px; touch-action:manipulation; } .lag-pads button.raak{ background:var(--accent); color:#1b1a17; }
 .lag-neem{ min-width:128px; text-align:left; } .lag-neem.nu{ background:#a8402f; border-color:#a8402f; color:#fff; }
 .melodie{ font-family:var(--mono); font-size:13px; color:var(--accent2); margin:6px 0; line-height:1.6; }
 .frag .ac button{ padding:6px 10px; font-size:14px; }
@@ -1675,7 +1677,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '16 dec, 1';
+var SONGTOOL_VERSIE = '16 dec, 2';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2571,10 +2573,135 @@ function lagKlik(T0, intel, door){
   plan();
   return { bronnen: bronnen, timer: setInterval(plan, 60) };
 }
+// --- eigen ritme: één maat kick (boem) en snare (tak), getikt bij de bepalende sectie. De Studio bouwt erop verder. ---
+function lagSong(z){ return db.songs[z.s.id] || z.s; }     // na een synchronisatie is het nummer een nieuw object
+function lagRitmeVan(z){ var r = schrijfVan(lagSong(z)).ritme; return r && r.kick && r.snare ? r : null; }
+function lagStappen(){ return lag.meta.maat * 4; }
+function lagRitmeSpeelt(){ var r = lagRitmeVan(lag); return r && r.maatsoort === lag.meta.maat + '/4' && !lag.meta.ritmeUit ? r : null; }
+function lagZetRitme(z, r){
+  var s = lagSong(z);
+  wijzigVeld(s, function(){ s.schrijf = Object.assign({}, s.schrijf); if (r) s.schrijf.ritme = r; else delete s.schrijf.ritme; });
+}
+function lagSecties(z){ var uit = []; blokVan(lagSong(z).lyrics).lijst.forEach(function(b){ if (b.naam && uit.indexOf(b.naam) < 0) uit.push(b.naam); }); return uit; }
+function lagSectie(z){
+  var l = lagSecties(z), r = lagRitmeVan(z), nu = z.meta.sectie || (r && r.sectie);
+  return l.indexOf(nu) >= 0 ? nu : l.filter(function(n){ return /chorus|refrein|refrain/i.test(n) && !/pre/i.test(n); })[0] || l[0] || '';
+}
+// plaats van een zestiende in tellen; bij swing schuift de 'en' op, net als in de Studio
+function lagPlek(stap, swing){ var tel = Math.floor(stap / 4), x = (stap % 4) / 4; return tel + (x <= 0.5 ? x * 2 * swing : swing + (x - 0.5) * 2 * (1 - swing)); }
+function lagSwing(z){ return { licht: 0.58, shuffle: 0.66 }[schrijfVan(lagSong(z)).feel] || 0.5; }
+function lagSlag(kick){   // korte, droge kick of snare om mee te luisteren; de echte klank kiest de Studio
+  var n = Math.round(LAG_SR * (kick ? 0.16 : 0.12)), b = lag.ctx.createBuffer(1, n, LAG_SR), d = b.getChannelData(0), fase = 0, zaad = 7;
+  for (var i = 0; i < n; i++) {
+    var t = i / LAG_SR;
+    if (kick) { fase += 2 * Math.PI * (48 + 90 * Math.exp(-t / 0.025)) / LAG_SR; d[i] = Math.sin(fase) * Math.exp(-t / 0.05) * 0.8; }
+    else { zaad = (zaad * 16807) % 2147483647; d[i] = ((zaad / 1073741823.5 - 1) * 0.35 * Math.exp(-t / 0.035) + Math.sin(2 * Math.PI * 190 * t) * 0.3 * Math.exp(-t / 0.03)); }
+  }
+  return b;
+}
+function lagDrum(T0, r){   // het ritme, elke maat opnieuw
+  var z = lag, uit = { bronnen: [], timer: 0 }; if (!r) return uit;
+  var tel = lagTel(), sw = lagSwing(z), m = z.meta.maat, maat = 0, kick = lagSlag(true), snare = lagSlag(false);
+  function plan(){
+    while (T0 + (maat + 1) * m * tel < z.ctx.currentTime) maat++;      // na een pauze van het tabblad niets inhalen
+    while (T0 + maat * m * tel < z.ctx.currentTime + 0.5) {
+      [[r.kick, kick], [r.snare, snare]].forEach(function(q){ q[0].forEach(function(s){ uit.bronnen.push(lagSpeel(q[1], T0 + (maat * m + lagPlek(s, sw)) * tel)); }); });
+      maat++;
+    }
+  }
+  plan(); uit.timer = setInterval(plan, 100); return uit;
+}
+// tikken = [{t: songtijd in s, w: 'kick'|'snare'}]; geeft één maat die het best past, of null
+function lagVerwerk(tikken, tel, m, swing){
+  var n = m * 4, plekken = [], b, k, beste = 0, score = Infinity;
+  tikken = tikken.filter(function(x){ return x.t > -tel / 4; });
+  if (tikken.length < 2) return null;
+  for (k = 0; k <= n; k++) plekken.push(k === n ? m : lagPlek(k, swing));
+  function plaats(t){   // dichtste stap, met de maat waarin ze valt
+    var x = t / tel, maat = Math.floor(x / m), rest = x - maat * m, s = 0;
+    for (var i = 1; i <= n; i++) if (Math.abs(plekken[i] - rest) < Math.abs(plekken[s] - rest)) s = i;
+    return { fout: Math.abs(plekken[s] - rest), maat: s === n ? maat + 1 : maat, stap: s % n };
+  }
+  // iedereen tikt wat vroeg of laat: zoek de vaste afwijking (minder dan een halve stap) en trek ze af
+  for (b = -0.11; b <= 0.1201; b += 0.005) {
+    var f = 0; tikken.forEach(function(x){ f += plaats(x.t - b * tel).fout; });
+    f = f / tikken.length + Math.abs(b) * 0.05;
+    if (f < score) { score = f; beste = b; }
+  }
+  var raak = {}, maten = {}, wissel = false, uit = { kick: [], snare: [] };
+  tikken.forEach(function(x){ var p = plaats(x.t - beste * tel); if (p.maat < 0) return; maten[p.maat] = 1; var q = x.w + '|' + p.stap; (raak[q] = raak[q] || {})[p.maat] = 1; });
+  var aantal = Object.keys(maten).length;
+  Object.keys(raak).forEach(function(q){
+    var keer = Object.keys(raak[q]).length, d = q.split('|');
+    if (aantal > 3 && keer * 2 === aantal) wissel = true;
+    if (aantal < 3 || keer * 2 > aantal) uit[d[0]].push(+d[1]);
+  });
+  if (!uit.kick.length && !uit.snare.length) Object.keys(raak).forEach(function(q){ var d = q.split('|'); if (Object.keys(raak[q]).length * 2 >= aantal) uit[d[0]].push(+d[1]); });   // twee maten die geheel verschillen: samen
+  ['kick', 'snare'].forEach(function(w){ uit[w].sort(function(p, q){ return p - q; }); });
+  return uit.kick.length + uit.snare.length ? { kick: uit.kick, snare: uit.snare, maten: aantal, wissel: wissel } : null;
+}
+function lagKlokTijd(z, stempel){   // wat er te horen was op het moment van de tik, in audiotijd
+  var o = z.ctx.getOutputTimestamp ? z.ctx.getOutputTimestamp() : null;
+  if (o && o.performanceTime > 0) return o.contextTime + (stempel - o.performanceTime) / 1000;
+  return z.ctx.currentTime - (z.ctx.outputLatency || 0) - (performance.now() - stempel) / 1000;
+}
+function lagRaak(w, stempel){
+  var z = lag; if (!z || !z.loopt || z.loopt.laag !== -2) return;
+  z.loopt.tikken.push({ t: lagKlokTijd(z, stempel) - z.loopt.T0, w: w });
+  var k = z.vak.querySelector('[data-pad=' + w + ']'); if (k) { k.classList.add('raak'); setTimeout(function(){ k.classList.remove('raak'); }, 90); }
+}
+document.addEventListener('keydown', function(e){
+  if (!lag || !lag.loopt || lag.loopt.laag !== -2 || e.ctrlKey || e.metaKey || e.altKey) return;
+  var w = { f: 'kick', j: 'snare' }[String(e.key).toLowerCase()]; if (!w) return;
+  e.preventDefault(); e.stopPropagation(); if (!e.repeat) lagRaak(w, e.timeStamp);
+}, true);
+function lagTikRitme(){
+  if (lagBezig()) return;
+  var z = lag; z.start = true; lagTeken(); lagZeg('Even klaarzetten…');
+  lagLuister().then(function(){ return lagBuffers(-1); }).then(function(lijst){
+    if (lag !== z) return;
+    var T0 = z.ctx.currentTime + 0.3 + LAG_INTEL * z.meta.maat * lagTel();
+    z.start = false; z.loopt = { laag: -2, T0: T0, tikken: [], klik: lagKlik(T0, LAG_INTEL, true), bronnen: lagStartLagen(lijst, T0), wijzer: lagWijzer(T0, -2), max: setTimeout(function(){ lagStop(); }, 720000) };
+    lagTeken();
+  }).catch(function(e){ lagFout(z, e); });
+}
+function lagNaTikken(z, b){
+  var u = lagVerwerk(b.tikken, 60 / z.meta.bpm, z.meta.maat, lagSwing(z));
+  if (!u) { if (lag === z) { lagTeken(); lagZeg('Te weinig tikken. Tik een paar maten mee: F is boem, J is tak.', true); } return false; }
+  z.meta.ritmeUit = false; lagZet(lagSleutel('', z), z.meta).catch(function(){});
+  lagZetRitme(z, { sectie: lagSectie(z), maatsoort: z.meta.maat + '/4', kick: u.kick, snare: u.snare, tijd: Date.now() });
+  if (lag === z) { lagTeken(); lagZeg(u.wissel ? 'Je maten verschilden: ik hield wat terugkwam.' : 'Dit is je ritme. Klopt het niet? Verschuif het of tik opnieuw.'); }
+  return true;
+}
+function lagSchuifRitme(d){
+  var r = lagRitmeVan(lag), n = lagStappen(); function s(l){ return l.map(function(x){ return (x + d + n) % n; }).sort(function(p, q){ return p - q; }); }
+  lagZetRitme(lag, Object.assign({}, r, { kick: s(r.kick), snare: s(r.snare), tijd: Date.now() })); lagTeken();
+}
+function lagRitmeRij(dicht){
+  var z = lag, m = z.meta, r = lagRitmeVan(z), nu = z.loopt && z.loopt.laag === -2, past = r && r.maatsoort === m.maat + '/4', n = lagStappen(), namen = lagSecties(z), sectie = lagSectie(z), rooster = null;
+  if (past) {
+    rooster = el('span', { klasse: 'lag-ritme', role: 'img', 'aria-label': 'Boem op vakje ' + r.kick.map(function(x){ return x + 1; }).join(', ') + '; tak op vakje ' + r.snare.map(function(x){ return x + 1; }).join(', '), style: 'grid-template-columns:repeat(' + n + ',9px)' });
+    [r.snare, r.kick].forEach(function(l){ for (var i = 0; i < n; i++) rooster.appendChild(el('i', { klasse: l.indexOf(i) >= 0 ? 'aan' : i % 4 === 0 ? 'tel' : '' })); });
+  }
+  var kies = namen.length ? el('select', { 'aria-label': 'Bepalende sectie', disabled: dicht }, namen.map(function(x){ return el('option', { value: x, tekst: x, selected: x === sectie ? 'selected' : null }); })) : null;
+  if (kies) { kies.style.width = 'auto'; kies.addEventListener('change', function(){ m.sectie = kies.value; lagBewaarMeta(); if (r) lagZetRitme(z, Object.assign({}, r, { sectie: kies.value })); lagTeken(); }); }
+  z.vak.appendChild(el('div', { klasse: 'lag-rij lag-laag' + (nu ? ' nu' : '') }, [
+    el('button', { klasse: 'lag-neem' + (nu ? ' nu' : ''), tekst: nu ? '■ Stop' : '● Ritme', 'aria-label': nu ? 'Stop en bewaar het ritme' : 'Ritme tikken', disabled: dicht && !nu, onclick: function(){
+      if (!nu) return lagTikRitme();
+      lagStop().then(function(ok){ if (ok && lag === z) lagAlles(); }); } }), kies,
+    el('span', { klasse: 'd-groei zacht klein' }, [rooster || (r ? 'getikt in ' + r.maatsoort : nu ? '' : 'tik boem en tak, mag leeg blijven')]),
+    past ? el('button', { klasse: 'd-klein', tekst: '‹', 'aria-label': 'Ritme één vakje vroeger', disabled: dicht, onclick: function(){ lagSchuifRitme(-1); } }) : null,
+    past ? el('button', { klasse: 'd-klein', tekst: '›', 'aria-label': 'Ritme één vakje later', disabled: dicht, onclick: function(){ lagSchuifRitme(1); } }) : null,
+    past ? el('button', { klasse: 'd-klein', tekst: m.ritmeUit ? '🔇' : '🔊', 'aria-label': m.ritmeUit ? 'Ritme aanzetten' : 'Ritme uitzetten', disabled: dicht, onclick: function(){ m.ritmeUit = !m.ritmeUit; lagBewaarMeta(); lagTeken(); } }) : null,
+    r ? el('button', { klasse: 'd-klein', tekst: '✕', 'aria-label': 'Ritme weg', disabled: dicht, onclick: function(){ lagZetRitme(z, null); lagTeken(); lagZeg('Ritme weg. De Studio kiest dan zelf.'); } }) : null]));
+  if (nu) z.vak.appendChild(el('div', { klasse: 'lag-pads' }, [['kick', 'Boem (F)'], ['snare', 'Tak (J)']].map(function(q){
+    var k = el('button', { tekst: q[1], 'data-pad': q[0] });
+    k.addEventListener('pointerdown', function(e){ e.preventDefault(); lagRaak(q[0], e.timeStamp); }); return k; })));
+}
 function lagWijzer(T0, i){
   var z = lag, m = z.meta.maat, tel = lagTel();
   return setInterval(function(){
-    var n = Math.floor((z.ctx.currentTime - T0) / tel), naam = i >= 0 ? '● ' + LAG_NAMEN[i] : '▶';
+    var n = Math.floor((z.ctx.currentTime - T0) / tel), naam = i >= 0 ? '● ' + LAG_NAMEN[i] : i === -2 ? '● Tik mee' : '▶';
     lagZeg(n < 0 ? 'Aftellen: ' + (((n % m) + m) % m + 1) : naam + ' · maat ' + (Math.floor(n / m) + 1) + ' · tel ' + (n % m + 1));
   }, 50);
 }
@@ -2587,7 +2714,7 @@ function lagNeem(i){
     if (lag !== z) return;
     var T0 = z.ctx.currentTime + 0.3 + LAG_INTEL * z.meta.maat * lagTel(), k = lagKlik(T0, LAG_INTEL, z.meta.klik);
     lagVang();
-    z.start = false; z.loopt = { laag: i, T0: T0, klik: k, bronnen: lagStartLagen(lijst, T0), wijzer: lagWijzer(T0, i), max: setTimeout(function(){ lagStop('Na 12 minuten gestopt en bewaard.'); }, 720000) };
+    z.start = false; z.loopt = { laag: i, T0: T0, klik: k, drum: lagDrum(T0, lagRitmeSpeelt()), bronnen: lagStartLagen(lijst, T0), wijzer: lagWijzer(T0, i), max: setTimeout(function(){ lagStop('Na 12 minuten gestopt en bewaard.'); }, 720000) };
     opname = { rec: { stop: function(){ lagStop(); } } };      // ✕ stopt en bewaart, een tik ernaast doet niets
     lagWakker(z, true); lagTeken();
   }).catch(function(e){ lagFout(z, e); });
@@ -2600,8 +2727,9 @@ function lagWakker(z, aan){
 function lagStop(melding){
   var z = lag; if (!z || !z.loopt) return Promise.resolve();
   var b = z.loopt; z.loopt = null; z.start = b.laag >= 0;
-  clearInterval(b.klik.timer); clearInterval(b.wijzer); clearTimeout(b.max); lagWakker(z, false);
-  b.klik.bronnen.concat(b.bronnen).forEach(function(x){ try { x.stop(); } catch (e) {} });
+  clearInterval(b.klik.timer); if (b.drum) clearInterval(b.drum.timer); clearInterval(b.wijzer); clearTimeout(b.max); lagWakker(z, false);
+  b.klik.bronnen.concat(b.bronnen, b.drum ? b.drum.bronnen : []).forEach(function(x){ try { x.stop(); } catch (e) {} });
+  if (b.laag === -2) return Promise.resolve(lagNaTikken(z, b));
   if (b.laag < 0) { lagTeken(); lagZeg(''); return Promise.resolve(); }
   opname = null;
   return (z.bewaart = lagVangStop(z).then(function(o){
@@ -2620,15 +2748,16 @@ function lagStop(melding){
     if (lag === z) lagFout(z, e); else alert('Je laatste laag is niet bewaard: ' + (e && e.message || 'onbekende fout') + '.');   // venster al dicht: niet stil verliezen
   }));
 }
+function lagLuister(){ return lagTijd(lagToestellen(), 'Het geluid').then(function(d){ return lagAudio().then(function(){ return lagUitgang(d.gitaar.uit || d.zang.uit); }); }); }
 function lagAlles(){
   if (lagBezig()) return;
   var z = lag; z.start = true; lagTeken();
-  lagTijd(lagToestellen(), 'Het geluid').then(function(d){ return lagAudio().then(function(){ return lagUitgang(d.gitaar.uit || d.zang.uit); }); }).then(function(){ return lagBuffers(-1); }).then(function(lijst){
+  lagLuister().then(function(){ return lagBuffers(-1); }).then(function(lijst){
     if (lag !== z) return;
-    var T0 = z.ctx.currentTime + 0.3, eind = Math.max.apply(null, lijst.map(function(x){ return x.nul + x.buf.duration; }));
-    var opmaat = Math.min(lagTel() * z.meta.maat, 4); T0 += opmaat;      // een opmaat vóór tel 1 hoor je ook
+    var T0 = z.ctx.currentTime + 0.3, eind = lijst.length ? Math.max.apply(null, lijst.map(function(x){ return x.nul + x.buf.duration; })) : 4 * z.meta.maat * lagTel();
+    var opmaat = lijst.length ? Math.min(lagTel() * z.meta.maat, 4) : 0; T0 += opmaat;      // een opmaat vóór tel 1 hoor je ook
     var bronnen = lijst.map(function(x){ var s = x.nul + opmaat; return s < 0 ? lagSpeel(x.buf, T0 - opmaat, -s) : lagSpeel(x.buf, T0 + x.nul); });
-    z.start = false; z.loopt = { laag: -1, T0: T0, klik: { bronnen: [], timer: 0 }, bronnen: bronnen, wijzer: lagWijzer(T0, -1), max: setTimeout(function(){ lagStop(); }, (eind + opmaat + 0.5) * 1000) };
+    z.start = false; z.loopt = { laag: -1, T0: T0, klik: { bronnen: [], timer: 0 }, drum: lagDrum(T0, lagRitmeSpeelt()), bronnen: bronnen, wijzer: lagWijzer(T0, -1), max: setTimeout(function(){ lagStop(); }, (eind + opmaat + 0.5) * 1000) };
     lagTeken();
   }).catch(function(e){ lagFout(z, e); });
 }
@@ -2733,6 +2862,7 @@ function lagTeken(){
     el('button', { tekst: m.maat + '/4', title: 'Maatsoort', disabled: dicht || iets, onclick: zet(function(){ m.maat = m.maat === 4 ? 3 : 4; }) }),
     el('button', { klasse: m.klik ? 'aan' : '', 'aria-pressed': m.klik ? 'true' : 'false', tekst: m.klik ? 'Click aan' : 'Enkel aftellen', disabled: dicht, onclick: zet(function(){ m.klik = !m.klik; }) })]));
   LAG_NAMEN.forEach(function(naam, i){
+    if (i === 2) lagRitmeRij(dicht);
     var l = m.lagen[i], t = lagTake(i), nu = z.loopt && z.loopt.laag === i;
     z.vak.appendChild(el('div', { klasse: 'lag-rij lag-laag' + (nu ? ' nu' : '') }, [
       el('button', { klasse: 'lag-neem' + (nu ? ' nu' : ''), tekst: nu ? '■ Stop' : '● ' + naam, 'aria-label': nu ? 'Stop en bewaar' : naam + ' opnemen', disabled: dicht && !nu, onclick: function(){ if (nu) lagStop(); else lagNeem(i); } }),
@@ -2742,9 +2872,9 @@ function lagTeken(){
       l.takes.length > 1 ? el('button', { klasse: 'd-klein', tekst: '›', 'aria-label': 'Volgende poging', disabled: dicht || l.actief >= l.takes.length - 1, onclick: zet(function(){ l.actief++; }) }) : null,
       t ? el('button', { klasse: 'd-klein', tekst: l.uit ? '🔇' : '🔊', 'aria-label': naam + (l.uit ? ' aanzetten' : ' uitzetten'), disabled: dicht, onclick: zet(function(){ l.uit = !l.uit; }) }) : null]));
   });
-  var luister = z.loopt && z.loopt.laag < 0;
+  var luister = z.loopt && z.loopt.laag === -1;
   z.vak.appendChild(el('div', { klasse: 'knoppen' }, [
-    el('button', { tekst: luister ? '■ Stop' : '▶ Samen', disabled: !luister && (dicht || !aan), onclick: function(){ if (luister) lagStop(); else lagAlles(); } }),
+    el('button', { tekst: luister ? '■ Stop' : '▶ Samen', disabled: !luister && (dicht || !(aan || lagRitmeSpeelt())), onclick: function(){ if (luister) lagStop(); else lagAlles(); } }),
     el('button', { klasse: 'primair', tekst: 'Bewaar als idee', disabled: dicht || !aan, onclick: lagBewaar }),
     el('button', { klasse: 'plat', tekst: z.afstel ? 'Sluit afstellen' : 'Afstellen', disabled: dicht, onclick: function(){ z.afstel = !z.afstel; lagTeken(); } })]));
   if (!z.afstel) return;
