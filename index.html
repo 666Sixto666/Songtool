@@ -158,6 +158,11 @@ main{ flex:1; min-height:0; position:relative; }
 .vel.opneem .vel-inhoud{ display:flex; flex-direction:column; overflow:hidden; }
 .vel.opneem .opneem-blad{ flex:1; min-height:0; max-height:none; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 .vel.opneem .opneem-blad .sectie-kop:first-child{ margin-top:0; }
+.lag-stand{ min-height:1.5em; margin:8px 0; text-align:center; font-size:19px; font-variant-numeric:tabular-nums; }
+.lag-rij{ display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; }
+.lag-rij button{ min-height:44px; } .lag-rij button.aan{ border-color:var(--accent); color:var(--accent); }
+.lag-laag{ padding:6px 8px; border:1px solid var(--line); border-radius:12px; } .lag-laag.nu{ border-color:#c0503c; }
+.lag-neem{ min-width:128px; text-align:left; } .lag-neem.nu{ background:#a8402f; border-color:#a8402f; color:#fff; }
 .melodie{ font-family:var(--mono); font-size:13px; color:var(--accent2); margin:6px 0; line-height:1.6; }
 .frag .ac button{ padding:6px 10px; font-size:14px; }
 .filters{ display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px; border-bottom:1px solid var(--line); }
@@ -726,14 +731,14 @@ button:disabled,button[disabled],.ib[disabled],.d-klein[disabled],.d-nav[disable
   .kop{ box-shadow:none !important; background-image:none !important; }
 }
 
-/* nakijk Rijm: uitgeschakeld moet uitgeschakeld ogen */
+/* nakijk Snaar: uitgeschakeld moet uitgeschakeld ogen */
 button:disabled,button[disabled],.ib[disabled],.d-klein[disabled],.d-nav[disabled],.knop[disabled]{opacity:.45}
-/* nakijk Rijm: lijstrijen als kaarten */
+/* nakijk Snaar: lijstrijen als kaarten */
 .d-lijst .d-rijknop{background:linear-gradient(160deg,#241e15,#1a1712);border:1px solid rgba(217,172,106,.18);border-radius:14px;margin-bottom:10px;padding-left:16px;padding-right:14px;box-shadow:0 8px 20px rgba(0,0,0,.22)}
 ::-webkit-scrollbar-track{background:transparent}
 @media (pointer:coarse),(max-width:600px){::-webkit-scrollbar{width:0;height:0}}
 .d-lijst .d-rijknop:first-of-type{margin-top:10px}
-/* nakijk Rijm: songtitel in de bovenbalk niet vroeger afkappen */
+/* nakijk Snaar: songtitel in de bovenbalk niet vroeger afkappen */
 .titelknop .t{font-size:18px;letter-spacing:0}
 
 }
@@ -1670,7 +1675,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '1 dec, 2';
+var SONGTOOL_VERSIE = '16 dec, 1';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2008,7 +2013,7 @@ function openVel(titel, inhoud){
   inhoud.forEach(function(x){ if (x) v.appendChild(x); });
   $('scherm-vel').classList.remove('verborgen'); $('vel').classList.add('open');
 }
-function sluitVel(){ $('vel').classList.remove('open'); $('scherm-vel').classList.add('verborgen'); var a = $('velInhoud').querySelector('audio'); if (a) a.pause(); }
+function sluitVel(){ lagSluit(); $('vel').classList.remove('open'); $('scherm-vel').classList.add('verborgen'); var a = $('velInhoud').querySelector('audio'); if (a) a.pause(); }
 // Loopt er een opname, dan sluit een tik ernaast niets; ✕ stopt en bewaart.
 $('kVelDicht').addEventListener('click', function(){ if (opname) opname.rec.stop(); sluitVel(); });
 $('scherm-vel').addEventListener('click', function(){ if (!opname) sluitVel(); });
@@ -2351,9 +2356,10 @@ function extVoor(mime, naam){
   if (m) return m[1].toLowerCase();
   return /webm/.test(mime) ? 'webm' : (/ogg/.test(mime) ? 'ogg' : (/wav/.test(mime) ? 'wav' : (/mpeg/.test(mime) ? 'mp3' : 'm4a')));
 }
-function bewaarMemo(blob, mime, duur, bestaand, naam){
+function bewaarMemo(blob, mime, duur, bestaand, naam, raster){
   var id = bestaand ? bestaand.id : genId('frag'), ext = extVoor(mime, naam);
   var info = { pad: '/memos/' + id + '.' + ext, type: mime, duur: Math.round(duur * 10) / 10, opgenomen: Date.now() };
+  if (raster) info.raster = raster;   // op click opgenomen: de Studio weet waar tel 1 ligt
   return memoBewaar(id, { blob: blob, type: mime, geupload: false, pad: info.pad }).then(function(){
     var frag = bestaand;
     if (bestaand) { bestaand.memo = info; bestaand.updated = stempel(bestaand.updated); }
@@ -2433,6 +2439,331 @@ function speelMemo(x, vak){
     if (!verbonden()) { vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Dit memo staat op een ander toestel; verbind met Dropbox om het te beluisteren.' })); return; }
     return rpc('files/get_temporary_link', { path: x.memo.pad }).then(function(d){ speel(d.link); });
   }).catch(function(e){ vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Afspelen lukt niet' + (e && e.message ? ': ' + e.message.slice(0, 80) : '') + '.' })); });
+}
+
+// ---------- idee-opname in lagen (laptop): Gitaar 1, Gitaar 2 en Zang over elkaar, op de click ----------
+// Gitaar gaat in en uit via de GP-150, zang in en uit via de laptop zelf. Afspelen en opnemen lopen op één audioklok;
+// de vertraging per toestel is gemeten. Elke poging blijft in deze browser (IndexedDB). Bewaren maakt één mix met
+// memo.raster (tempo, maatsoort, plaats van tel 1): de Studio hoeft tel 1 dan niet te raden.
+var LAG_SR = 48000, LAG_NAMEN = ['Gitaar 1', 'Gitaar 2', 'Zang'], LAG_INTEL = 2;
+var LAG_STD = { gitaar: 0.110, zang: 0.172 };   // gemeten op Toms laptop, 15 en 16/12/2026
+var lag = null;      // het open opneemvenster
+var LAG_WERKER = "class Opvang extends AudioWorkletProcessor{constructor(){super();this.aan=false;this.port.onmessage=e=>{if(e.data==='start')this.aan=true;else{this.aan=false;this.port.postMessage({klaar:1});}};}" +
+  "process(i){const a=i[0]||[];if(this.aan){const l=a[0]?a[0].slice(0):new Float32Array(128),r=a[1]?a[1].slice(0):null;this.port.postMessage({f:currentFrame,l:l,r:r},r?[l.buffer,r.buffer]:[l.buffer]);}return true;}}registerProcessor('opvang',Opvang);";
+function kanLagen(){
+  return ROL === 'vol' && !!window.AudioWorkletNode && !!(window.AudioContext && AudioContext.prototype.setSinkId) && !!navigator.mediaDevices && !/iPhone|iPad|Android/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+}
+function lagSoort(i){ return i === 2 ? 'zang' : 'gitaar'; }
+function lagLat(soort){ var v = lsGet('songtool_lagen_vertraging', {})[soort]; return typeof v === 'number' && v > 0 && v < 0.6 ? v : LAG_STD[soort]; }
+function lagTel(){ return 60 / lag.meta.bpm; }
+function lagTake(i){ var l = lag.meta.lagen[i]; return l.actief >= 0 ? l.takes[l.actief] : null; }
+function lagZeg(t, fout){ if (lag) { lag.stand.textContent = t; lag.stand.style.color = fout ? 'var(--bad, #e07a5f)' : ''; } }
+function lagBezig(){ return !!lag && (!!lag.loopt || lag.start); }
+
+// --- bewaren in deze browser ---
+function lagSleutel(deel, z){ return 'lagen|' + (z || lag).s.id + (deel ? '|' + deel : ''); }
+function lagZet(sleutel, w){ return idbDoe('readwrite', function(st){ return st.put(w, sleutel); }, 'audio'); }
+function lagBewaarMeta(){ return lagZet(lagSleutel(), lag.meta).catch(function(){ lagZeg('Bewaren in deze browser lukt niet (privévenster of schijf vol?).', true); }); }
+function lagNieuw(s){ return { bpm: Math.max(30, Math.min(300, Math.round(parseFloat(s.bpm)) || 90)), maat: 4, klik: true, lagen: LAG_NAMEN.map(function(){ return { takes: [], actief: -1, uit: false, schuif: 0 }; }) }; }
+function lagGeluid(t){   // het geluid van een poging, uit het geheugen of de browseropslag
+  if (lag.geluid[t.id]) return Promise.resolve(lag.geluid[t.id]);
+  return idbDoe('readonly', function(st){ return st.get(lagSleutel(t.id)); }, 'audio').then(function(x){
+    if (!x) throw new Error('Het geluid van deze poging is niet meer te vinden in deze browser');
+    return (lag.geluid[t.id] = x);
+  });
+}
+
+// --- toestellen ---
+function lagIsGp(d){ return /gp-?150|valeton/i.test(d.label || ''); }
+function lagToestellen(){
+  return navigator.mediaDevices.enumerateDevices().then(function(ds){
+    if (ds.some(function(d){ return d.kind === 'audioinput' && d.label; })) return ds;
+    return navigator.mediaDevices.getUserMedia({ audio: true }).then(function(st){ st.getTracks().forEach(function(t){ t.stop(); }); return navigator.mediaDevices.enumerateDevices(); });
+  }).then(function(ds){
+    function kies(soort, gp){
+      var l = ds.filter(function(d){ return d.kind === soort && d.deviceId !== 'default' && d.deviceId !== 'communications' && !/monitor|hdmi/i.test(d.label) && lagIsGp(d) === gp; });
+      return l.filter(function(d){ return /droog/i.test(d.label); })[0] || l[0] || null;
+    }
+    return { gitaar: { in: kies('audioinput', true), uit: kies('audiooutput', true) }, zang: { in: kies('audioinput', false), uit: kies('audiooutput', false) } };
+  });
+}
+function lagTijd(p, wat){ return new Promise(function(ok, nok){ var laat = false, t = setTimeout(function(){ laat = true; nok(new Error(wat + ' antwoordt niet. Sluit Chrome helemaal en probeer opnieuw')); }, 8000); p.then(function(x){ clearTimeout(t); if (laat && x && x.getTracks) x.getTracks().forEach(function(s){ s.stop(); }); ok(x); }, function(e){ clearTimeout(t); nok(e); }); }); }
+function lagAudio(){
+  var z = lag;
+  if (z.ctx) return z.ctx.resume();
+  z.ctx = new AudioContext({ sampleRate: LAG_SR, latencyHint: 'interactive' });
+  z.bus = z.ctx.createGain(); z.bus.connect(z.ctx.destination);
+  var url = URL.createObjectURL(new Blob([LAG_WERKER], { type: 'application/javascript' }));
+  return z.ctx.audioWorklet.addModule(url).then(function(){
+    URL.revokeObjectURL(url);
+    z.opvang = new AudioWorkletNode(z.ctx, 'opvang', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'discrete' });
+    var stil = z.ctx.createGain(); stil.gain.value = 0; z.opvang.connect(stil); stil.connect(z.ctx.destination);
+    z.opvang.port.onmessage = function(e){ lagOntvang(z, e.data); };
+    return z.ctx.resume();
+  });
+}
+function lagLos(z){ if (z.bron) { z.bron.disconnect(); z.bron = null; } if (z.stroom) { z.stroom.getTracks().forEach(function(t){ t.onended = null; t.stop(); }); z.stroom = null; } }
+function lagUitgang(d){ return lag.ctx.setSinkId(d ? d.deviceId : ''); }
+// toestel van deze laag klaarzetten: uitgang, ingang, en nakijken dat de audioklok loopt
+function lagKlaar(soort){
+  var z = lag;
+  return lagTijd(lagToestellen(), 'De micro').then(function(d){
+    d = d[soort];
+    if (!d.in || !d.uit) throw new Error(soort === 'gitaar' ? 'Ik zie de GP-150 niet. Steek hem in via USB' : 'Ik vind de micro of luidspreker van de laptop niet');
+    return lagTijd(lagAudio(), 'Het geluid').then(function(){ return lagTijd(lagUitgang(d.uit), 'De uitgang'); }).then(function(){
+      lagLos(z);
+      return lagTijd(navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: d.in.deviceId }, channelCount: 2, sampleRate: LAG_SR, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), 'De ingang');
+    });
+  }).then(function(st){
+    if (lag !== z) { st.getTracks().forEach(function(t){ t.stop(); }); throw new Error('gesloten'); }
+    z.stroom = st; z.bron = z.ctx.createMediaStreamSource(st); z.bron.connect(z.opvang);
+    st.getAudioTracks()[0].onended = function(){ if (z.loopt && z.loopt.laag >= 0) lagStop('De ingang viel weg. Wat je al had, is bewaard.'); };
+    var van = z.ctx.currentTime;
+    return lagTijd(new Promise(function(ok){ (function kijk(){ if (z.ctx.state === 'closed' || z.ctx.currentTime > van + 0.05) ok(); else setTimeout(kijk, 40); })(); }), 'De uitgang');
+  });
+}
+
+// --- opvangen ---
+function lagOntvang(z, d){
+  var o = z.opn; if (!o) return;
+  if (d.klaar) { z.opn = null; o.klaar(o); return; }
+  if (o.start === null) o.start = o.verw = d.f;
+  while (o.verw < d.f) { o.l.push(new Float32Array(128)); o.r.push(null); o.verw += 128; }
+  o.l.push(d.l); o.r.push(d.r); o.verw += d.l.length;
+}
+function lagVang(){ lag.opn = { l: [], r: [], start: null, verw: 0, klaar: null }; lag.opvang.port.postMessage('start'); }
+function lagVangStop(z){ return new Promise(function(ok){   // antwoordt de audio niet meer, dan telt wat er al binnen is
+  var o = z.opn; if (!o) return ok(null);
+  o.klaar = ok; z.opvang.port.postMessage('stop'); setTimeout(function(){ if (z.opn === o) z.opn = null; ok(o); }, 2000);
+}); }
+function lagPlak(o){   // mono, 16 bit: beide kanalen gemiddeld als ze allebei geluid hebben
+  var n = o.verw - o.start, uit = new Float32Array(n), p = 0, pl = 0, pr = 0;
+  o.l.forEach(function(a, k){ var b = o.r[k]; for (var i = 0; i < a.length; i++) { pl = Math.max(pl, Math.abs(a[i])); if (b) pr = Math.max(pr, Math.abs(b[i])); } });
+  var l = pl > 0.0005 || pl >= pr, r = pr > 0.0005 && pr > pl * 0.02; l = l && (pl > pr * 0.02 || !r);
+  o.l.forEach(function(a, k){ var b = o.r[k]; for (var i = 0; i < a.length; i++) uit[p++] = l && r && b ? (a[i] + b[i]) / 2 : (r && b ? b[i] : a[i]); });
+  return uit;
+}
+function lagPiek(x){ var p = 0; for (var i = 0; i < x.length; i++) { var a = Math.abs(x[i]); if (a > p) p = a; } return p; }
+function lagInt16(x){ var u = new Int16Array(x.length); for (var i = 0; i < x.length; i++) u[i] = Math.max(-1, Math.min(1, x[i])) * 32767; return u; }
+
+// --- geluid ---
+function lagTik(hoog){
+  var n = Math.round(LAG_SR * 0.03), b = lag.ctx.createBuffer(1, n, LAG_SR), d = b.getChannelData(0), f = hoog ? 1500 : 1000;
+  for (var i = 0; i < n; i++) d[i] = Math.sin(2 * Math.PI * f * i / LAG_SR) * Math.exp(-i / (LAG_SR * 0.006)) * 0.6;
+  return b;
+}
+function lagSpeel(buf, t, vanaf){ var b = lag.ctx.createBufferSource(); b.buffer = buf; b.connect(lag.bus); b.start(t, vanaf || 0); return b; }
+// songtijd (0 = tel 1 van maat 1) van het eerste monster van een poging
+function lagNul(i, t){ return t.rauw - t.lat + (lag.meta.lagen[i].schuif || 0) / 1000; }
+function lagBuffers(behalve){   // vooraf laden, zodat alles samen kan starten
+  return Promise.all(LAG_NAMEN.map(function(n, i){
+    var t = lagTake(i); if (!t || i === behalve || lag.meta.lagen[i].uit) return null;
+    return lagGeluid(t).then(function(x){
+      var b = lag.ctx.createBuffer(1, x.length, LAG_SR), d = b.getChannelData(0); for (var j = 0; j < x.length; j++) d[j] = x[j] / 32768;
+      return { buf: b, nul: lagNul(i, t) };
+    });
+  })).then(function(l){ return l.filter(Boolean); });
+}
+function lagStartLagen(lijst, T0){ return lijst.map(function(x){ return x.nul < 0 ? lagSpeel(x.buf, T0, -x.nul) : lagSpeel(x.buf, T0 + x.nul); }); }
+function lagKlik(T0, intel, door){
+  var tel = lagTel(), m = lag.meta.maat, k = -intel * m, hoog = lagTik(true), laag = lagTik(false), bronnen = [], z = lag;
+  function plan(){ while ((door || k < 0) && T0 + k * tel < z.ctx.currentTime + 0.3) { bronnen.push(lagSpeel(((k % m) + m) % m === 0 ? hoog : laag, T0 + k * tel)); k++; } }
+  plan();
+  return { bronnen: bronnen, timer: setInterval(plan, 60) };
+}
+function lagWijzer(T0, i){
+  var z = lag, m = z.meta.maat, tel = lagTel();
+  return setInterval(function(){
+    var n = Math.floor((z.ctx.currentTime - T0) / tel), naam = i >= 0 ? '● ' + LAG_NAMEN[i] : '▶';
+    lagZeg(n < 0 ? 'Aftellen: ' + (((n % m) + m) % m + 1) : naam + ' · maat ' + (Math.floor(n / m) + 1) + ' · tel ' + (n % m + 1));
+  }, 50);
+}
+
+// --- opnemen en afspelen ---
+function lagNeem(i){
+  if (lagBezig()) return;
+  var z = lag; z.start = true; lagTeken(); lagZeg('Even klaarzetten…');
+  lagKlaar(lagSoort(i)).then(function(){ return lagBuffers(i); }).then(function(lijst){
+    if (lag !== z) return;
+    var T0 = z.ctx.currentTime + 0.3 + LAG_INTEL * z.meta.maat * lagTel(), k = lagKlik(T0, LAG_INTEL, z.meta.klik);
+    lagVang();
+    z.start = false; z.loopt = { laag: i, T0: T0, klik: k, bronnen: lagStartLagen(lijst, T0), wijzer: lagWijzer(T0, i), max: setTimeout(function(){ lagStop('Na 12 minuten gestopt en bewaard.'); }, 720000) };
+    opname = { rec: { stop: function(){ lagStop(); } } };      // ✕ stopt en bewaart, een tik ernaast doet niets
+    lagWakker(z, true); lagTeken();
+  }).catch(function(e){ lagFout(z, e); });
+}
+function lagFout(z, e){ if (lag !== z) return; z.start = false; lagTeken(); lagZeg((e && e.name === 'NotAllowedError' ? 'Chrome mag de micro niet gebruiken: sta dat toe via het slotje naast het adres' : (e && e.message) || 'Er ging iets mis') + '.', true); }
+function lagWakker(z, aan){
+  if (z.lock) { z.lock.release().catch(function(){}); z.lock = null; }
+  if (aan && navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ if (z.loopt) z.lock = w; else w.release(); }, function(){});
+}
+function lagStop(melding){
+  var z = lag; if (!z || !z.loopt) return Promise.resolve();
+  var b = z.loopt; z.loopt = null; z.start = b.laag >= 0;
+  clearInterval(b.klik.timer); clearInterval(b.wijzer); clearTimeout(b.max); lagWakker(z, false);
+  b.klik.bronnen.concat(b.bronnen).forEach(function(x){ try { x.stop(); } catch (e) {} });
+  if (b.laag < 0) { lagTeken(); lagZeg(''); return Promise.resolve(); }
+  opname = null;
+  return (z.bewaart = lagVangStop(z).then(function(o){
+    lagLos(z);
+    if (!o || o.start === null) throw new Error('Er kwam geen geluid binnen');
+    var x = lagPlak(o), p = lagPiek(x), rauw = o.start / LAG_SR - b.T0, soort = lagSoort(b.laag);
+    if (x.length / LAG_SR + rauw < 0.5) { z.start = false; if (lag === z) { lagTeken(); lagZeg('Gestopt tijdens het aftellen: niets bewaard.'); } return; }
+    var t = { id: genId('take'), rauw: rauw, lat: lagLat(soort), duur: Math.round((x.length / LAG_SR + rauw) * 10) / 10, tijd: Date.now() }, l = z.meta.lagen[b.laag], g = lagInt16(x);
+    z.geluid[t.id] = g; l.takes.push(t); l.actief = l.takes.length - 1; l.uit = false;
+    return lagZet(lagSleutel(t.id, z), g).then(function(){ return lagZet(lagSleutel('', z), z.meta); }).then(function(){
+      z.start = false; if (lag !== z) return; lagTeken();
+      lagZeg(melding || (p < 0.003 ? LAG_NAMEN[b.laag] + ' is bijna stil. Staat het volume open?' : p > 0.985 ? LAG_NAMEN[b.laag] + ' staat erop, maar klinkt te luid (vervormt). Zet het wat zachter.' : LAG_NAMEN[b.laag] + ' staat erop: ' + duurTekst(t.duur) + '.'), p < 0.003 || p > 0.985);
+    });
+  }).catch(function(e){
+    if (/quota/i.test(e && e.name)) e = new Error('De schijf of browseropslag is vol: deze poging is niet bewaard');
+    if (lag === z) lagFout(z, e); else alert('Je laatste laag is niet bewaard: ' + (e && e.message || 'onbekende fout') + '.');   // venster al dicht: niet stil verliezen
+  }));
+}
+function lagAlles(){
+  if (lagBezig()) return;
+  var z = lag; z.start = true; lagTeken();
+  lagTijd(lagToestellen(), 'Het geluid').then(function(d){ return lagAudio().then(function(){ return lagUitgang(d.gitaar.uit || d.zang.uit); }); }).then(function(){ return lagBuffers(-1); }).then(function(lijst){
+    if (lag !== z) return;
+    var T0 = z.ctx.currentTime + 0.3, eind = Math.max.apply(null, lijst.map(function(x){ return x.nul + x.buf.duration; }));
+    var opmaat = Math.min(lagTel() * z.meta.maat, 4); T0 += opmaat;      // een opmaat vóór tel 1 hoor je ook
+    var bronnen = lijst.map(function(x){ var s = x.nul + opmaat; return s < 0 ? lagSpeel(x.buf, T0 - opmaat, -s) : lagSpeel(x.buf, T0 + x.nul); });
+    z.start = false; z.loopt = { laag: -1, T0: T0, klik: { bronnen: [], timer: 0 }, bronnen: bronnen, wijzer: lagWijzer(T0, -1), max: setTimeout(function(){ lagStop(); }, (eind + opmaat + 0.5) * 1000) };
+    lagTeken();
+  }).catch(function(e){ lagFout(z, e); });
+}
+
+// --- vertraging opnieuw meten (enkel nodig als iets niet meer gelijk ligt) ---
+function lagMeet(soort){
+  if (lagBezig()) return;
+  var z = lag; z.start = true; lagTeken(); lagZeg('Even klaarzetten…');
+  lagKlaar(soort).then(function(){
+    var strum = soort === 'gitaar', tel = strum ? 60 / 90 : 0.6, N = strum ? 16 : 8, t0 = z.ctx.currentTime + 0.5;
+    lagVang();
+    for (var k = 0; k < N; k++) lagSpeel(lagTik(k % 4 === 0), t0 + k * tel);
+    var w = setInterval(function(){ var n = Math.floor((z.ctx.currentTime - t0) / tel); if (n >= 0 && n < N && lag === z) lagZeg(!strum ? 'De laptop luistert naar zichzelf… ' + (n + 1) + '/8' : n < 4 ? 'Luister… ' + (n + 1) + '/4' : 'Strum gedempt mee: ' + (n - 3) + '/12'); }, 60);
+    return new Promise(function(ok){ setTimeout(ok, (0.5 + N * tel + 0.5) * 1000); }).then(function(){ clearInterval(w); return lagVangStop(z); }).then(function(o){
+      lagLos(z); if (lag !== z) return;
+      var v = lagVertraging(lagPlak(o), o.start, t0, tel, N, strum);
+      z.start = false;
+      if (v === null) { lagTeken(); return lagZeg(strum ? 'Te onregelmatig om te meten. Strum kort en stevig, net op de click.' : 'De laptop hoort zichzelf niet goed. Zet het volume hoger en trek een koptelefoon uit de laptop.', true); }
+      var l = lsGet('songtool_lagen_vertraging', {}); l[soort] = v; lsSet('songtool_lagen_vertraging', l);
+      lagTeken(); lagZeg('Gemeten: ' + Math.round(v * 1000) + ' ms. Geldt voor nieuwe opnames.');
+    });
+  }).catch(function(e){ lagFout(z, e); });
+}
+function lagVertraging(x, start, t0, tel, N, strum){   // mediaan van (gehoord − gespeeld); null als het te onregelmatig is
+  var d = [], h = 48, env = [], i, j, k;
+  for (i = 0; i + h <= x.length; i += h) { var p = 0; for (j = i; j < i + h; j++) p = Math.max(p, Math.abs(x[j])); env.push(p); }
+  for (k = strum ? 4 : 0; k < N; k++) {
+    var v = Math.round(((t0 + k * tel) * LAG_SR - start) / h), van = Math.max(0, strum ? v - 60 : v), tot = Math.min(env.length, v + 400), pk = 0, ruis = 0;
+    for (i = van; i < tot; i++) pk = Math.max(pk, env[i]);
+    for (i = Math.max(0, van - 50); i < van; i++) ruis = Math.max(ruis, env[i]);
+    if (pk < 0.003 || pk < ruis * 3) continue;
+    for (i = van; i < tot; i++) if (env[i] >= Math.max(pk * 0.25, ruis * 2)) { d.push((i - v) * h / LAG_SR); break; }
+  }
+  function med(a){ a = a.slice().sort(function(p, q){ return p - q; }); return a[Math.floor(a.length / 2)]; }
+  if (d.length < (strum ? 7 : 5)) return null;
+  var m = med(d), goed = d.filter(function(q){ return Math.abs(q - m) < (strum ? 0.045 : 0.004); });
+  if (goed.length < (strum ? 7 : 5) || med(goed) < 0.005) return null;
+  return med(goed);
+}
+
+// --- bewaren als idee-opname ---
+function lagWav(x){
+  var b = new ArrayBuffer(44 + x.length * 2), v = new DataView(b);
+  [['RIFF', 0], ['WAVE', 8], ['fmt ', 12], ['data', 36]].forEach(function(q){ for (var i = 0; i < 4; i++) v.setUint8(q[1] + i, q[0].charCodeAt(i)); });
+  v.setUint32(4, 36 + x.length * 2, true); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, LAG_SR, true); v.setUint32(28, LAG_SR * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); v.setUint32(40, x.length * 2, true);
+  new Int16Array(b, 44).set(lagInt16(x));
+  return new Blob([b], { type: 'audio/wav' });
+}
+function lagMix(){   // één maat vóór tel 1 blijft erin, zodat een opmaat bewaard blijft
+  var voor = lag.meta.maat * lagTel();
+  return Promise.all(LAG_NAMEN.map(function(n, i){ var t = lagTake(i); return !t || lag.meta.lagen[i].uit ? null : lagGeluid(t).then(function(g){ return { g: g, van: Math.round((-lagNul(i, t) - voor) * LAG_SR) }; }); })).then(function(l){
+    l = l.filter(Boolean); if (!l.length) throw new Error('Er is nog niets opgenomen');
+    var n = Math.max.apply(null, l.map(function(x){ return x.g.length - x.van; })), m = new Float32Array(n), i;
+    l.forEach(function(x){ for (i = Math.max(0, x.van); i < x.g.length; i++) m[i - x.van] += x.g[i] / 32768; });
+    var p = lagPiek(m); if (p > 0.95) for (i = 0; i < n; i++) m[i] *= 0.95 / p;
+    return { blob: lagWav(m), duur: n / LAG_SR, raster: { tempo: lag.meta.bpm, maatsoort: lag.meta.maat + '/4', maat1_op: Math.round(voor * 10000) / 10000 } };
+  });
+}
+function lagBewaar(){
+  if (lagBezig()) return;
+  var z = lag; z.start = true; lagTeken(); lagZeg('Samenvoegen…');
+  lagMix().then(function(m){
+    if (lag !== z) return;
+    return bewaarMemo(m.blob, 'audio/wav', m.duur, null, null, m.raster).then(function(f){
+      if (!f) { z.start = false; lagTeken(); return; }
+      z.start = false; sluitVel(); z.koppel(f);
+      if (!parseFloat(z.s.bpm)) wijzigVeld(z.s, function(){ z.s.bpm = String(z.meta.bpm); });
+    });
+  }).catch(function(e){ lagFout(z, e); });
+}
+
+// --- venster ---
+function lagSluit(){   // via sluitVel: lopende opname eerst bewaren, dan het geluid vrijgeven
+  var z = lag; if (!z) return;
+  var p = z.loopt ? lagStop() : (z.bewaart || Promise.resolve());
+  lag = null; opname = null;
+  Promise.resolve(p).then(function(){ lagLos(z); lagWakker(z, false); if (z.ctx && z.ctx.state !== 'closed') z.ctx.close(); });
+}
+function opnemenLagen(s, koppel){
+  var blad = (s.lyrics || '').replace(/\{[^}]*\}/g, '').trim() ? el('div', { klasse: 'mini-blad opneem-blad', html: bladHtml({ key: s.key, lyrics: s.lyrics }, ui.transpose || 0).replace(/<div class="info">[\s\S]*?<\/div><\/div>/, '') }) : null;
+  var z = { s: s, koppel: koppel, meta: lagNieuw(s), geluid: {}, stand: el('div', { klasse: 'lag-stand', role: 'status', 'aria-live': 'off' }), vak: el('div'), afstel: false, start: true };
+  openVel('🎙 Idee in lagen', [blad, z.stand, z.vak]);
+  if (blad) $('vel').classList.add('opneem');
+  lag = z; lagTeken(); lagZeg('Laden…');
+  idbDoe('readonly', function(st){ return st.get('lagen|' + s.id); }, 'audio').catch(function(){ return null; }).then(function(m){
+    if (lag !== z) return;
+    if (m && m.lagen && m.lagen.length === 3) z.meta = m;
+    if (!z.meta.lagen.some(function(l){ return l.takes.length; }) && parseFloat(s.bpm)) z.meta.bpm = lagNieuw(s).bpm;
+    z.start = false; lagTeken(); lagZeg(lagTake(0) || lagTake(2) ? 'Je lagen van vorige keer staan er nog.' : 'Begin met Gitaar 1. Je krijgt twee maten aftellen.');
+  });
+}
+function lagTeken(){
+  var z = lag; if (!z) return;
+  var m = z.meta, dicht = lagBezig(), iets = m.lagen.some(function(l){ return l.takes.length; }), aan = m.lagen.some(function(l){ return l.actief >= 0 && !l.uit; });
+  function zet(fn){ return function(){ if (lagBezig()) return; fn(); lagBewaarMeta(); lagTeken(); }; }
+  function bpm(d){ return zet(function(){ m.bpm = Math.max(30, Math.min(300, m.bpm + d)); }); }
+  z.vak.innerHTML = '';
+  z.vak.appendChild(el('div', { klasse: 'lag-rij' }, [
+    el('button', { klasse: 'd-klein', tekst: '−', 'aria-label': 'Trager', disabled: dicht || iets, onclick: bpm(-1) }), el('b', { tekst: m.bpm + ' BPM' }),
+    el('button', { klasse: 'd-klein', tekst: '＋', 'aria-label': 'Sneller', disabled: dicht || iets, onclick: bpm(1) }),
+    el('button', { tekst: m.maat + '/4', title: 'Maatsoort', disabled: dicht || iets, onclick: zet(function(){ m.maat = m.maat === 4 ? 3 : 4; }) }),
+    el('button', { klasse: m.klik ? 'aan' : '', 'aria-pressed': m.klik ? 'true' : 'false', tekst: m.klik ? 'Click aan' : 'Enkel aftellen', disabled: dicht, onclick: zet(function(){ m.klik = !m.klik; }) })]));
+  LAG_NAMEN.forEach(function(naam, i){
+    var l = m.lagen[i], t = lagTake(i), nu = z.loopt && z.loopt.laag === i;
+    z.vak.appendChild(el('div', { klasse: 'lag-rij lag-laag' + (nu ? ' nu' : '') }, [
+      el('button', { klasse: 'lag-neem' + (nu ? ' nu' : ''), tekst: nu ? '■ Stop' : '● ' + naam, 'aria-label': nu ? 'Stop en bewaar' : naam + ' opnemen', disabled: dicht && !nu, onclick: function(){ if (nu) lagStop(); else lagNeem(i); } }),
+      el('span', { klasse: 'd-groei zacht klein', tekst: t ? duurTekst(t.duur) : i === 1 ? 'mag leeg blijven' : i === 2 ? 'koptelefoon in de laptop' : 'koptelefoon in de GP-150' }),
+      l.takes.length > 1 ? el('button', { klasse: 'd-klein', tekst: '‹', 'aria-label': 'Vorige poging', disabled: dicht || l.actief < 1, onclick: zet(function(){ l.actief--; }) }) : null,
+      l.takes.length > 1 ? el('span', { klasse: 'klein', tekst: (l.actief + 1) + '/' + l.takes.length }) : null,
+      l.takes.length > 1 ? el('button', { klasse: 'd-klein', tekst: '›', 'aria-label': 'Volgende poging', disabled: dicht || l.actief >= l.takes.length - 1, onclick: zet(function(){ l.actief++; }) }) : null,
+      t ? el('button', { klasse: 'd-klein', tekst: l.uit ? '🔇' : '🔊', 'aria-label': naam + (l.uit ? ' aanzetten' : ' uitzetten'), disabled: dicht, onclick: zet(function(){ l.uit = !l.uit; }) }) : null]));
+  });
+  var luister = z.loopt && z.loopt.laag < 0;
+  z.vak.appendChild(el('div', { klasse: 'knoppen' }, [
+    el('button', { tekst: luister ? '■ Stop' : '▶ Samen', disabled: !luister && (dicht || !aan), onclick: function(){ if (luister) lagStop(); else lagAlles(); } }),
+    el('button', { klasse: 'primair', tekst: 'Bewaar als idee', disabled: dicht || !aan, onclick: lagBewaar }),
+    el('button', { klasse: 'plat', tekst: z.afstel ? 'Sluit afstellen' : 'Afstellen', disabled: dicht, onclick: function(){ z.afstel = !z.afstel; lagTeken(); } })]));
+  if (!z.afstel) return;
+  LAG_NAMEN.forEach(function(naam, i){
+    var l = m.lagen[i]; if (l.actief < 0) return;
+    function schuif(d){ return zet(function(){ l.schuif = Math.max(-300, Math.min(300, (l.schuif || 0) + d)); }); }
+    z.vak.appendChild(el('div', { klasse: 'lag-rij' }, [el('span', { klasse: 'd-groei klein', tekst: naam + ' schuiven' }),
+      el('button', { klasse: 'd-klein', tekst: '−', 'aria-label': naam + ' 5 ms vroeger', disabled: dicht, onclick: schuif(-5) }), el('span', { klasse: 'klein', tekst: (l.schuif > 0 ? '+' : '') + (l.schuif || 0) + ' ms' }),
+      el('button', { klasse: 'd-klein', tekst: '＋', 'aria-label': naam + ' 5 ms later', disabled: dicht, onclick: schuif(5) })]));
+  });
+  z.vak.appendChild(el('div', { klasse: 'knoppen' }, [
+    el('button', { tekst: 'Meet gitaar (' + Math.round(lagLat('gitaar') * 1000) + ' ms)', disabled: dicht, onclick: function(){ lagMeet('gitaar'); } }),
+    el('button', { tekst: 'Meet zang (' + Math.round(lagLat('zang') * 1000) + ' ms)', disabled: dicht, onclick: function(){ lagMeet('zang'); } }),
+    iets ? el('button', { klasse: 'gevaar', tekst: 'Wis alle lagen', disabled: dicht, onclick: function(){
+      if (lagBezig() || !confirm('Alle lagen en pogingen van dit nummer wissen? Dat kan niet ongedaan gemaakt worden. Bewaarde idee-opnames blijven.')) return;
+      var ids = []; m.lagen.forEach(function(l){ l.takes.forEach(function(t){ ids.push(t.id); }); });
+      z.meta = lagNieuw(z.s); z.geluid = {};
+      idbDoe('readwrite', function(st){ ids.forEach(function(id){ st.delete('lagen|' + z.s.id + '|' + id); }); return st.delete('lagen|' + z.s.id); }, 'audio').catch(function(){});
+      lagTeken(); lagZeg('Alles gewist. Begin met Gitaar 1.'); } }) : null]));
 }
 
 // ---------- muze, kopiëren, bestanden, afdrukken ----------
@@ -3596,7 +3927,7 @@ function ideeBlok(vak, s){
   var f = memoFrag(schrijfVan(s).idee);
   function koppel(x){ wijzigVeld(s, function(){ s.schrijf = Object.assign({}, s.schrijf, { idee: x.id }); }); }
   vak.appendChild(el('h3', { klasse: 'd-album', tekst: 'Het idee, van begin tot einde' }));
-  vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Zang en gitaar, zonder click. Hieruit haalt de Studio tempo en feel.' }));
+  vak.appendChild(el('p', { klasse: 'zacht klein', tekst: kanLagen() ? 'Gitaar en zang in lagen over elkaar. Je mag inzetten waar je wil: tel 1 ligt vast op de click.' : 'Zang en gitaar, zonder click. Hieruit haalt de Studio tempo en feel.' }));
   if (f && f.memo) {
     vak.appendChild(memoKaart(f, function(){ wijzigVeld(s, function(){ s.schrijf = Object.assign({}, s.schrijf); delete s.schrijf.idee; }); }));
     var r = memoResultaat(f) || {}, kort = r.toonaard ? toonaardKort(r.toonaard) : '', t = r.tempo ? String(Math.round(r.tempo)) : '', fl = r.feel && FEELS[r.feel] ? r.feel : '';
@@ -3607,7 +3938,8 @@ function ideeBlok(vak, s){
     if (r.bereik) vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Je bewoog tussen ' + Math.round(r.bereik[0]) + ' en ' + Math.round(r.bereik[1]) + ' BPM.' }));
   }
   vak.appendChild(el('div', { klasse: 'knoppen' }, [
-    el('button', { tekst: f ? '🎙 Opnieuw' : '🎙 Neem op', onclick: function(){ naMemo = koppel; opnemen(null, { s: s, sectie: '' }); } }),
+    kanLagen() ? el('button', { klasse: f ? '' : 'primair', tekst: '🎙 In lagen', onclick: function(){ opnemenLagen(s, koppel); } }) : null,
+    el('button', { tekst: kanLagen() ? 'In één keer' : f ? '🎙 Opnieuw' : '🎙 Neem op', onclick: function(){ naMemo = koppel; opnemen(null, { s: s, sectie: '' }); } }),
     el('button', { tekst: 'Kies uit Fragments', onclick: function(){ kiesMemo('Kies een opname', koppel); } })]));
 }
 function stapVast(vak, s, voet){
