@@ -162,6 +162,7 @@ main{ flex:1; min-height:0; position:relative; }
 .lag-rij{ display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; }
 .lag-rij button{ min-height:44px; } .lag-rij button.aan{ border-color:var(--accent); color:var(--accent); }
 .lag-laag{ padding:6px 8px; border:1px solid var(--line); border-radius:12px; } .lag-laag.nu{ border-color:#c0503c; }
+.lag-vol{ display:flex; align-items:center; gap:8px; } .lag-vol input{ width:130px; min-height:44px; padding:0; accent-color:var(--accent); }
 .lag-ritme{ display:grid; gap:2px; } .lag-ritme i{ width:9px; height:12px; border-radius:2px; background:var(--line); } .lag-ritme i.tel{ background:var(--dim); opacity:.6; } .lag-ritme i.aan{ background:var(--accent); opacity:1; }
 .lag-pads{ display:flex; gap:10px; margin:8px 0; } .lag-pads button{ flex:1; min-height:84px; font-size:20px; touch-action:manipulation; } .lag-pads button.raak{ background:var(--accent); color:#1b1a17; }
 .lag-neem{ min-width:128px; text-align:left; } .lag-neem.nu{ background:#a8402f; border-color:#a8402f; color:#fff; }
@@ -1677,7 +1678,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '16 dec, 2';
+var SONGTOOL_VERSIE = '16 dec, 3';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2494,7 +2495,7 @@ function lagAudio(){
   var z = lag;
   if (z.ctx) return z.ctx.resume();
   z.ctx = new AudioContext({ sampleRate: LAG_SR, latencyHint: 'interactive' });
-  z.bus = z.ctx.createGain(); z.bus.connect(z.ctx.destination);
+  z.bus = z.ctx.createGain(); z.bus.connect(z.ctx.destination); z.klikbus = z.ctx.createGain(); z.klikbus.connect(z.bus);
   var url = URL.createObjectURL(new Blob([LAG_WERKER], { type: 'application/javascript' }));
   return z.ctx.audioWorklet.addModule(url).then(function(){
     URL.revokeObjectURL(url);
@@ -2549,12 +2550,17 @@ function lagPiek(x){ var p = 0; for (var i = 0; i < x.length; i++) { var a = Mat
 function lagInt16(x){ var u = new Int16Array(x.length); for (var i = 0; i < x.length; i++) u[i] = Math.max(-1, Math.min(1, x[i])) * 32767; return u; }
 
 // --- geluid ---
-function lagTik(hoog){
-  var n = Math.round(LAG_SR * 0.03), b = lag.ctx.createBuffer(1, n, LAG_SR), d = b.getChannelData(0), f = hoog ? 1500 : 1000;
-  for (var i = 0; i < n; i++) d[i] = Math.sin(2 * Math.PI * f * i / LAG_SR) * Math.exp(-i / (LAG_SR * 0.006)) * 0.6;
+function lagTik(hoog, meet){   // meet: het korte tikje waarmee de laptop zichzelf meet; anders een harde, volle click
+  var n = Math.round(LAG_SR * (meet ? 0.03 : 0.07)), b = lag.ctx.createBuffer(1, n, LAG_SR), d = b.getChannelData(0), f = meet ? (hoog ? 1500 : 1000) : hoog ? 2600 : 1700;
+  for (var i = 0; i < n; i++) {
+    var s = Math.sin(2 * Math.PI * f * i / LAG_SR), t = i / LAG_SR;
+    d[i] = meet ? s * Math.exp(-t / 0.006) * 0.6 : Math.tanh(3 * s) * (t < 0.03 ? 1 : Math.exp(-(t - 0.03) / 0.01)) * 0.98;
+  }
   return b;
 }
-function lagSpeel(buf, t, vanaf){ var b = lag.ctx.createBufferSource(); b.buffer = buf; b.connect(lag.bus); b.start(t, vanaf || 0); return b; }
+function lagKlikVol(){ var v = lsGet('songtool_lagen_click', 1); return typeof v === 'number' && v >= 0.05 && v <= 1 ? v : 1; }
+function lagZetKlik(){ if (lag && lag.klikbus) lag.klikbus.gain.value = lagKlikVol() * (lag.loopt && lag.loopt.laag === 2 ? 0.6 : 1); }   // bij zang staat er een micro open: wat zachter
+function lagSpeel(buf, t, vanaf, bus){ var b = lag.ctx.createBufferSource(); b.buffer = buf; b.connect(bus || lag.bus); b.start(t, vanaf || 0); return b; }
 // songtijd (0 = tel 1 van maat 1) van het eerste monster van een poging
 function lagNul(i, t){ return t.rauw - t.lat + (lag.meta.lagen[i].schuif || 0) / 1000; }
 function lagBuffers(behalve){   // vooraf laden, zodat alles samen kan starten
@@ -2569,7 +2575,7 @@ function lagBuffers(behalve){   // vooraf laden, zodat alles samen kan starten
 function lagStartLagen(lijst, T0){ return lijst.map(function(x){ return x.nul < 0 ? lagSpeel(x.buf, T0, -x.nul) : lagSpeel(x.buf, T0 + x.nul); }); }
 function lagKlik(T0, intel, door){
   var tel = lagTel(), m = lag.meta.maat, k = -intel * m, hoog = lagTik(true), laag = lagTik(false), bronnen = [], z = lag;
-  function plan(){ while ((door || k < 0) && T0 + k * tel < z.ctx.currentTime + 0.3) { bronnen.push(lagSpeel(((k % m) + m) % m === 0 ? hoog : laag, T0 + k * tel)); k++; } }
+  function plan(){ while ((door || k < 0) && T0 + k * tel < z.ctx.currentTime + 0.3) { bronnen.push(lagSpeel(((k % m) + m) % m === 0 ? hoog : laag, T0 + k * tel, 0, z.klikbus)); k++; } }
   plan();
   return { bronnen: bronnen, timer: setInterval(plan, 60) };
 }
@@ -2662,6 +2668,7 @@ function lagTikRitme(){
     if (lag !== z) return;
     var T0 = z.ctx.currentTime + 0.3 + LAG_INTEL * z.meta.maat * lagTel();
     z.start = false; z.loopt = { laag: -2, T0: T0, tikken: [], klik: lagKlik(T0, LAG_INTEL, true), bronnen: lagStartLagen(lijst, T0), wijzer: lagWijzer(T0, -2), max: setTimeout(function(){ lagStop(); }, 720000) };
+    lagZetKlik();
     lagTeken();
   }).catch(function(e){ lagFout(z, e); });
 }
@@ -2716,7 +2723,7 @@ function lagNeem(i){
     lagVang();
     z.start = false; z.loopt = { laag: i, T0: T0, klik: k, drum: lagDrum(T0, lagRitmeSpeelt()), bronnen: lagStartLagen(lijst, T0), wijzer: lagWijzer(T0, i), max: setTimeout(function(){ lagStop('Na 12 minuten gestopt en bewaard.'); }, 720000) };
     opname = { rec: { stop: function(){ lagStop(); } } };      // ✕ stopt en bewaart, een tik ernaast doet niets
-    lagWakker(z, true); lagTeken();
+    lagZetKlik(); lagWakker(z, true); lagTeken();
   }).catch(function(e){ lagFout(z, e); });
 }
 function lagFout(z, e){ if (lag !== z) return; z.start = false; lagTeken(); lagZeg((e && e.name === 'NotAllowedError' ? 'Chrome mag de micro niet gebruiken: sta dat toe via het slotje naast het adres' : (e && e.message) || 'Er ging iets mis') + '.', true); }
@@ -2769,7 +2776,7 @@ function lagMeet(soort){
   lagKlaar(soort).then(function(){
     var strum = soort === 'gitaar', tel = strum ? 60 / 90 : 0.6, N = strum ? 16 : 8, t0 = z.ctx.currentTime + 0.5;
     lagVang();
-    for (var k = 0; k < N; k++) lagSpeel(lagTik(k % 4 === 0), t0 + k * tel);
+    for (var k = 0; k < N; k++) lagSpeel(lagTik(k % 4 === 0, !strum), t0 + k * tel);
     var w = setInterval(function(){ var n = Math.floor((z.ctx.currentTime - t0) / tel); if (n >= 0 && n < N && lag === z) lagZeg(!strum ? 'De laptop luistert naar zichzelf… ' + (n + 1) + '/8' : n < 4 ? 'Luister… ' + (n + 1) + '/4' : 'Strum gedempt mee: ' + (n - 3) + '/12'); }, 60);
     return new Promise(function(ok){ setTimeout(ok, (0.5 + N * tel + 0.5) * 1000); }).then(function(){ clearInterval(w); return lagVangStop(z); }).then(function(o){
       lagLos(z); if (lag !== z) return;
@@ -2856,11 +2863,13 @@ function lagTeken(){
   function zet(fn){ return function(){ if (lagBezig()) return; fn(); lagBewaarMeta(); lagTeken(); }; }
   function bpm(d){ return zet(function(){ m.bpm = Math.max(30, Math.min(300, m.bpm + d)); }); }
   z.vak.innerHTML = '';
+  var vol = el('input', { type: 'range', min: '0.1', max: '1', step: '0.05', value: String(lagKlikVol()), 'aria-label': 'Volume van de click', title: 'Volume van de click, ook tijdens het opnemen' });
+  vol.addEventListener('input', function(){ lsSet('songtool_lagen_click', parseFloat(vol.value)); lagZetKlik(); });
   z.vak.appendChild(el('div', { klasse: 'lag-rij' }, [
     el('button', { klasse: 'd-klein', tekst: '−', 'aria-label': 'Trager', disabled: dicht || iets, onclick: bpm(-1) }), el('b', { tekst: m.bpm + ' BPM' }),
     el('button', { klasse: 'd-klein', tekst: '＋', 'aria-label': 'Sneller', disabled: dicht || iets, onclick: bpm(1) }),
     el('button', { tekst: m.maat + '/4', title: 'Maatsoort', disabled: dicht || iets, onclick: zet(function(){ m.maat = m.maat === 4 ? 3 : 4; }) }),
-    el('button', { klasse: m.klik ? 'aan' : '', 'aria-pressed': m.klik ? 'true' : 'false', tekst: m.klik ? 'Click aan' : 'Enkel aftellen', disabled: dicht, onclick: zet(function(){ m.klik = !m.klik; }) })]));
+    el('button', { klasse: m.klik ? 'aan' : '', 'aria-pressed': m.klik ? 'true' : 'false', tekst: m.klik ? 'Click aan' : 'Enkel aftellen', disabled: dicht, onclick: zet(function(){ m.klik = !m.klik; }) }), el('label', { klasse: 'lag-vol zacht klein' }, ['Volume click', vol])]));
   LAG_NAMEN.forEach(function(naam, i){
     if (i === 2) lagRitmeRij(dicht);
     var l = m.lagen[i], t = lagTake(i), nu = z.loopt && z.loopt.laag === i;
