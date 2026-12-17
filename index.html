@@ -1691,6 +1691,24 @@ button.primair,.primair{ border-radius:999px !important; font-weight:600; backgr
 /* bij de bassist staat onderaan al de speler: de werkbalk blijft bovenaan */
 body.bandmodus.blad-modus .balk{ position:static; transform:none; left:auto; right:auto; bottom:auto; margin:0; width:auto; max-width:none; border-radius:0; box-shadow:none; animation:none; }
 }
+@media screen{
+/* ---------- alle versies van een nummer ---------- */
+.v-speler{ margin:14px 0 4px; }
+.v-rij{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.v-knop{ --k:#8f9581; position:relative; display:flex; flex-direction:column; justify-content:center; gap:2px; min-height:64px; padding:10px 14px 10px 30px; text-align:left; border-radius:14px; border:1px solid var(--oc-line); background:var(--oc-panel); box-shadow:none; color:var(--oc-dim); font-weight:400; }
+.v-knop b{ font-family:var(--oc-serif); font-weight:500; font-size:17px; color:#f3e6d0; }
+.v-knop span{ font-size:13px; line-height:1.3; }
+.v-knop::before{ content:""; position:absolute; left:13px; top:20px; width:8px; height:8px; border-radius:50%; background:var(--oc-line); }
+.v-knop.aan{ border-color:var(--k); box-shadow:0 0 0 1px var(--k); }
+.v-knop.aan::before{ background:var(--k); box-shadow:0 0 10px var(--k); }
+.v-knop em{ position:absolute; right:12px; top:8px; font-style:normal; color:var(--oc-koper); }
+.v-eigen{ --k:#e2a662; } .v-martin{ --k:#d98f7c; } .v-lanois{ --k:#9aa6dc; } .v-mills{ --k:#d8b26a; } .v-johns{ --k:#93b88c; }
+.v-eigen,.v-ruw{ grid-column:1 / -1; min-height:52px; }
+.v-balk{ display:flex; align-items:center; gap:12px; margin-top:12px; }
+.v-balk .speel{ width:52px; height:52px; }
+.v-balk input{ flex:1; min-width:0; accent-color:var(--oc-koper); }
+.v-balk .btijd{ margin:0; padding:0; }
+}
 </style>
 </head>
 <body>
@@ -1766,7 +1784,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '17 dec, band';
+var SONGTOOL_VERSIE = '17 dec, versies';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -3488,6 +3506,66 @@ function stapChips(x){
     return el('span', { klasse: 'sc ' + v, tekst: ({ klaar: '✓ ', oud: '• ', uit: '– ', open: '○ ' }[v] || '') + STAPNAAM[k] });
   }));
 }
+// Alle versies van dezelfde opname (de Studio zet ze even luid in Dropbox): wisselen op dezelfde plek, en een favoriet kiezen.
+// Eén audio-element: dat is op de iPhone na de eerste tik vrijgegeven, ook als een versie nog moet laden.
+var versieBlobs = {};   // pad -> adres van het geluid, enkel van het nummer dat openstaat
+var STIL = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';
+function versieSpeler(s, x){
+  Object.keys(versieBlobs).forEach(function(p){ if (!x.versies.some(function(v){ return v.pad === p; })) { URL.revokeObjectURL(versieBlobs[p]); delete versieBlobs[p]; } });
+  var a = el('audio', { preload: 'auto' }), nu = null, plek = 0, wil = false, klaarVoor = null, sleept = false, bezig = {}, knoppen = {};
+  var speel = el('button', { klasse: 'speel', tekst: '▶', 'aria-label': 'Afspelen', onclick: function(){
+    if (!nu) return kies(x.versies[0]);
+    if (wil) { wil = false; a.pause(); toon(); } else { wil = true; start(); } } });
+  var schuif = el('input', { type: 'range', min: '0', max: String(Math.max(1, Math.round(x.duur || 1))), step: '1', value: '0', 'aria-label': 'Plek in het nummer' });
+  var tijd = el('span', { klasse: 'btijd', tekst: duurTekst(0) }), melding = el('p', { klasse: 'zacht klein', tekst: 'Tik om te wisselen: zelfde plek, even luid.' });
+  var ster = el('button', { klasse: 'verborgen', onclick: function(){
+    s.favoriet = isFav(nu) ? null : { studio: x.id, versie: nu.id, tijd: Date.now() };
+    s.updated = stempel(s.updated); gewijzigd(); toon(); } });
+  function hier(){ return a.isConnected && $('vel').classList.contains('open'); }   // venster dicht: niets laten starten
+  function isFav(v){ return !!(v && s.favoriet && s.favoriet.studio === x.id && s.favoriet.versie === v.id); }
+  function laad(v){
+    if (versieBlobs[v.pad]) return Promise.resolve(versieBlobs[v.pad]);
+    return bezig[v.pad] = bezig[v.pad] || haalBlob(v.pad).then(function(b){ delete bezig[v.pad]; return (versieBlobs[v.pad] = URL.createObjectURL(b.type ? b : new Blob([b], { type: 'audio/mp4' }))); }, function(e){ delete bezig[v.pad]; throw e; });
+  }
+  function rest(){   // de andere alvast ophalen, een voor een: dan is wisselen meteen
+    var v = x.versies.filter(function(q){ return !versieBlobs[q.pad]; })[0];
+    if (v && hier()) laad(v).then(rest, function(){});
+  }
+  function start(){
+    var v = nu; toon();
+    if (klaarVoor === v) { a.play().catch(hapert); return; }
+    if (!versieBlobs[v.pad]) melding.textContent = v.naam + ' laden…';
+    laad(v).then(function(url){
+      if (nu !== v || !hier()) return;
+      melding.textContent = 'Zelfde plek, even luid.'; klaarVoor = v; a.src = url;
+      a.addEventListener('loadedmetadata', function(){ if (nu !== v) return; a.currentTime = Math.min(plek, Math.max(0, a.duration - 0.5)); if (wil) a.play().then(rest, hapert); }, { once: true });
+      a.load();
+    }, function(e){ if (nu !== v) return; wil = false; toon(); melding.textContent = 'Deze versie laden lukt niet' + (e && e.status === 409 ? ': ze staat nog niet in Dropbox.' : '. Is er internet?'); });
+  }
+  function hapert(e){ if (e && e.name === 'AbortError') return; wil = false; toon(); melding.textContent = 'Tik op ▶ om te starten.'; }
+  function kies(v){
+    if (nu === v && wil) return;
+    if (klaarVoor && klaarVoor === nu) plek = a.currentTime;
+    if (!nu) { a.src = STIL; a.play().catch(function(){}); }    // geeft het geluid vrij binnen deze tik
+    else if (nu !== v) a.pause();
+    if (nu !== v) klaarVoor = null;
+    nu = v; wil = true; start();
+  }
+  function toon(){
+    speel.textContent = wil ? '❚❚' : '▶';
+    x.versies.forEach(function(v){ var k = knoppen[v.id]; k.classList.toggle('aan', v === nu); k.setAttribute('aria-pressed', v === nu ? 'true' : 'false'); k.lastChild.textContent = isFav(v) ? '★' : ''; });
+    ster.classList.toggle('verborgen', !nu); ster.textContent = isFav(nu) ? '★ Favoriet' : '☆ Maak favoriet';
+  }
+  a.addEventListener('timeupdate', function(){ if (klaarVoor !== nu || !nu || a.seeking) return; plek = a.currentTime; if (!sleept) { schuif.value = plek; tijd.textContent = duurTekst(plek); } });
+  a.addEventListener('ended', function(){ if (klaarVoor !== nu || !nu) return; wil = false; plek = 0; a.currentTime = 0; toon(); });
+  a.addEventListener('pause', function(){ if (klaarVoor === nu && nu && wil && !a.ended) { wil = false; toon(); } });   // telefoontje, koptelefoon uit
+  schuif.addEventListener('input', function(){ sleept = true; tijd.textContent = duurTekst(+schuif.value); });
+  schuif.addEventListener('change', function(){ sleept = false; plek = +schuif.value; if (klaarVoor && klaarVoor === nu) a.currentTime = plek; });
+  x.versies.forEach(function(v){ knoppen[v.id] = el('button', { klasse: 'v-knop v-' + v.id, onclick: function(){ kies(v); } }, [el('b', { tekst: v.naam }), el('span', { tekst: v.kort || '' }), el('em')]); });
+  toon();
+  return el('div', { klasse: 'v-speler' }, [a, el('div', { klasse: 'v-rij' }, x.versies.map(function(v){ return knoppen[v.id]; })),
+    el('div', { klasse: 'v-balk' }, [speel, schuif, tijd]), melding, el('div', { klasse: 'knoppen' }, [ster])]);
+}
 function studioVolgende(x){
   var st = x.stappen || {}, volg = st.opname === 'klaar' || !st.gids ? ['drums', 'mix', 'master', 'bewaar'] : ['gids', 'opname'];
   return volg.filter(function(k){ return st[k] !== 'klaar' && st[k] !== 'uit' && !(k === 'drums' && (st[k] || 'open') === 'open'); })[0] || null;   // drums zijn een keuze
@@ -3512,6 +3590,7 @@ function toonStudio(){
         if (bpm) s.bpm = bpm; if (key) s.key = key; s.updated = stempel(s.updated); gewijzigd(); toonKop(); sluitVel(); toast('Overgenomen');
       } }));
     }
+    if ((x.versies || []).length > 1) blok.appendChild(versieSpeler(s, x));
     // akkoordenblad uit de opname
     if (x.blad) {
       var mini = el('div', { klasse: 'mini-blad verborgen', html: bladHtml({ title: x.titel, key: key, bpm: bpm, lyrics: x.blad }, 0) });
