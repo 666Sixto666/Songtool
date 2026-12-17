@@ -1602,6 +1602,95 @@ button.primair,.primair{ border-radius:999px !important; font-weight:600; backgr
 @media (min-width:1000px){ #weergave{ padding-top:36px; } #weergave .blad{ padding:48px 56px 64px; } }
 }
 
+@media screen{
+/* ---------- Band: de repetitiekamer ---------- */
+@media (min-width:700px){ .d-delen .d-deel:last-child:nth-child(odd){ grid-column:1 / -1; } }
+.b-lied{ border:1px solid var(--oc-line); border-radius:16px; background:linear-gradient(160deg,var(--oc-panel2),var(--oc-panel)); overflow:hidden; }
+.b-lied + .b-lied{ margin-top:0; }
+.b-liedkop{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none; border:0; box-shadow:none; border-radius:0; padding:14px 16px; min-height:60px; }
+.b-liedkop b{ display:block; font-family:var(--oc-serif); font-weight:500; font-size:20px; color:#f3e6d0; }
+.b-liedkop .klein{ display:block; margin-top:2px; }
+.b-lamp{ flex:none; width:10px; height:10px; border-radius:50%; background:var(--oc-line); }
+.b-lamp.aan{ background:var(--oc-salie); box-shadow:0 0 0 4px rgba(166,192,171,.14),0 0 14px rgba(166,192,171,.5); }
+.b-partij{ border-top:1px solid var(--oc-line); padding:14px 16px; }
+.b-lied > .b-partij:first-child{ border-top:0; }
+.b-partij.nieuw{ background:rgba(213,161,115,.07); }
+.b-partijkop{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+.b-partijkop .klein{ flex:1 0 100%; }
+.b-notitie{ margin:8px 0 0; font-family:var(--oc-serif); font-style:italic; }
+.b-partij .knoppen{ margin-top:12px; }
+.b-partij .knoppen:empty{ display:none; }
+.b-stand{ margin:10px 0 0; font-size:14px; color:var(--oc-dim); }
+.b-stand.ok{ color:var(--oc-salie); }
+.samen{ display:flex; align-items:center; gap:14px; margin-top:12px; }
+.samen .speel{ width:52px; height:52px; }
+.samen-vol{ display:flex; align-items:center; gap:10px; margin-top:4px; }
+.samen-vol input{ flex:1; min-width:0; max-width:260px; accent-color:var(--oc-salie); }
+.b-schuif{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:16px 0 4px; max-width:380px; }
+.b-schuif b{ font-weight:500; font-size:14px; color:var(--oc-dim); }
+/* het speelscherm van de bassist */
+.b-seg{ flex:none; margin:0; }
+.b-seg button{ padding-left:14px; padding-right:14px; border:0; }
+.b-seg button:not(.aan){ background:none; box-shadow:none; }
+#weergave.speelt{ display:flex; flex-direction:column; gap:14px; }
+#weergave.speelt.verborgen{ display:none; }
+#weergave.speelt > *{ flex:none; width:100%; max-width:860px; margin:0 auto; }
+.b-nu{ padding:18px 20px 16px; border:1px solid var(--oc-line); border-radius:20px; background:radial-gradient(120% 90% at 50% 0%,rgba(226,166,98,.13),transparent 65%),linear-gradient(170deg,var(--oc-panel2),var(--oc-panel)); }
+.b-deelrij{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.b-deelrij b{ font-family:var(--oc-serif); font-weight:500; font-size:clamp(24px,5vw,34px); color:#f6e7cf; }
+.b-deelrij span{ text-align:right; color:var(--oc-dim); font-size:15px; font-variant-numeric:tabular-nums; }
+.wissel .b-deelrij span{ color:var(--oc-koper); font-weight:600; }
+.b-akk{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:6px 0 14px; min-height:clamp(104px,24vw,176px); }
+.b-groot{ display:flex; flex-wrap:wrap; gap:0 .35em; font-family:var(--oc-serif); font-weight:500; line-height:1.08; font-size:clamp(88px,22vw,164px); color:var(--oc-koper); letter-spacing:-.02em; }
+.b-groot.smal{ font-size:clamp(56px,14vw,112px); }
+.b-groot.lang{ font-size:clamp(36px,9vw,72px); }
+.b-straks{ flex:none; text-align:right; padding-bottom:10px; color:var(--oc-dim); max-width:38%; }
+.b-straks span{ display:block; font-size:14px; }
+.b-straks b{ font-family:var(--oc-serif); font-weight:500; font-size:clamp(26px,6vw,44px); color:var(--oc-ink); opacity:.75; }
+.b-tellen{ display:flex; gap:8px; }
+.b-tellen i{ flex:1; height:6px; border-radius:3px; background:var(--oc-line); }
+.b-tellen i.aan{ background:var(--oc-koper); }
+.b-run{ color:var(--oc-salie); font-size:17px; margin-top:12px; }
+.b-run:empty{ display:none; }
+.b-delen{ display:flex; gap:4px; margin-top:14px; overflow-x:auto; scrollbar-width:none; }
+.b-delen::-webkit-scrollbar{ display:none; }
+.b-deel{ flex:1 0 auto; min-width:64px; min-height:44px; padding:6px 8px 8px; text-align:left; background:none; border:0; box-shadow:none; border-radius:8px; color:var(--oc-dim); font-size:14px; }
+.b-deel span{ display:block; white-space:nowrap; margin-bottom:6px; }
+.b-deel::after{ content:none; }
+.b-deel{ position:relative; }
+.b-deel i{ position:absolute; left:8px; bottom:6px; height:4px; max-width:calc(100% - 16px); border-radius:2px; background:var(--oc-koper); z-index:1; }
+.b-deel::before{ content:""; position:absolute; left:8px; right:8px; bottom:6px; height:4px; border-radius:2px; background:var(--oc-line); }
+.b-deel.nu{ color:var(--oc-ink); font-weight:600; }
+.b-deel.lus{ background:rgba(213,161,115,.12); }
+.b-strook{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px; }
+@media (min-width:700px){ .b-strook{ grid-template-columns:repeat(8,1fr); } }
+.b-maat{ min-height:44px; padding:4px; border-radius:10px; background:var(--oc-panel); border:1px solid var(--oc-line); box-shadow:none; color:var(--oc-dim); font-weight:600; font-size:15px; overflow:hidden; }
+.b-maat.noot{ border-color:var(--oc-salie); }
+.b-maat.nu{ background:var(--oc-koper); border-color:var(--oc-koper); color:var(--oc-op-koper); }
+.b-sound{ display:block; text-align:left; background:none; border:0; box-shadow:none; padding:8px 4px; min-height:44px; color:var(--oc-ink); font-weight:400; white-space:pre-wrap; }
+.b-sound b{ color:var(--oc-salie); margin-right:10px; }
+.b-sound.leeg{ color:var(--oc-dim); }
+.b-mijn{ display:flex; flex-direction:column; gap:8px; }
+.b-mijn .d-groei > span{ display:block; }
+#bspeler .b-spelrij .speel{ width:52px; height:52px; }
+#bspeler .b-spelrij .chip.sectie{ font-size:15px; padding:0 12px; min-width:0; }
+#bspeler .b-neemrij{ display:flex; margin-top:8px; overflow:visible; }
+#bspeler .b-neemrij .chip.sectie{ min-height:52px; padding:0 14px; }
+.b-neem,.b-stop{ display:flex; align-items:center; justify-content:center; gap:10px; min-height:52px; border-radius:14px; font-size:17px; font-weight:600; }
+.b-neem{ flex:1; background:rgba(224,112,82,.14); border:1px solid rgba(224,112,82,.6); color:#f6d9cd; }
+.b-neem i,.b-rood{ flex:none; width:14px; height:14px; border-radius:50%; background:#e07052; }
+.b-opn{ display:flex; align-items:center; gap:12px; min-height:60px; padding:4px 6px; font-size:20px; font-variant-numeric:tabular-nums; }
+.b-stop{ min-width:150px; background:#e07052; border-color:#e07052; color:#1a0d08; }
+.b-stop i{ width:14px; height:14px; border-radius:3px; background:currentColor; }
+.b-neemt .b-nu{ border-color:rgba(224,112,82,.7); }
+.b-neemt .balk{ visibility:hidden; }
+@media (max-width:430px){ #bspeler .b-spelrij .btijd{ display:none; } #bspeler .brij + .b-neemrij{ display:flex; } }
+#bspeler .chip.sectie.aan{ color:var(--oc-op-koper); font-weight:600; }
+#bspeler .b-spelrij .btijd{ flex:none; margin-left:auto; background:none; border:0; padding:0 6px; color:var(--oc-dim); }
+#bspeler .b-spelrij,#bspeler .b-neemrij,#bspeler .b-opn{ max-width:860px; margin-left:auto; margin-right:auto; }
+/* bij de bassist staat onderaan al de speler: de werkbalk blijft bovenaan */
+body.bandmodus.blad-modus .balk{ position:static; transform:none; left:auto; right:auto; bottom:auto; margin:0; width:auto; max-width:none; border-radius:0; box-shadow:none; animation:none; }
+}
 </style>
 </head>
 <body>
@@ -1635,7 +1724,6 @@ button.primair,.primair{ border-radius:999px !important; font-weight:600; backgr
 <div class="scherm verborgen" id="scherm-frag"></div>
 <aside class="lade rechts" id="frag">
   <div class="lade-kop"><b>Fragments</b><button class="plat" id="kOpname" title="Voice memo opnemen">🎙</button><button class="plat" id="kNieuwFrag">＋ Nieuw</button><button class="ib" id="kFragDicht" aria-label="Sluiten">✕</button></div>
-  <div class="tabs verborgen" id="fragTabs"><button class="tab aan" data-tab="mijn">Mijn fragmenten</button><button class="tab" data-tab="band">Van de band</button></div>
   <div class="lade-zoek"><input type="search" id="fragZoek" placeholder="Zoek in fragmenten"></div>
   <div class="filters" id="fragFilters"></div>
   <div class="lade-lijst" id="fragLijst"></div>
@@ -1678,7 +1766,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '16 dec, 3';
+var SONGTOOL_VERSIE = '17 dec, band';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2016,7 +2104,7 @@ function openVel(titel, inhoud){
   inhoud.forEach(function(x){ if (x) v.appendChild(x); });
   $('scherm-vel').classList.remove('verborgen'); $('vel').classList.add('open');
 }
-function sluitVel(){ lagSluit(); $('vel').classList.remove('open'); $('scherm-vel').classList.add('verborgen'); var a = $('velInhoud').querySelector('audio'); if (a) a.pause(); }
+function sluitVel(){ lagSluit(); samenStop(); $('vel').classList.remove('open'); $('scherm-vel').classList.add('verborgen'); var a = $('velInhoud').querySelector('audio'); if (a) a.pause(); }
 // Loopt er een opname, dan sluit een tik ernaast niets; ✕ stopt en bewaart.
 $('kVelDicht').addEventListener('click', function(){ if (opname) opname.rec.stop(); sluitVel(); });
 $('scherm-vel').addEventListener('click', function(){ if (!opname) sluitVel(); });
@@ -2202,19 +2290,8 @@ function alleTags(as){ var s = {}; db.fragments.forEach(function(f){ (f.tags[as]
 $('fragZoek').addEventListener('input', renderFrag);
 $('kNieuwFrag').addEventListener('click', function(){ fragmentVel(null); });
 $('kOpname').addEventListener('click', function(){ naMemo = null; opnemen(null); });
-var fragTab = 'mijn';
 function renderFrag(){
   if (ROL === 'vol' && (hoofd === 'fragments' || hoofd === 'fragment')) vernieuwHoofd();
-  var heeftBand = (db.bandleden || []).length > 0;
-  $('fragTabs').classList.toggle('verborgen', !heeftBand);
-  if (heeftBand) {
-    var nieuw = bandNieuw();
-    [].forEach.call($('fragTabs').children, function(b){
-      b.classList.toggle('aan', b.getAttribute('data-tab') === fragTab);
-      if (b.getAttribute('data-tab') === 'band') b.textContent = 'Van de band' + (nieuw ? ' (' + nieuw + ' nieuw)' : '');
-    });
-  }
-  if (fragTab === 'band' && heeftBand) { renderVanDeBand(); return; }
   $('fragZoek').parentNode.classList.remove('verborgen');
   var f = $('fragFilters'); f.innerHTML = '';
   ['type','sfeer','stanza'].forEach(function(as){
@@ -3590,14 +3667,15 @@ function vernieuwHoofd(){
   if (ROL !== 'vol') return;
   var v = $('stapvak'), a = document.activeElement;
   if (a && (a === editor || balk.contains(a) || (v.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)))) return;
-  var sp = v.querySelector('audio'); if (sp && !sp.paused) return;
+  var sp = v.querySelector('audio'); if ((sp && !sp.paused) || samen) return;
   tekenHoofd();
 }
 
 // ---------- tekenen ----------
-function kopVanHoofd(){ return { start: ['Songtool', ''], fragments: ['Fragments', 'Alles wat nog geen nummer is'], fragment: ['Fragment', ''], writing: ['Writing', 'Van idee naar afgewerkt nummer'], studio: ['Studio', 'Van nummer naar master'] }[hoofd]; }
+function kopVanHoofd(){ return { start: ['Songtool', ''], fragments: ['Fragments', 'Alles wat nog geen nummer is'], fragment: ['Fragment', ''], writing: ['Writing', 'Van idee naar afgewerkt nummer'], studio: ['Studio', 'Van nummer naar master'], band: ['Band', 'Samen spelen met ' + bandNaam()] }[hoofd]; }
 function tekenHoofd(){
   if (ROL !== 'vol') return;
+  if (hoofd !== 'band') bandNet = {};
   var isSong = hoofd === 'song', vak = $('stapvak'), breed = window.matchMedia('(min-width: 1000px)').matches;
   $('kLib').textContent = '‹'; $('kLib').setAttribute('aria-label', 'Terug');
   $('kLib').classList.toggle('verborgen', hoofd === 'start');
@@ -3616,7 +3694,7 @@ function tekenHoofd(){
   var voet = $('stapvoet'); voet.innerHTML = ''; voet.classList.toggle('verborgen', isSong && modus !== 'bewerk');
   if (toonVak) vak.innerHTML = '';
   if (isSong) { tekenStappenbalk(); if (toonVak) tekenStap(vak, voet); else if (modus === 'bewerk') voetVolgende(voet); return; }
-  ({ start: tekenStart, fragments: tekenFragments, fragment: tekenFragment, writing: tekenWriting, studio: tekenStudioLijst })[hoofd](vak, voet);
+  ({ start: tekenStart, fragments: tekenFragments, fragment: tekenFragment, writing: tekenWriting, studio: tekenStudioLijst, band: tekenBand })[hoofd](vak, voet);
   voet.classList.toggle('verborgen', !voet.children.length);
 }
 // Safari en de app op het beginscherm bewaren elk apart: wie hier niet verbonden is, is zijn nummers niet kwijt.
@@ -3644,6 +3722,7 @@ function tekenStart(vak){
     tegel('Fragments', 'Ideeën in woorden en geluid', f ? f + (f === 1 ? ' idee' : ' ideeën') : null, function(){ naarHoofd('fragments'); }),
     tegel('Writing', 'Van idee naar afgewerkt nummer', n ? n + (n === 1 ? ' nummer' : ' nummers') : null, function(){ naarHoofd('writing'); }),
     tegel('Studio', 'Van nummer naar master', st ? st + (st === 1 ? ' opname' : ' opnames') : null, function(){ naarHoofd('studio'); }),
+    tegel('Band', 'Samen spelen met ' + bandNaam(), bandNieuw() ? bandNieuw() + ' nieuw' : null, toonBand),
     tegel('Live', 'Een album als setlist spelen', null, kiesLive)]));
   if (!verbonden()) vak.appendChild(nietVerbonden());
   vak.appendChild(el('p', { klasse: 'zacht klein d-stand', tekst: 'Versie ' + SONGTOOL_VERSIE + ' · ' + (navigator.standalone ? 'app op het beginscherm' : 'browser') + ' · ' + (verbonden() ? 'verbonden met Dropbox' + (syncFout ? ', probleem: ' + syncFout : '') : 'niet verbonden') + ' · ' + n + ' nummers op dit toestel' }));
@@ -3687,10 +3766,6 @@ function tekenFragments(vak, voet){
   vak.appendChild(segment({ alles: 'Alles', tekst: 'Tekst', audio: 'Audio' }, fragSoort, function(k){ fragSoort = k; tekenHoofd(); }));
   if (db.fragments.length > 6 || fragQ) vak.appendChild(zoek);
   vak.appendChild(lijst); vul();
-  if ((db.bandleden || []).length) {
-    var nieuw = bandNieuw();
-    vak.appendChild(el('button', { tekst: 'Van de band' + (nieuw ? ' (' + nieuw + ' nieuw)' : ''), onclick: function(){ fragTab = 'band'; openLade('frag'); } }));
-  }
   voet.appendChild(el('button', { klasse: 'primair', tekst: '🎙 Neem op', onclick: function(){ naMemo = function(f){ fragOpen = f.id; naarHoofd('fragment'); }; opnemen(null); } }));
   voet.appendChild(el('button', { tekst: '＋ Tekst', onclick: function(){ fragmentVel(null); } }));
 }
@@ -4192,7 +4267,48 @@ function deel(titel, tekst, url){
 }
 function basisUrl(){ return location.href.split(/[?#]/)[0]; }
 
+// ---------- een partij samen met het nummer beluisteren (Tom en het bandlid) ----------
+var samen = null;   // { ctx, bronnen, klaar }
+function samenStop(){ var z = samen; if (!z) return; samen = null; clearInterval(z.wijzer); z.bronnen.forEach(function(b){ try { b.stop(); } catch (e) {} }); z.ctx.close().catch(function(){}); z.klaar(); }
+function decodeer(ctx, blob){ return blob.arrayBuffer().then(function(b){ return new Promise(function(ok, nok){ ctx.decodeAudioData(b, ok, function(){ nok(new Error('dit geluidsbestand kan ik niet lezen')); }); }); }); }
+// mp3-spelers beginnen niet allemaal op hetzelfde monster: het eerste luide moment (door de Studio gemeten) zet dat recht
+function ankerFout(buf, anker){
+  if (typeof anker !== 'number') return 0;
+  var n = Math.min(buf.length, buf.sampleRate * 40), k = [], top = 0, i, c, p;
+  for (c = 0; c < buf.numberOfChannels; c++) k.push(buf.getChannelData(c));
+  for (c = 0; c < k.length; c++) for (i = 0; i < n; i++) { p = Math.abs(k[c][i]); if (p > top) top = p; }
+  for (i = 0; i < n; i++) for (c = 0; c < k.length; c++) if (Math.abs(k[c][i]) > 0.3 * top) { var d = i / buf.sampleRate - anker; return Math.abs(d) < 0.12 ? d : 0; }
+  return 0;
+}
+// opt: mix() en partij() geven een blob; nul() = waar de partij begint op de klok van het nummer; anker van de mix
+function samenSpeler(opt){
+  var knop = el('button', { klasse: 'speel', tekst: '▶', 'aria-label': 'Beluister samen', onclick: function(){ if (samen && samen.van === knop) samenStop(); else speel(); } });
+  var stand = el('span', { klasse: 'zacht klein', tekst: 'Samen met het nummer' }), mb = null, pb = null, sterkte = 1;
+  var vol = el('input', { type: 'range', min: '0', max: '2', step: '0.05', value: '1', 'aria-label': 'Volume van de partij' });
+  vol.addEventListener('input', function(){ sterkte = +vol.value; if (samen && samen.van === knop) samen.partij.gain.value = sterkte; });
+  function speel(){
+    samenStop();
+    var z = samen = { van: knop, ctx: new (window.AudioContext || window.webkitAudioContext)(), bronnen: [], klaar: function(){ knop.textContent = '▶'; stand.textContent = 'Samen met het nummer'; } };
+    z.ctx.resume(); z.partij = z.ctx.createGain(); z.partij.gain.value = sterkte; z.partij.connect(z.ctx.destination);
+    knop.textContent = '❚❚'; stand.textContent = 'Laden…';
+    Promise.all([mb || opt.mix().then(function(b){ return decodeer(z.ctx, b); }), pb || opt.partij().then(function(b){ return decodeer(z.ctx, b); })]).then(function(u){
+      mb = u[0]; pb = u[1]; if (samen !== z) return;
+      var nul = opt.nul(), van = Math.max(0, nul - 3), T0 = z.ctx.currentTime + 0.15, uit = Math.max(0, ankerFout(mb, opt.anker) + van);
+      if (nul < 1) van = 0, uit = Math.max(0, ankerFout(mb, opt.anker));
+      var a = z.ctx.createBufferSource(), b = z.ctx.createBufferSource(); a.buffer = mb; b.buffer = pb; a.connect(z.ctx.destination); b.connect(z.partij);
+      a.start(T0, uit); if (nul >= van) b.start(T0 + nul - van); else b.start(T0, van - nul);
+      z.bronnen = [a, b]; a.onended = function(){ if (samen === z) samenStop(); };
+      var eind = nul + pb.duration + 1.5;
+      z.wijzer = setInterval(function(){ var t = van + z.ctx.currentTime - T0; stand.textContent = duurTekst(Math.max(0, t)) + ' / ' + duurTekst(Math.min(eind, mb.duration)); if (t > eind && samen === z) samenStop(); }, 250);
+    }).catch(function(e){ if (samen === z) samenStop(); stand.textContent = 'Beluisteren lukt niet: ' + scopeFout(e); });
+  }
+  var uit = el('div', { klasse: 'samen' }, [knop, el('div', { klasse: 'd-groei' }, [stand, el('label', { klasse: 'samen-vol' }, [el('span', { klasse: 'zacht klein', tekst: 'Partij' }), vol])])]);
+  uit.opnieuw = function(){ if (samen && samen.van === knop) speel(); };
+  return uit;
+}
+
 // ---------- Toms kant ----------
+var bandNet = {};   // wat in dit bezoek aan Band nieuw was
 var bandStof = null;   // per bandlid-link: { versie, data }
 function bandUitleg(){
   var al = db.albums.filter(function(a){ return a.band; }).map(function(a){ return a.name; });
@@ -4227,8 +4343,8 @@ function haalLeden(){
   })).then(function(){
     lsSet('songtool_bandleden_v1', bandStof);
     var na = bandNieuw();
-    if (na > voor) toast((na - voor === 1 ? 'Nieuw idee' : (na - voor) + ' nieuwe ideeën') + ' van de band: zie Fragmenten › Van de band');
-    toonBandBadge(); if ($('frag').classList.contains('open')) renderFrag();
+    if (na > voor) toast((na - voor === 1 ? 'Nieuw idee' : (na - voor) + ' nieuwe ideeën') + ' van de band');
+    toonBandBadge(); if (hoofd === 'band' || hoofd === 'start') vernieuwHoofd();
   });
 }
 function bandItems(){
@@ -4242,58 +4358,113 @@ function bandItems(){
 }
 function bandNieuw(){ var g = meta.bandGezien || {}; return bandItems().filter(function(x){ return !g[x.id]; }).length; }
 function toonBandBadge(){ $('kMenu').classList.toggle('badge-dot', ROL === 'vol' && bandNieuw() > 0); }
-function renderVanDeBand(){
-  $('fragZoek').parentNode.classList.add('verborgen');
-  $('fragFilters').classList.add('verborgen');
-  var lijst = $('fragLijst'); lijst.innerHTML = '';
-  var items = bandItems(), gezien = meta.bandGezien || {};
-  if (!items.length) lijst.appendChild(el('div', { klasse: 'leeg', tekst: 'Nog niets gedeeld door je band.' }));
-  items.forEach(function(x){
-    var speler = el('div');
-    lijst.appendChild(el('div', { klasse: 'frag' + (gezien[x.id] ? '' : ' nieuw') }, [
-      el('div', { klasse: 'zacht klein', tekst: (gezien[x.id] ? '' : '● nieuw · ') + x.naam + ' · ' + (x.songTitel || 'los idee') + ' · ' + wanneer(x.gedeeld || x.created) }),
-      x.notitie ? el('div', { klasse: 'tx', tekst: x.notitie }) : null,
-      el('div', { klasse: 'ac' }, [
-        el('button', { tekst: '▶ ' + duurTekst(x.duur), onclick: function(){
-          speler.innerHTML = '<p class="zacht klein">Laden…</p>';
-          deelBestand(x.link, '/' + x.bestand, true).then(function(b){ speler.innerHTML = ''; var a = el('audio', { controls: 'controls', src: URL.createObjectURL(b) }); speler.appendChild(a); a.play(); },
-            function(e){ speler.innerHTML = ''; speler.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Afspelen lukt niet: ' + scopeFout(e) })); });
-        } }),
-        el('button', { tekst: 'Bij mijn fragmenten', title: 'Kopie bij je eigen fragmenten (de Studio zet ze om naar woorden en muziek)', onclick: function(){
-          deelBestand(x.link, '/' + x.bestand, true).then(function(b){ return bewaarMemo(b, b.type || 'audio/mp4', x.duur || 0, null, x.bestand); })
-            .then(function(f){ if (!f) return; f.text = 'Van ' + x.naam + (x.songTitel ? ' · ' + x.songTitel : '') + (x.notitie ? '\n' + x.notitie : '');
-              f.tags.type = ['van ' + x.naam.toLowerCase()]; f.updated = stempel(f.updated); gewijzigd(); toast('Bij je fragmenten gezet'); })
-            .catch(function(e){ toast('Lukt niet: ' + scopeFout(e)); });
-        } })]),
-      speler]));
-  });
-  // alles wat je nu ziet, telt als gezien
-  meta.bandGezien = meta.bandGezien || {}; items.forEach(function(x){ meta.bandGezien[x.id] = 1; }); bewaarMeta();
-  setTimeout(toonBandBadge, 300);
+function bandNaam(){ var l = db.bandleden || []; return l.length === 1 ? (l[0].naam || 'je band') : 'je band'; }
+function toonBand(){ naarHoofd('band'); }
+// wat de Studio voor de band klaarzette (Toms eigen map Band/)
+var bandOpn = null, bandOpnTijd = 0;
+function haalBandOpnames(){
+  if (!verbonden() || Date.now() - bandOpnTijd < 20000) return;
+  bandOpnTijd = Date.now();
+  haalBestand('/Band/opnames.json').then(function(x){ bandOpn = JSON.parse(x).songs || {}; vernieuwHoofd(); }, function(){ /* nog niets klaargezet */ });
 }
-[].forEach.call(document.querySelectorAll('#fragTabs .tab'), function(b){
-  b.addEventListener('click', function(){ fragTab = b.getAttribute('data-tab'); renderFrag(); });
-});
-function toonBand(){
-  var gedeeld = db.albums.filter(function(a){ return a.band; }), info = el('p', { klasse: 'zacht klein' });
-  openVel('Band', [
-    el('p', { tekst: 'Deel een album met je band: ze zien tekst, akkoorden en maten, en kunnen luisteren en meespelen met de mix die je in de Studio kiest (♪ Voor de band). Wijzigen kunnen ze niets; eigen notities en opnames wel.' }),
-    el('div', { klasse: 'melding' }, [gedeeld.length ? 'Gedeeld: ' + gedeeld.map(function(a){ return a.name; }).join(', ') : 'Nog geen album gedeeld: kies in je bibliotheek bij een album ⋯ › Delen met de band.']),
-    el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Bandlid uitnodigen', onclick: function(){
-      if (!verbonden()) { info.textContent = 'Verbind eerst met Dropbox.'; return; }
-      info.textContent = 'Uitnodiging maken…';
-      publiceerBand().then(function(){ return maakDeelLink('/Band'); }).then(function(link){
-        var url = basisUrl() + '?band#uitnodiging=' + encodeURIComponent(link);
-        info.textContent = 'Klaar. Stuur deze link naar je bandlid; die opent er de Songtool mee in bandmodus.';
-        deel('Songtool – band', 'Open dit op je iPhone of laptop (en zet het op je beginscherm):', url);
-      }).catch(function(e){ info.textContent = scopeFout(e); });
-    } })]),
-    info,
-    (db.bandleden || []).length ? el('h3', { tekst: 'Bandleden die met jou delen' }) : null,
-    (db.bandleden || []).length ? el('div', null, db.bandleden.map(function(l){
-      return el('div', { klasse: 'rij', style: 'display:flex;align-items:center;gap:8px;margin:6px 0' }, [el('span', { tekst: l.naam || 'Bandlid', style: 'flex:1' }),
-        el('button', { klasse: 'plat gevaar', tekst: 'Verwijderen', onclick: function(){ if (confirm('Wat ' + (l.naam || 'dit bandlid') + ' deelt niet meer tonen?')) { l.weg = true; l.updated = Date.now(); db.bandleden = db.bandleden.filter(function(x){ return x !== l; }); gewijzigd(); sluitVel(); } } })]);
-    })) : el('p', { klasse: 'zacht klein', tekst: 'Wat je bandlid met jou deelt (opnames, ideeën), verschijnt in Fragmenten › Van de band, met een melding. Daarvoor stuurt je bandlid jou één keer een link vanuit zijn Songtool.' })]);
+function haalBlob(pad){
+  return rpc('files/get_temporary_link', { path: pad }).then(function(d){ return fetch(d.link); }).then(function(r){ if (!r.ok) throw new Error('bestand niet gevonden'); return r.blob(); });
+}
+function bandPartijStand(x){
+  var st = ((studio && studio.partijen) || {})[x.id], g = (meta.bandGevraagd || {})[x.id];
+  if (st && (!g || st.gevraagd >= g)) return st.status === 'klaar' ? { klaar: true, tekst: 'In de Studio, spoor ' + (st.spoor || 'Bas') } : { tekst: st.uitleg || 'Dit lukte niet in de Studio.', opnieuw: st.status === 'fout' };
+  return g ? { tekst: 'Onderweg naar de Studio (zodra de laptop aanstaat)', bezig: true } : null;
+}
+function bandNaarStudio(x, knop){
+  if (!/^[\w\-]+$/.test(x.id) || !/^[\w\-]+\.\w+$/.test(x.bestand || '')) return toast('Dit bestand heeft een vreemde naam.');
+  knop.disabled = true; knop.textContent = 'Bezig…';
+  var map = '/Studio/Van de band/', tijd = Date.now();
+  deelBestand(x.link, '/' + x.bestand, true).then(function(b){
+    return zetBestand(map + x.bestand, b, { '.tag': 'overwrite' }).then(function(){
+      return zetBestand(map + x.id + '.json', JSON.stringify({ id: x.id, gevraagd: tijd, bestand: x.bestand, grootte: b.size, songtool_id: x.songId, studio_id: x.partij.studio_id, raster: x.partij.raster, nul: x.partij.nul, naam: x.naam }), { '.tag': 'overwrite' });
+    });
+  }).then(function(){ meta.bandGevraagd = meta.bandGevraagd || {}; meta.bandGevraagd[x.id] = tijd; bewaarMeta(); toast('Onderweg naar de Studio'); tekenHoofd(); })
+    .catch(function(e){ knop.disabled = false; knop.textContent = 'Zet in de Studio'; toast('Lukt niet: ' + scopeFout(e)); });
+}
+function bandBijFragmenten(x){
+  deelBestand(x.link, '/' + x.bestand, true).then(function(b){ return bewaarMemo(b, b.type || 'audio/mp4', x.duur || 0, null, x.bestand); })
+    .then(function(f){ if (!f) return; f.text = 'Van ' + x.naam + (x.songTitel ? ' · ' + x.songTitel : '') + (x.notitie ? '\n' + x.notitie : '');
+      f.tags.type = ['van ' + x.naam.toLowerCase()]; f.updated = stempel(f.updated); gewijzigd(); toast('Bij je fragmenten gezet'); })
+    .catch(function(e){ toast('Lukt niet: ' + scopeFout(e)); });
+}
+function bandPartij(x, o){   // één opname van het bandlid
+  var past = x.partij && x.partij.raster && o && o.opname && o.opname.raster === x.partij.raster && bKanSpelen(o);
+  var st = x.partij ? bandPartijStand(x) : null, speler = el('div');
+  function blob(){ return deelBestand(x.link, '/' + x.bestand, true); }
+  return el('div', { klasse: 'b-partij' + (bandNet[x.id] ? ' nieuw' : '') }, [
+    el('div', { klasse: 'b-partijkop' }, [el('b', { tekst: x.partij ? (x.partij.deel || 'Baspartij') : 'Los idee' }), bandNet[x.id] ? el('span', { klasse: 'd-badge nu', tekst: 'nieuw' }) : null,
+      el('span', { klasse: 'zacht klein', tekst: x.naam + ' · ' + wanneer(x.gedeeld || x.created) + (x.duur ? ' · ' + duurTekst(x.duur) : '') })]),
+    x.notitie ? el('p', { klasse: 'b-notitie', tekst: x.notitie }) : null,
+    past ? samenSpeler({ mix: function(){ return haalBlob('/Band/' + o.audio[bMeeBron(o)]); }, partij: blob, nul: function(){ return x.partij.nul || 0; }, anker: o.anker }) : null,
+    el('div', { klasse: 'knoppen' }, [
+      past && (!st || st.opnieuw) ? el('button', { klasse: 'primair', tekst: 'Zet in de Studio', onclick: function(){ bandNaarStudio(x, this); } }) : null,
+      past ? null : el('button', { tekst: '▶ Beluister', onclick: function(){
+        speler.innerHTML = '<p class="zacht klein">Laden…</p>';
+        blob().then(function(b){ speler.innerHTML = ''; var a = el('audio', { controls: 'controls', src: URL.createObjectURL(b) }); speler.appendChild(a); a.play(); },
+          function(e){ speler.innerHTML = ''; speler.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Afspelen lukt niet: ' + scopeFout(e) })); });
+      } }),
+      x.partij ? null : el('button', { tekst: 'Bij mijn fragmenten', onclick: function(){ bandBijFragmenten(x); } })]),
+    st ? el('p', { klasse: 'b-stand' + (st.klaar ? ' ok' : ''), tekst: (st.klaar ? '✓ ' : '') + st.tekst }) : null,
+    x.partij && !past && !st ? el('p', { klasse: 'b-stand', tekst: x.partij.raster ? 'Ingespeeld op een oudere gids: deze past niet meer op het nummer.' : 'Ingespeeld op een mix die niet uit het opnamescherm komt: die kan er niet vanzelf bij.' }) : null,
+    speler]);
+}
+function tekenBand(vak, voet){
+  var items = bandItems(), gezien = meta.bandGezien = meta.bandGezien || {}, nieuw = false, leden = db.bandleden || [];
+  items.forEach(function(x){ if (!gezien[x.id]) { bandNet[x.id] = gezien[x.id] = 1; nieuw = true; } });
+  if (nieuw) { bewaarMeta(); setTimeout(toonBandBadge, 300); }
+  var albums = db.albums.filter(function(a){ return a.band; }), getoond = {};
+  if (!verbonden()) { vak.appendChild(nietVerbonden()); return; }
+  haalBandOpnames();
+  albums.forEach(function(a){
+    vak.appendChild(el('h3', { klasse: 'd-album', tekst: a.name }));
+    var ids = a.songIds.filter(function(id){ return db.songs[id] && !getoond[id]; });
+    ids.forEach(function(id){ getoond[id] = 1; });
+    if (!ids.length) vak.appendChild(el('p', { klasse: 'zacht', tekst: 'Nog geen nummers in dit album.' }));
+    // wat iets nieuws heeft eerst, daarna de volgorde van het album
+    ids.map(function(id, i){ return { id: id, i: i, l: items.filter(function(x){ return x.songId === id; }) }; })
+      .sort(function(p, q){ function n(z){ return z.l.some(function(x){ return bandNet[x.id]; }) ? 0 : 1; } return n(p) - n(q) || p.i - q.i; })
+      .forEach(function(z){
+        var s = db.songs[z.id], o = (bandOpn || {})[z.id], kan = bKanSpelen(o);
+        vak.appendChild(el('section', { klasse: 'b-lied' }, [
+          el('button', { klasse: 'b-liedkop', onclick: function(){ naarSong(z.id); } }, [
+            el('span', { klasse: 'd-groei' }, [el('b', { tekst: s.title || '(naamloos)' }), el('span', { klasse: 'zacht klein', tekst: kan ? (o.mix ? 'Speelt mee op je mix' : 'Speelt mee op je gids') : 'Ziet enkel tekst en akkoorden' })]),
+            el('i', { klasse: 'b-lamp' + (kan ? ' aan' : ''), title: kan ? 'Kan meespelen' : 'Nog geen geluid' })])
+        ].concat(z.l.map(function(x){ return bandPartij(x, o); }))));
+      });
+  });
+  var los = items.filter(function(x){ return !getoond[x.songId]; });
+  if (los.length) { vak.appendChild(el('h3', { klasse: 'd-album', tekst: 'Losse ideeën' })); vak.appendChild(el('section', { klasse: 'b-lied' }, los.map(function(x){ return bandPartij(x, (bandOpn || {})[x.songId]); }))); }
+  if (!albums.length) vak.appendChild(el('div', { klasse: 'd-kader' }, [el('b', { tekst: 'Kies wat je deelt' }),
+    el('p', { klasse: 'zacht klein', style: 'margin:0', tekst: 'Je bassist ziet de tekst en akkoorden van een gedeeld album. Heeft een nummer een gids of mix in de Studio, dan kan je bassist erop meespelen en een partij terugsturen.' }),
+    el('div', { klasse: 'knoppen', style: 'margin-top:0' }, [el('button', { klasse: 'primair', tekst: 'Kies een album', onclick: bandDeelVel })])]));
+  else if (!leden.length) vak.appendChild(el('div', { klasse: 'd-kader' }, [el('b', { tekst: 'Nog niemand gekoppeld' }),
+    el('p', { klasse: 'zacht klein', style: 'margin:0', tekst: 'Stuur een uitnodiging. Bij de eerste partij krijg jij een link terug: open die één keer, dan komt alles hier binnen.' })]));
+  if (albums.length) voet.appendChild(el('button', { klasse: leden.length ? '' : 'primair', tekst: 'Uitnodigen', onclick: bandNodigUit }));
+  if (albums.length) voet.appendChild(el('button', { tekst: 'Albums en leden', onclick: bandDeelVel }));
+}
+function bandNodigUit(){
+  toast('Uitnodiging maken…');
+  publiceerBand().then(function(){ return maakDeelLink('/Band'); }).then(function(link){
+    var url = basisUrl() + '?band#uitnodiging=' + encodeURIComponent(link);
+    openVel('Uitnodiging', [el('p', { tekst: 'Stuur deze link naar je bassist. Daarmee opent de Songtool met enkel wat jij deelt.' }),
+      el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Link versturen', onclick: function(){ deel('Songtool – band', 'Open dit op je iPhone of laptop (en zet het op je beginscherm):', url); } })])]);
+  }).catch(function(e){ alert(scopeFout(e)); });
+}
+function bandDeelVel(){
+  openVel('Delen met de band', [el('p', { klasse: 'zacht klein', tekst: 'Je band kan niets wijzigen. Eigen notities en opnames maken kan wel.' }),
+    el('div', { klasse: 'd-lijst' }, db.albums.map(function(a){
+      return el('button', { klasse: 'd-rijknop', onclick: function(){ a.band = !a.band; a.updated = stempel(a.updated); gewijzigd(); bandDeelVel(); tekenHoofd(); } }, [
+        el('span', { klasse: 'd-groei d-kort', tekst: a.name }), el('span', { klasse: 'd-badge' + (a.band ? ' ok' : ''), tekst: a.band ? '✓ Gedeeld' : 'Niet gedeeld' })]);
+    })),
+    (db.bandleden || []).length ? el('h3', { tekst: 'Deelt met jou' }) : null].concat((db.bandleden || []).map(function(l){
+      return el('div', { style: 'display:flex;align-items:center;gap:8px;margin:6px 0' }, [el('span', { tekst: l.naam || 'Bandlid', style: 'flex:1' }),
+        el('button', { klasse: 'plat gevaar', tekst: 'Verwijderen', onclick: function(){ if (confirm('Wat ' + (l.naam || 'dit bandlid') + ' deelt niet meer tonen?')) { l.weg = true; l.updated = Date.now(); db.bandleden = db.bandleden.filter(function(x){ return x !== l; }); gewijzigd(); sluitVel(); tekenHoofd(); } } })]);
+    })));
 }
 // link van een bandlid openen (…#bandlid=…&naam=…): toevoegen aan je band
 function ontvangBandlid(){
@@ -4303,11 +4474,11 @@ function ontvangBandlid(){
   db.bandleden = db.bandleden || [];
   if (!db.bandleden.some(function(l){ return l.link === link; })) { db.bandleden.push({ link: link, naam: naam, toegevoegd: Date.now(), updated: Date.now() }); gewijzigd(); }
   history.replaceState(null, '', location.pathname);
-  toast(naam + ' deelt nu met jou: zie Fragmenten › Van de band');
+  hoofd = 'band'; toast(naam + ' deelt nu met jou');
 }
 
 // ---------- bandmodus (het bandlid, bv. Robbe) ----------
-var bdb, bmeta, bstof, bHuidig = null, bWeergave = 'blad', bSyncBezig = false, bRunsModus = false;
+var bdb, bmeta, bstof, bHuidig = null, bWeergave = 'speel', bSyncBezig = false, bRunsModus = false;
 var BDB_KEY = 'songtool_band_v1', BMETA_KEY = 'songtool_bandmeta_v1', BSTOF_KEY = 'songtool_bandstof_v1';
 function bWijzig(){ bmeta.dirty = true; bmeta.seq = (bmeta.seq || 0) + 1; lsSet(BDB_KEY, bdb); lsSet(BMETA_KEY, bmeta); clearTimeout(wijzigTimer); wijzigTimer = setTimeout(bandSync, 1000); }
 function bSongs(){ return (bstof.band && bstof.band.songs) || {}; }
@@ -4361,7 +4532,7 @@ function bandStart(){
   memoBestemming = bandMemoBewaar;
   vervang('kLib').addEventListener('click', function(){ openLade('lib'); renderBandLib(); });
   vervang('kTitel').addEventListener('click', function(){ openLade('lib'); renderBandLib(); });
-  vervang('kModus').addEventListener('click', function(){ bWeergave = bWeergave === 'blad' ? 'maten' : 'blad'; bToon(); });
+  $('kModus').classList.add('verborgen');
   vervang('kMenu').addEventListener('click', bandMenu);
   vervang('zoek').addEventListener('input', renderBandLib);
   ['kOrden'].forEach(function(id){ $(id).classList.add('verborgen'); });
@@ -4378,7 +4549,7 @@ function renderBandLib(){
     var blok = el('div', { klasse: 'album' }, [el('div', { klasse: 'album-kop' }, [el('span', { klasse: 'n', tekst: a.name })])]);
     a.songIds.forEach(function(id){
       var s = bSongs()[id]; if (!s || (q && norm(s.title).indexOf(q) < 0)) return;
-      var o = bOpn(id), heeft = o && o.audio && o.audio.master;
+      var o = bOpn(id), heeft = bKanSpelen(o);
       blok.appendChild(el('div', { klasse: 'nummer' + (id === bHuidig ? ' actief' : '') }, [el('div', { klasse: 'tt', onclick: function(){ bOpen(id); sluitLades(); } }, [
         el('span', null, [s.title, heeft ? el('span', { klasse: 'studio-teken', tekst: '♫' }) : null, bdb.notities[id] && bdb.notities[id].tekst ? el('span', { klasse: 'studio-teken', tekst: '✎' }) : null]),
         el('span', { klasse: 'mm', tekst: [s.key, s.bpm ? s.bpm + ' BPM' : ''].filter(Boolean).join(' · ') })])]));
@@ -4387,6 +4558,7 @@ function renderBandLib(){
   });
 }
 function bOpen(id){
+  if (bop) return toast('Stop eerst je opname');
   bHuidig = id; ui.bandLaatste = id; lsSet(UI_KEY, ui); ui.transpose = 0; bRunsModus = false;
   bSpelerStop(); bToon(); renderBandLib();   // ook de vaste lijst links op een breed scherm vullen
 }
@@ -4394,8 +4566,8 @@ function bToon(){
   var s = bHuidig ? bSongs()[bHuidig] : null, o = bHuidig ? bOpn(bHuidig) : null;
   var heeftMaten = !!(o && (o.maten || []).length), schets = (!heeftMaten && s) ? bSchets(s) : null;
   editor.classList.add('verborgen'); weergave.classList.remove('verborgen');
-  $('kModus').textContent = bWeergave === 'blad' ? 'Maten' : 'Blad';
-  $('kModus').classList.toggle('verborgen', !s || (!heeftMaten && !schets));
+  var speelt = bKanSpelen(o) && heeftMaten, zicht = bWeergave === 'speel' && !speelt ? 'blad' : (bWeergave === 'maten' && !heeftMaten && !schets ? 'blad' : bWeergave);
+  weergave.classList.remove('speelt');
   if (!s) {
     $('tTitel').textContent = 'Songtool · band'; $('tMeta').textContent = 'tik ☰ voor de nummers';
     balk.classList.add('verborgen'); weergave.innerHTML = '';
@@ -4407,27 +4579,33 @@ function bToon(){
   }
   $('tTitel').textContent = s.title;
   $('tMeta').textContent = [s.key, s.bpm || (o && o.tempo ? Math.round(o.tempo) : '') ? (s.bpm || Math.round(o.tempo)) + ' BPM' : '', o && o.maatsoort, o && o.maten && o.maten.length ? o.maten.length + ' maten' : ''].filter(Boolean).join(' · ');
-  // werkbalk
+  // werkbalk: waar je naar kijkt, en bij Blad en Maten wat je erbij kan zetten
   balk.innerHTML = ''; balk.classList.remove('verborgen');
-  var tr = ui.transpose || 0;
+  var tr = ui.transpose || 0, n = bdb.notities[bHuidig], keuzes = {};
   function zetTr(d){ ui.transpose = tr + d; bToon(); }
-  var n = bdb.notities[bHuidig];
-  balk.appendChild(el('button', { klasse: 'chip sectie' + (bRunsModus ? ' aan' : ''), tekst: '✎ Runs', title: 'Tik op een regel of maat om er een run of aanwijzing bij te zetten', onclick: function(){
-    bRunsModus = !bRunsModus; bToon(); if (bRunsModus) toast('Tik op een regel' + (bWeergave === 'maten' ? ' of maat' : '') + ' om er een run bij te noteren'); } }));
-  balk.appendChild(el('button', { klasse: 'chip sectie' + (n && (n.tekst || n.sound) ? ' acc' : ''), tekst: '🎛 Sound', title: 'Sound & notitie', onclick: bNotitie }));
-  balk.appendChild(el('button', { klasse: 'chip sectie', tekst: '🎙 Opnemen', onclick: function(){ opnemen(null); } }));
-  if (bWeergave === 'blad') {   // transponeren achteraan: Runs, Sound en Opnemen moeten op de iPhone zichtbaar blijven
+  if (speelt) keuzes.speel = 'Meespelen';
+  keuzes.blad = 'Blad'; if (heeftMaten || schets) keuzes.maten = 'Maten';
+  var seg = segment(keuzes, zicht, function(k){ bWeergave = k; bRunsModus = false; bToon(); }); seg.classList.add('b-seg');
+  balk.appendChild(seg);
+  if (zicht !== 'speel') {
+    balk.appendChild(el('button', { klasse: 'chip sectie' + (bRunsModus ? ' aan' : ''), tekst: '✎ Runs', title: 'Tik op een regel of maat om er een run of aanwijzing bij te zetten', onclick: function(){
+      bRunsModus = !bRunsModus; bToon(); if (bRunsModus) toast('Tik op een regel' + (zicht === 'maten' ? ' of maat' : '') + ' om er een run bij te noteren'); } }));
+    balk.appendChild(el('button', { klasse: 'chip sectie' + (n && (n.tekst || n.sound) ? ' acc' : ''), tekst: '🎛 Sound', title: 'Sound & notitie', onclick: bNotitie }));
+    if (!speelt) balk.appendChild(el('button', { klasse: 'chip sectie', tekst: '🎙 Opnemen', onclick: function(){ opnemen(null); } }));
+  }
+  if (zicht === 'blad') {
     balk.appendChild(el('button', { klasse: 'chip sectie', tekst: '−', onclick: function(){ zetTr(-1); } }));
     balk.appendChild(el('span', { klasse: 'toon' + (tr ? ' acc' : ''), tekst: s.key ? transponeer(s.key, tr, s.key) : (tr ? (tr > 0 ? '+' : '') + tr : 'Toon') }));
     balk.appendChild(el('button', { klasse: 'chip sectie', tekst: '+', onclick: function(){ zetTr(1); } }));
     balk.appendChild(el('button', { klasse: 'chip sectie' + (ui.passend ? ' aan' : ''), tekst: '⤢ Passend', onclick: function(){ ui.passend = !ui.passend; lsSet(UI_KEY, ui); bToon(); } }));
   }
   // inhoud
-  weergave.classList.toggle('passend', bWeergave === 'blad' && !!ui.passend);
+  weergave.classList.toggle('passend', zicht === 'blad' && !!ui.passend);
   weergave.style.overflow = '';
   var notitie = (n && n.sound ? '<div class="mijn-sound" onclick="bNotitie()"><b>🎛 Sound</b> ' + esc(n.sound) + '</div>' : '') +
                 (n && n.tekst ? '<div class="mijn-notitie" onclick="bNotitie()">' + esc(n.tekst) + '</div>' : '');
-  if (bWeergave === 'maten' && (heeftMaten || schets)) {
+  if (zicht === 'speel') { weergave.classList.add('speelt'); bKaart(s, o, n); }
+  else if (zicht === 'maten') {
     weergave.style.setProperty('--schaal', 1);
     var uitleg = schets ? '<p class="zacht klein" style="max-width:900px;margin:0 auto 12px">Schets uit Toms akkoorden: één vakje per akkoordwissel, nog geen echte maten. Die komen zodra Tom het nummer in de Studio heeft.</p>' : '';
     weergave.innerHTML = notitie + uitleg + matenHtml(schets || o);
@@ -4502,10 +4680,21 @@ function bRunVel(sleutel, maat, label){
 
 // meespelen: master / zonder bas / bas alleen, naar een sectie of maat springen, herhalen, trager
 var bAudio = null, bBron = 'zonder_bas', bLus = null, bSnel = 1, bRaf = null;
-var BRONNAAM = { master: 'Master', zonder_bas: 'Zonder bas', bas: 'Bas alleen' };
+var BRONNAAM = { zonder_bas: 'Zonder bas', meespeel: 'Zonder bas', master: 'Alles', bas: 'Enkel bas' };
+function bKanSpelen(o){ return !!(o && o.audio && (o.audio.master || o.audio.meespeel)); }
+function bMeeBron(o){ return o.audio.zonder_bas ? 'zonder_bas' : (o.audio.meespeel ? 'meespeel' : 'master'); }
 function bMaatS(o){ return (parseInt(String(o.maatsoort || '4/4'), 10) || 4) * 60 / (o.tempo || 100); }
-function bTijdVanMaat(o, m){ return (o.maat1_op || 0) + (m - 1) * bMaatS(o); }
-function bMaatVanTijd(o, t){ return Math.floor((t - (o.maat1_op || 0)) / bMaatS(o)) + 1; }
+// een opname met gids geeft elke maat haar eigen tijd (een deel kan op een halve maat eindigen)
+function bTijdVanMaat(o, m){
+  var l = o.maten || [], x = l[m - 1]; if (x && x.t != null) return x.t;
+  if (m > l.length && l.length && l[l.length - 1].t != null) return Math.min(l[l.length - 1].t + bMaatS(o) * (m - l.length), o.duur || Infinity);
+  return (o.maat1_op || 0) + (m - 1) * bMaatS(o);
+}
+function bMaatVanTijd(o, t){
+  var l = o.maten || [];
+  if (l.length && l[0].t != null) { for (var i = l.length; i > 0; i--) if (t >= l[i - 1].t - 0.001) return i; return 0; }
+  return Math.floor((t - (o.maat1_op || 0)) / bMaatS(o)) + 1;
+}
 function bSpelerStop(){ if (bAudio) { bAudio.pause(); bAudio = null; } bLus = null; cancelAnimationFrame(bRaf); bKlikStop(); }
 // click zonder opname: één AudioContext, korte klikjes en een planner met lookahead
 var bKlikCtx = null, bKlik = null, bKlikSnel = 1, bKlikSlaap = null;   // eigen snelheid: los van het meespelen op een opname
@@ -4579,7 +4768,7 @@ function bKlikPiep(tijd, soort, uit){
 function bSpelerToon(o, s){
   var sp = $('bspeler'); sp.innerHTML = '';
   s = s || (bHuidig ? bSongs()[bHuidig] : null);
-  if (!o || !o.audio || !o.audio.master) {
+  if (!bKanSpelen(o)) {
     if (!s) { sp.classList.add('verborgen'); return; }
     sp.classList.remove('verborgen');
     var bpm = bKlikBpm(s, o), maat = Math.max(1, parseInt(String((o && o.maatsoort) || '4/4'), 10) || 4);
@@ -4607,17 +4796,17 @@ function bSpelerToon(o, s){
   if (bKlik) bKlikStop();
   sp.classList.remove('verborgen');
   var bronnen = Object.keys(BRONNAAM).filter(function(k){ return o.audio[k]; });
-  if (bronnen.indexOf(bBron) < 0) bBron = bronnen.indexOf('zonder_bas') >= 0 ? 'zonder_bas' : 'master';
+  if (bronnen.indexOf(bBron) < 0) bBron = bMeeBron(o);
+  if (bop) { bOpnBalk(sp, o); return; }
   var speel = el('button', { klasse: 'speel', tekst: bAudio && !bAudio.paused ? '❚❚' : '▶', onclick: function(){ bSpeel(o); } });
   var tijd = el('span', { klasse: 'btijd', id: 'btijd', tekst: bAudio ? bTijdTekst(o) : (o.mix ? 'mix: ' + o.mix : '') });
-  sp.appendChild(el('div', { klasse: 'brij' }, [speel,
-    el('div', { klasse: 'bronnen' }, bronnen.map(function(k){ return el('button', { klasse: 'chip sectie' + (k === bBron ? ' aan' : ''), tekst: BRONNAAM[k], onclick: function(){ bWissel(o, k); } }); })), tijd]));
-  sp.appendChild(el('div', { klasse: 'brij secties' }, [
-    el('button', { klasse: 'chip sectie' + (bLus ? ' aan' : ''), tekst: '🔁', title: 'Herhaal de sectie waar je nu bent', onclick: function(){ bHerhaal(o); } }),
-    el('button', { klasse: 'chip sectie' + (bSnel < 1 ? ' aan' : ''), tekst: Math.round(bSnel * 100) + '%', title: 'Trager meespelen (zelfde toonhoogte)', onclick: function(){ bSnel = bSnel === 1 ? 0.85 : (bSnel === 0.85 ? 0.75 : 1); if (bAudio) bAudio.playbackRate = bSnel; bSpelerToon(o); } }),
-    el('span', { klasse: 'zacht klein', style: 'flex:none', tekst: '|' })].concat((o.secties || []).map(function(x){
-    return el('button', { klasse: 'chip sectie' + (bLus && bLus.start === x.start ? ' aan' : ''), tekst: x.naam, onclick: function(){ bSpring(x.start); } });
-  }))));
+  sp.appendChild(el('div', { klasse: 'brij b-spelrij' }, [speel,
+    bronnen.length > 1 ? el('div', { klasse: 'bronnen' }, bronnen.map(function(k){ return el('button', { klasse: 'chip sectie' + (k === bBron ? ' aan' : ''), tekst: BRONNAAM[k], onclick: function(){ bWissel(o, k); } }); })) : null,
+    el('button', { klasse: 'chip sectie' + (bLus ? ' aan' : ''), tekst: '↻ ' + (bLus ? bLus.naam : 'Deel'), title: 'Herhaal het deel waar je nu bent', onclick: function(){ bHerhaal(o); } }),
+    el('button', { klasse: 'chip sectie' + (bSnel < 1 ? ' aan' : ''), tekst: Math.round(bSnel * 100) + '%', title: 'Trager meespelen (zelfde toonhoogte)', onclick: function(){ bSnel = bSnel === 1 ? 0.85 : (bSnel === 0.85 ? 0.75 : 1); if (bAudio) bAudio.playbackRate = bSnel; bSpelerToon(o); } }), tijd]));
+  if (weergave.classList.contains('speelt')) sp.appendChild(el('div', { klasse: 'brij b-neemrij' }, [
+    bKanOpnemen() ? el('button', { klasse: 'b-neem', onclick: function(){ bOpnBegin(o); } }, [el('i'), bLus ? 'Neem ' + bLus.naam + ' op' : 'Neem je partij op']) : null,
+    el('button', { klasse: 'chip sectie', tekst: '⤒ Bestand', title: 'Een partij die je elders opnam', onclick: function(){ bBestandVel(o); } })]));
 }
 function bTijdTekst(o){
   var t = bAudio ? bAudio.currentTime : 0, m = bMaatVanTijd(o, t);
@@ -4627,7 +4816,7 @@ function bLaad(o, bron){
   var pad = '/' + o.audio[bron], sleutel = pad + '@' + (o.gemaakt || '');
   return idbDoe('readonly', function(st){ return st.get(sleutel); }, 'audio').catch(function(){ return null; }).then(function(b){
     if (b) return b;
-    $('btijd').textContent = 'Laden… (de eerste keer, daarna ook offline)';
+    var lt = $('btijd') || $('bopnstand'); if (lt) lt.textContent = 'Laden… (de eerste keer, daarna ook offline)';
     return deelBestand(bdb.link, pad, true).then(function(blob){
       idbDoe('readwrite', function(st){ return st.put(blob, sleutel); }, 'audio').catch(function(){});
       return blob;
@@ -4666,9 +4855,9 @@ function bHerhaal(o){
   var m = bAudio ? bMaatVanTijd(o, bAudio.currentTime) : 1;
   var x = (o.secties || []).filter(function(y){ return y.start <= m && m <= y.eind; })[0] || (o.secties || [])[0];
   if (!x) return;
-  bLus = { start: x.start, eind: x.eind, a: bTijdVanMaat(o, x.start), b: bTijdVanMaat(o, x.eind + 1) };
+  bLus = { naam: x.naam, start: x.start, eind: x.eind, a: bTijdVanMaat(o, x.start), b: bTijdVanMaat(o, x.eind + 1) };
   if (!bAudio || bAudio.currentTime < bLus.a || bAudio.currentTime > bLus.b) bSpeel(o, bLus.a);
-  bSpelerToon(o); toast('Herhaal ' + x.naam + ' (maat ' + x.start + '–' + x.eind + ')');
+  bSpelerToon(o);
 }
 function bLoop(o){
   cancelAnimationFrame(bRaf);
@@ -4679,7 +4868,8 @@ function bLoop(o){
     if (bLus && t >= bLus.b) bAudio.currentTime = bLus.a;
     var tt = $('btijd'); if (tt) tt.textContent = bTijdTekst(o);
     var m = bMaatVanTijd(o, t);
-    if (m !== vorige && bWeergave === 'maten') {
+    bKaartZet(o, t);
+    if (m !== vorige && weergave.querySelector('.maten')) {
       var oud = weergave.querySelector('.maat.nu'); if (oud) oud.classList.remove('nu');
       var c = weergave.querySelector('.maat[data-maat="' + m + '"]');
       if (c) { c.classList.add('nu'); var r = c.getBoundingClientRect(), w = weergave.getBoundingClientRect(); if (r.top < w.top || r.bottom > w.bottom) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -4689,13 +4879,244 @@ function bLoop(o){
   })();
 }
 
+// ---------- speelkaart: groot waar je bent, wat erna komt ----------
+function bAkk(o, m){
+  var x = (o.maten || [])[m - 1], s = bSongs()[bHuidig] || {};
+  return x && x.akkoorden.length ? x.akkoorden.map(function(a){ return transponeer(a, ui.transpose || 0, s.key || o.toonaard_kort || o.toonaard); }) : [];
+}
+function bKaart(s, o, n){
+  var secs = o.secties && o.secties.length ? o.secties : [{ naam: 'Nummer', start: 1, eind: o.maten.length }], k;
+  weergave.style.setProperty('--schaal', 1); weergave.innerHTML = '';
+  weergave.appendChild(k = el('div', { klasse: 'b-kaart', id: 'bkaart' }, [
+    el('div', { klasse: 'b-nu' }, [
+      el('div', { klasse: 'b-deelrij' }, [el('b', { id: 'bk-deel' }), el('span', { id: 'bk-maat' })]),
+      el('div', { klasse: 'b-akk' }, [el('div', { klasse: 'b-groot', id: 'bk-akk' }), el('div', { klasse: 'b-straks' }, [el('span', { tekst: 'dan' }), el('b', { id: 'bk-dan' })])]),
+      el('div', { klasse: 'b-tellen', id: 'bk-tellen' }, Array.apply(null, Array(parseInt(o.maatsoort, 10) || 4)).map(function(){ return el('i'); })),
+      el('div', { klasse: 'b-run', id: 'bk-run' })]),
+    el('div', { klasse: 'b-delen' }, secs.map(function(x){
+      return el('button', { klasse: 'b-deel', 'data-start': x.start, style: 'flex-grow:' + (x.eind - x.start + 1), title: x.naam + ', maat ' + x.start + ' tot ' + x.eind, onclick: function(){ if (!bop) bSpring(x.start); } }, [el('span', { tekst: x.naam }), el('i')]);
+    })),
+    el('div', { klasse: 'b-strook', id: 'bk-strook' })]));
+  if (n && n.sound) weergave.appendChild(el('button', { klasse: 'b-sound', onclick: bNotitie }, [el('b', { tekst: 'Sound' }), n.sound]));
+  else weergave.appendChild(el('button', { klasse: 'b-sound leeg', onclick: bNotitie, tekst: '＋ Je sound voor dit nummer' }));
+  var mijn = bdb.memos.filter(function(x){ return x.songId === bHuidig && x.partij && !bdb.deleted[x.id]; });
+  if (mijn.length) weergave.appendChild(el('div', { klasse: 'b-mijn' }, [el('h3', { klasse: 'd-album', tekst: 'Jouw partijen' })].concat(mijn.map(function(x){
+    return el('button', { klasse: 'd-rijknop', onclick: function(){ if (!bop) bPartijVel(x); } }, [el('span', { klasse: 'zacht', tekst: '▶' }),
+      el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: x.partij.deel || 'Baspartij' }), el('span', { klasse: 'zacht klein', tekst: wanneer(x.created) + ' · ' + duurTekst(x.duur) })]),
+      el('span', { klasse: 'd-badge' + (x.gedeeld ? ' ok' : ''), tekst: x.gedeeld ? '✓ Bij Tom' : 'Enkel bij jou' })]);
+  }))));
+  k._maat = null; bKaartZet(o, bNu());
+}
+function bNu(){ return bop && bop.T0 ? Math.max(0, bop.g0 + bop.ctx.currentTime - bop.T0) : (bAudio ? bAudio.currentTime : 0); }
+function bKaartZet(o, t){
+  var k = $('bkaart'); if (!k) return;
+  var m = bMaatVanTijd(o, t), rust = !bop && !(bAudio && (t > 0 || !bAudio.paused)), n = (o.maten || []).length;
+  var secs = o.secties && o.secties.length ? o.secties : [{ naam: 'Nummer', start: 1, eind: n }];
+  var nu = Math.max(1, Math.min(n, m)), i = 0, per = bMaatS(o) / (parseInt(o.maatsoort, 10) || 4);
+  secs.forEach(function(x, j){ if (nu >= x.start) i = j; });
+  var deel = secs[i], tel = m < 1 ? -1 : Math.floor((t - bTijdVanMaat(o, m)) / per + 0.001);
+  if (k._tel !== tel || k._maat !== m || k._rust !== rust) {
+    [].forEach.call($('bk-tellen').children, function(e, j){ e.className = !rust && j === tel ? 'aan' : ''; });
+    if (m < 1 && !rust) $('bk-maat').textContent = 'nog ' + Math.max(1, Math.ceil((bTijdVanMaat(o, 1) - t) / per - 0.001));
+  }
+  k._tel = tel;
+  if (k._maat === m && k._rust === rust) return;
+  k._maat = m; k._rust = rust;
+  var akk = bAkk(o, nu), dan = nu < n ? bAkk(o, nu + 1) : [], volg = secs[i + 1];
+  $('bk-deel').textContent = deel.naam || 'Nummer';
+  if (m >= 1 || rust) $('bk-maat').textContent = rust ? n + ' maten' : 'maat ' + (nu - deel.start + 1) + ' van ' + (deel.eind - deel.start + 1) + (volg && nu === deel.eind ? ' · nu komt ' + volg.naam : volg ? ' · straks ' + volg.naam : '');
+  var g = $('bk-akk'); g.innerHTML = ''; (akk.length ? akk : ['·']).forEach(function(a){ g.appendChild(el('span', { tekst: a })); });
+  g.className = 'b-groot' + (akk.join('').length > 5 || akk.length > 1 ? ' smal' : '') + (akk.join('').length > 10 ? ' lang' : '');
+  $('bk-dan').textContent = dan.join(' ') || (nu < n ? '·' : 'einde');
+  k.classList.toggle('wissel', !rust && !!volg && nu === deel.eind);
+  var run = ((bdb.runs[bHuidig] || {})['maat:' + nu] || {}).tekst; $('bk-run').textContent = run || '';
+  [].forEach.call(k.querySelectorAll('.b-deel'), function(e, j){
+    e.classList.toggle('nu', j === i); e.classList.toggle('lus', !!(bLus && bLus.start === secs[j].start));
+    e.lastChild.style.width = j < i ? '100%' : j > i || rust || m < 1 ? '0' : Math.round(100 * (nu - deel.start + 1) / (deel.eind - deel.start + 1)) + '%';
+  });
+  var st = $('bk-strook');
+  if (st._deel !== i) {
+    st._deel = i; st.innerHTML = '';
+    for (var q = deel.start; q <= deel.eind; q++) (function(q){
+      var heeft = ((bdb.runs[bHuidig] || {})['maat:' + q] || {}).tekst;
+      st.appendChild(el('button', { klasse: 'b-maat' + (heeft ? ' noot' : ''), 'data-m': q, tekst: bAkk(o, q).join(' ') || '·', onclick: function(){ if (!bop) bSpring(q); } }));
+    })(q);
+  }
+  [].forEach.call(st.children, function(e){ e.classList.toggle('nu', !rust && m >= 1 && +e.getAttribute('data-m') === nu); });
+}
+
+// ---------- je partij opnemen op de klok van het nummer ----------
+// Het nummer en de micro lopen op dezelfde audioklok; wat het toestel zelf vertraagt, gaat eraf (gemeten of geschat),
+// en achteraf kan het nog op het gehoor. nul = waar de partij begint op de klok van het nummer.
+var bop = null, bPartijKlaar = null;
+function bKanOpnemen(){ return !!window.AudioWorkletNode && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+function bVertraging(ctx){ var v = lsGet('songtool_band_vertraging', null); return typeof v === 'number' ? v : (ctx.outputLatency || 0.03) + (ctx.baseLatency || 0.01) + 0.015; }
+function bOpnBegin(o){
+  if (bop) return;
+  if (lsGet('songtool_band_vertraging', null) !== null || ui.bandMeetNiet) return bOpnStart(o);
+  var stand = el('p', { klasse: 'zacht klein' });
+  openVel('Eén keer klaarzetten', [
+    el('p', { tekst: 'Laat je toestel even naar zichzelf luisteren, dan valt je partij straks juist. Koptelefoon eruit, volume goed open, en even stil.' }), stand,
+    el('div', { klasse: 'knoppen' }, [
+      el('button', { klasse: 'primair', tekst: 'Meet (5 seconden)', onclick: function(){ var k = this; k.disabled = true; bMeet(function(t){ stand.textContent = t; }).then(function(v){
+        k.disabled = false;
+        if (v === null) { stand.textContent = 'Ik hoorde mezelf niet goed. Zet het volume hoger en probeer opnieuw.'; return; }
+        lsSet('songtool_band_vertraging', v); sluitVel();
+        openVel('Klaar', [el('p', { tekst: 'Nu je koptelefoon in, liefst met een draad: draadloos loopt het achter.' }), el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: '● Neem op', onclick: function(){ sluitVel(); bOpnStart(o); } })])]);
+      }, function(e){ k.disabled = false; stand.textContent = bMicFout(e); }); } }),
+      el('button', { tekst: 'Overslaan', onclick: function(){ ui.bandMeetNiet = 1; lsSet(UI_KEY, ui); sluitVel(); bOpnStart(o); } })])]);
+}
+function bMicFout(e){ return /NotAllowed|Permission/i.test((e && e.name) || '') ? 'De micro mag nog niet meedoen. Sta ze toe voor deze pagina (instellingen van je browser).' : 'Opnemen lukt niet: ' + scopeFout(e); }
+// audio, opvang en micro klaar; moet rechtstreeks uit een tik komen (iPhone)
+function bMicKlaar(z){
+  if (bAudio) bAudio.pause(); bKlikStop(); samenStop();
+  z.ctx = new AudioContext({ sampleRate: LAG_SR, latencyHint: 'interactive' }); z.ctx.resume();
+  var url = URL.createObjectURL(new Blob([LAG_WERKER], { type: 'application/javascript' }));
+  return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function(st){
+    z.stroom = st; if (z.ctx.state === 'closed') throw new Error('gestopt');
+    return z.ctx.audioWorklet.addModule(url);
+  }).then(function(){
+    URL.revokeObjectURL(url);
+    if (z.ctx.sampleRate !== LAG_SR) throw new Error('dit toestel neemt op een andere snelheid op. Stuur een bestand in');
+    z.opvang = new AudioWorkletNode(z.ctx, 'opvang', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'discrete' });
+    var stil = z.ctx.createGain(); stil.gain.value = 0; z.opvang.connect(stil); stil.connect(z.ctx.destination);
+    z.opvang.port.onmessage = function(e){ lagOntvang(z, e.data); };
+    z.ctx.createMediaStreamSource(z.stroom).connect(z.opvang);
+    return z.ctx.resume();                             // de micro openen legt op iPhone het geluid soms stil
+  }).then(function(){ return new Promise(function(ok, nok){ var van = z.ctx.currentTime, n = 0; (function kijk(){ if (z.ctx.currentTime > van + 0.05) ok(); else if (n++ > 100) nok(new Error('het geluid start niet')); else setTimeout(kijk, 40); })(); }); });
+}
+function bMicDicht(z){ if (z.stroom) z.stroom.getTracks().forEach(function(t){ t.onended = null; t.stop(); }); if (z.ctx && z.ctx.state !== 'closed') z.ctx.close().catch(function(){}); }
+function bVang(z){ z.opn = { l: [], r: [], start: null, verw: 0, klaar: null }; z.opvang.port.postMessage('start'); }
+function bMeet(zeg){
+  var z = {}, tel = 0.5, N = 8;
+  return bMicKlaar(z).then(function(){
+    var t0 = z.ctx.currentTime + 0.5; bVang(z); zeg('Luisteren…');
+    for (var k = 0; k < N; k++) {
+      var n = Math.round(LAG_SR * 0.03), b = z.ctx.createBuffer(1, n, LAG_SR), d = b.getChannelData(0), q = z.ctx.createBufferSource();
+      for (var i = 0; i < n; i++) d[i] = Math.sin(2 * Math.PI * 1200 * i / LAG_SR) * Math.exp(-i / LAG_SR / 0.006) * 0.8;
+      q.buffer = b; q.connect(z.ctx.destination); q.start(t0 + k * tel);
+    }
+    return new Promise(function(ok){ setTimeout(ok, (0.5 + N * tel + 0.5) * 1000); }).then(function(){ return lagVangStop(z); }).then(function(o){
+      bMicDicht(z); return o && o.start !== null ? lagVertraging(lagPlak(o), o.start, t0, tel, N, false) : null;
+    });
+  }).catch(function(e){ bMicDicht(z); throw e; });
+}
+function bOpnStart(o){
+  if (bop) return;
+  var z = bop = { o: o, song: bHuidig, lus: bLus, stand: 'Even klaarzetten…' }, bron = bMeeBron(o);
+  bBron = bron; bSpelerToon(o);
+  bMicKlaar(z).then(function(){ return bLaad(o, bron); }).then(function(b){ return decodeer(z.ctx, b); }).then(function(buf){
+    if (bop !== z) return bMicDicht(z);
+    var anker = ankerFout(buf, o.anker);
+    z.g0 = z.lus ? Math.max(0, z.lus.a - 2 * bMaatS(o)) : 0;
+    z.T0 = z.ctx.currentTime + 0.4; z.lat = bVertraging(z.ctx);
+    z.bron = z.ctx.createBufferSource(); z.bron.buffer = buf; z.bron.connect(z.ctx.destination);
+    bVang(z); z.bron.start(z.T0, Math.max(0, z.g0 + anker));
+    z.bron.onended = function(){ if (bop === z) bOpnStop(); };
+    z.stroom.getAudioTracks()[0].onended = function(){ if (bop === z) bOpnStop(); };
+    bKlikWakkerOpn(z); z.stand = ''; bSpelerToon(o); document.body.classList.add('b-neemt');
+    (function stap(){
+      if (bop !== z) return;
+      var t = bNu(), op = !z.lus || t >= z.lus.a; bKaartZet(o, t);
+      var e = $('bopnstand'); if (e) e.textContent = op ? duurTekst(t) : 'Aanloop…';
+      if (z.lus && t > z.lus.b + z.lat + 0.1) return bOpnStop();
+      setTimeout(stap, 40);
+    })();
+  }).catch(function(e){ bMicDicht(z); if (bop === z) { bop = null; bToon(); alert(bMicFout(e)); } });   // zelf geannuleerd: geen melding
+}
+function bKlikWakkerOpn(z){ if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function(w){ if (bop === z) z.wakker = w; else w.release().catch(function(){}); }).catch(function(){}); }
+function bOpnStop(weg){
+  var z = bop; if (!z || z.stopt) return; z.stopt = true;
+  document.body.classList.remove('b-neemt');
+  function dicht(){ if (z.wakker) z.wakker.release().catch(function(){}); bMicDicht(z); if (bop === z) bop = null; }
+  if (weg || !z.T0) { dicht(); if (!weg) bToon(); return; }
+  z.stand = 'Bewaren…'; bSpelerToon(z.o);
+  lagVangStop(z).then(function(p){
+    try { z.bron.stop(); } catch (e) {}
+    dicht(); bToon();
+    if (!p || p.start === null) throw new Error('er kwam geen geluid binnen');
+    var x = lagPlak(p), tS = z.g0 + p.start / LAG_SR - z.T0 - z.lat, van = z.lus ? z.lus.a : 0;
+    var weg0 = Math.max(0, Math.round((van - tS) * LAG_SR)), eind = z.lus ? Math.round((z.lus.b - tS) * LAG_SR) : x.length;
+    x = x.slice(weg0, Math.max(weg0, Math.min(x.length, eind)));
+    if (x.length < LAG_SR) return toast('Te kort: niets bewaard');
+    var piek = lagPiek(x);
+    bPartijKlaar = bPartijInfo(z.o, tS + weg0 / LAG_SR); if (z.lus) bPartijKlaar.deel = z.lus.naam;
+    bPartijKlaar.lat = z.lat; if (piek < 0.003) bPartijKlaar.let = 'Je partij is bijna stil. Staat je ingang open?'; else if (piek > 0.985) bPartijKlaar.let = 'Je partij vervormt. Zet je volume wat lager.';
+    return bandMemoBewaar(lagWav(x), 'audio/wav', x.length / LAG_SR);
+  }).catch(function(e){ alert('Je partij is niet bewaard: ' + (e && e.message || 'onbekende fout') + '.'); });
+}
+function bPartijInfo(o, nul){ return { nul: Math.round(nul * 1e5) / 1e5, raster: o.opname ? o.opname.raster : null, studio_id: o.opname ? o.opname.studio_id : null }; }
+function bOpnBalk(sp, o){
+  sp.appendChild(el('div', { klasse: 'b-opn' }, [el('span', { klasse: 'b-rood' }), el('span', { klasse: 'd-groei', id: 'bopnstand', tekst: bop.stand || '' }),
+    bop.T0 && !bop.stopt ? el('button', { klasse: 'b-stop', onclick: function(){ bOpnStop(); } }, [el('i'), 'Stop']) : null,
+    bop.T0 ? null : el('button', { tekst: 'Annuleren', onclick: function(){ var z = bop; bop = null; bMicDicht(z); bToon(); } })]));
+}
+// een partij die elders werd opgenomen (GarageBand, Logic…): ze begint waar het meespeelspoor begint
+function bBestandVel(o){
+  var stand = el('p', { klasse: 'zacht klein' });
+  openVel('Elders opgenomen', [
+    el('p', { tekst: 'Zet het meespeelspoor in je eigen programma, speel erover, en exporteer enkel je bas, vanaf het allereerste begin.' }),
+    el('div', { klasse: 'knoppen' }, [
+      el('button', { tekst: '1. Haal het meespeelspoor', onclick: function(){
+        stand.textContent = 'Laden…';
+        bLaad(o, bMeeBron(o)).then(function(b){
+          stand.textContent = '';
+          var naam = (o.titel || 'Nummer').replace(/[\\\/:*?"<>|]/g, '') + ' meespelen.mp3', f = null;
+          try { f = new File([b], naam, { type: 'audio/mpeg' }); } catch (e) {}
+          if (f && navigator.canShare && navigator.canShare({ files: [f] }) && navigator.maxTouchPoints > 0) return navigator.share({ files: [f] }).catch(function(e){ if (e.name !== 'AbortError') stand.textContent = 'Tik nog een keer: het spoor staat nu klaar.'; });
+          var a = el('a', { href: URL.createObjectURL(b), download: naam }); document.body.appendChild(a); a.click(); a.remove();
+        }).catch(function(e){ stand.textContent = 'Laden lukt niet: ' + scopeFout(e); });
+      } }),
+      el('button', { klasse: 'primair', tekst: '2. Kies je opname', onclick: function(){ bPartijKlaar = null; kiesMemoBestand({ partij: bPartijInfo(o, 0) }); } })]), stand]);
+}
+function bBlob(x){
+  return memoHaal(x.id).catch(function(){ return null; }).then(function(w){ return w && w.blob ? w.blob : haalBlob(x.pad); });
+}
+function bPartijVel(x){
+  var o = bOpn(x.songId), kan = bKanSpelen(o) && (!x.partij.raster || (o.opname && o.opname.raster === x.partij.raster)), sp = null, stand = el('b');
+  function tijd(){ stand.textContent = !x.partij.schuif ? 'zoals gespeeld' : Math.abs(x.partij.schuif) + ' ms ' + (x.partij.schuif < 0 ? 'vroeger' : 'later'); }
+  function schuif(d){ x.partij.schuif = (x.partij.schuif || 0) + d; x.partij.nul = Math.round((x.partij.nul + d / 1000) * 1e5) / 1e5; x.updated = Date.now(); bWijzig(); tijd(); sp.opnieuw(); }
+  if (kan) sp = samenSpeler({ mix: function(){ return bLaad(o, bMeeBron(o)); }, partij: function(){ return bBlob(x); }, nul: function(){ return x.partij.nul; }, anker: o.anker });
+  tijd();
+  openVel(x.partij.deel ? 'Je partij · ' + x.partij.deel : 'Je partij', [
+    x.partij.let ? el('div', { klasse: 'melding fout', tekst: x.partij.let }) : null,
+    sp || el('p', { klasse: 'zacht', tekst: 'Het nummer kreeg intussen een nieuwe gids: deze partij past er niet meer op.' }),
+    sp ? el('div', { klasse: 'b-schuif' }, [el('button', { klasse: 'chip sectie', tekst: '◂ vroeger', onclick: function(){ schuif(-10); } }), stand, el('button', { klasse: 'chip sectie', tekst: 'later ▸', onclick: function(){ schuif(10); } })]) : null,
+    el('div', { klasse: 'knoppen' }, [
+      el('button', { klasse: x.gedeeld ? 'aan-gedeeld' : 'primair', tekst: x.gedeeld ? '✓ Bij Tom' : 'Stuur naar Tom', onclick: function(){ bDeel(x, !x.gedeeld); if (!x.gedeeld || bdb.tomWeet) bPartijVel(x); } }),
+      x.gedeeld ? null : el('button', { klasse: 'gevaar', tekst: 'Weg ermee', onclick: function(){ if (!confirm('Deze partij uit je lijst halen?')) return; bdb.deleted[x.id] = Date.now(); x.updated = Date.now(); bWijzig(); sluitVel(); bToon(); } })])]);
+}
+function bDeel(x, aan){
+  if (aan && !bNaam()) return;
+  x.gedeeld = aan; x.updated = Date.now(); bWijzig(); if (!bop) bToon();
+  if (aan && !bdb.tomWeet) openVel('Nog één ding', [el('p', { tekst: 'Je partij staat klaar. Stuur Tom één keer deze link, dan ziet hij vanaf nu alles wat je deelt.' }), el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Link naar Tom sturen', onclick: bLinkVoorTom })])]);
+  else if (aan) toast('Verstuurd naar Tom');
+}
+function bNaam(){
+  if (!bdb.naam) { var n = prompt('Je naam (zo ziet Tom van wie het komt):', ''); if (!n || !n.trim()) return ''; bdb.naam = n.trim(); bWijzig(); }
+  return bdb.naam;
+}
+var bLink = null;
+function bLinkVoorTom(){
+  if (!verbonden()) { toonSync(); return; }
+  if (!bNaam()) return;
+  function stuur(){ bdb.tomWeet = true; bWijzig(); deel('Songtool – ' + bdb.naam, 'Open dit in je Songtool om te zien wat ik deel:', basisUrl() + '#bandlid=' + encodeURIComponent(bLink) + '&naam=' + encodeURIComponent(bdb.naam)); }
+  toast('Link maken…');
+  schrijfGedeeld(true).then(function(){ return bLink || maakDeelLink('/Gedeeld'); }).then(function(link){ bLink = link;
+    openVel('Link voor Tom', [el('p', { tekst: 'Klaar. Tom opent hem één keer in zijn Songtool.' }), el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Versturen', onclick: stuur })])]);
+  }).catch(function(e){ alert(scopeFout(e)); });
+}
+
 // opnames van het bandlid (eigen map; delen met Tom via Gedeeld/)
-function bandMemoBewaar(blob, mime, duur){
-  var id = genId('memo'), ext = extVoor(mime), pad = '/memos/' + id + '.' + ext, s = bSongs()[bHuidig];
+function bandMemoBewaar(blob, mime, duur, bestaand, naam){
+  var id = genId('memo'), ext = extVoor(mime, naam), partij = bPartijKlaar || (bestaand && bestaand.partij); bPartijKlaar = null;
+  var pad = '/memos/' + id + '.' + ext, s = bSongs()[bHuidig];
   return memoBewaar(id, { blob: blob, type: mime, geupload: false, pad: pad }).then(function(){
     bdb.memos.unshift({ id: id, created: Date.now(), updated: Date.now(), duur: Math.round(duur * 10) / 10, pad: pad, ext: ext, type: mime,
                         songId: bHuidig, songTitel: s ? s.title : '', gedeeld: false, notitie: '' });
-    bWijzig(); toast('Opname bewaard'); mijnOpnames();
+    if (partij) bdb.memos[0].partij = partij;
+    bWijzig(); if (partij) { bToon(); bPartijVel(bdb.memos[0]); return; }
+    toast('Opname bewaard'); mijnOpnames();
   });
 }
 function mijnOpnames(){
@@ -4708,11 +5129,9 @@ function mijnOpnames(){
       el('div', { klasse: 'zacht klein', tekst: (x.songTitel || 'Los idee') + ' · ' + wanneer(x.created) + ' · ' + duurTekst(x.duur) + (x.gedeeld ? ' · gedeeld met Tom' : '') }),
       x.notitie ? el('div', { klasse: 'tx', tekst: x.notitie }) : null,
       el('div', { klasse: 'ac' }, [
-        el('button', { tekst: '▶', onclick: function(){ speelMemo({ id: x.id, memo: { pad: x.pad } }, speler); } }),
+        el('button', { tekst: '▶', onclick: function(){ if (x.partij) bPartijVel(x); else speelMemo({ id: x.id, memo: { pad: x.pad } }, speler); } }),
         el('button', { klasse: x.gedeeld ? 'aan-gedeeld' : '', tekst: x.gedeeld ? '✓ Gedeeld met Tom' : 'Deel met Tom', onclick: function(){
-          if (!x.gedeeld && !bdb.naam) { var n = prompt('Je naam (zo ziet Tom van wie het komt):', ''); if (!n || !n.trim()) return; bdb.naam = n.trim(); }
-          x.gedeeld = !x.gedeeld; x.updated = Date.now(); bWijzig(); mijnOpnames();
-          if (x.gedeeld && !bdb.tomWeet) toast('Gedeeld. Stuur Tom één keer je deel-link: ⋯ › Delen met Tom');
+          bDeel(x, !x.gedeeld); if (!x.gedeeld || bdb.tomWeet) mijnOpnames();
         } }),
         el('button', { tekst: '✎', onclick: function(){ var t = prompt('Notitie bij deze opname:', x.notitie || ''); if (t !== null) { x.notitie = t.trim(); x.updated = Date.now(); bWijzig(); mijnOpnames(); } } }),
         el('button', { klasse: 'gevaar', tekst: '🗑', onclick: function(){ if (confirm('Deze opname uit je lijst halen?')) { bdb.deleted[x.id] = Date.now(); x.gedeeld = false; x.updated = Date.now(); bWijzig(); mijnOpnames(); } } })]),
@@ -4722,20 +5141,14 @@ function mijnOpnames(){
 function bandMenu(){
   openVel('Menu', [
     menuItem('🎙', 'Mijn opnames', bdb.memos.length ? bdb.memos.length + ' opname(s)' : 'Neem een idee op', mijnOpnames),
-    menuItem('↗', 'Delen met Tom', 'Stuur Tom één keer deze link: dan ziet hij wat jij deelt', function(){
-      if (!verbonden()) { toonSync(); return; }
-      if (!bdb.naam) { var n = prompt('Je naam (zo ziet Tom van wie het komt):', ''); if (!n || !n.trim()) return; bdb.naam = n.trim(); bWijzig(); }
-      schrijfGedeeld(true).then(function(){ return maakDeelLink('/Gedeeld'); }).then(function(link){
-        bdb.tomWeet = true; bWijzig();
-        deel('Songtool – ' + bdb.naam, 'Open dit in je Songtool om te zien wat ik deel:', basisUrl() + '#bandlid=' + encodeURIComponent(link) + '&naam=' + encodeURIComponent(bdb.naam));
-      }).catch(function(e){ alert(scopeFout(e)); });
-    }),
+    menuItem('↗', 'Link voor Tom', 'Stuur hem één keer: dan ziet hij wat jij deelt', bLinkVoorTom),
     menuItem('🖨', 'Afdrukken / PDF', 'Dit nummer', function(){ var s = bSongs()[bHuidig]; if (s) drukAf([s]); }),
     menuItem('☁', 'Synchronisatie', syncUitleg(), toonSync),
     menuItem('?', 'Hulp', null, function(){ openVel('Hulp', [el('div', { klasse: 'help', html:
       '<p><b>Blad</b>: tekst en akkoorden van Tom (je kan niets wijzigen; transponeren en "Passend" gelden enkel voor jou).</p>' +
       '<p><b>Maten</b>: de akkoorden per maat, per sectie. Tik op een maat om daar te beginnen spelen.</p>' +
-      '<p><b>Meespelen</b>: kies "Zonder bas" om mee te spelen of "Bas alleen" om te leren; tik op een sectie om ernaartoe te springen, 🔁 herhaalt de sectie, 85% / 75% is trager zonder dat de toonhoogte verandert. Wat je één keer beluisterde, werkt daarna ook offline.</p>' +
+      '<p><b>Meespelen</b>: je ziet groot waar je bent en wat erna komt. Tik op een deel om ernaartoe te springen, ↻ herhaalt het deel, 85% / 75% is trager zonder dat de toonhoogte verandert. Wat je één keer beluisterde, werkt daarna ook offline.</p>' +
+      '<p><b>Je partij opnemen</b>: koptelefoon met een draad op, en tik op "Neem je partij op". Staat ↻ aan, dan neem je enkel dat deel op. Nam je elders op? Kies "Bestand".</p>' +
       '<p><b>🎛 Sound & notitie</b>: per nummer je sound (versterker, pedalen, instellingen) en een notitie; ze staan bovenaan het nummer.</p>' +
       '<p><b>✎ Runs</b>: zet de knop aan en tik op een regel (Blad) of een maat (Maten) om er een run of aanwijzing bij te noteren.</p>' +
       '<p>Notities, runs en <b>opnames</b> zijn van jou, op al je toestellen. Een opname deel je met Tom met "Deel met Tom".</p>' })]); })]);
@@ -4743,7 +5156,7 @@ function bandMenu(){
 function schrijfGedeeld(altijd){
   var items = bdb.memos.filter(function(x){ return x.gedeeld && !bdb.deleted[x.id]; });
   var inh = { app: 'Songtool', naam: bdb.naam || 'Bandlid', items: items.map(function(x){
-    return { id: x.id, songId: x.songId, songTitel: x.songTitel, created: x.created, gedeeld: x.updated, duur: x.duur, notitie: x.notitie, bestand: x.id + '.' + x.ext };
+    return { id: x.id, songId: x.songId, songTitel: x.songTitel, created: x.created, gedeeld: x.updated, duur: x.duur, notitie: x.notitie, bestand: x.id + '.' + x.ext, partij: x.partij };
   }) };
   var h = hash(JSON.stringify(inh));
   bmeta.gekopieerd = bmeta.gekopieerd || {};
@@ -4794,7 +5207,7 @@ function bandSync(){
       var stap = Promise.resolve();
       if (f && f.rev !== bmeta.rev) stap = haalBestand('/bandlid.json').then(function(x){
         var ver = JSON.parse(x), samen = bVoegSamen(bdb, ver), was = JSON.stringify(bdb);
-        if (JSON.stringify(samen) !== was) { bdb = samen; lsSet(BDB_KEY, bdb); bToon(); }
+        if (JSON.stringify(samen) !== was) { bdb = samen; lsSet(BDB_KEY, bdb); if (!bop) bToon(); }
         bmeta.rev = f.rev;
         if (JSON.stringify(samen) !== JSON.stringify(bVoegSamen(ver, ver))) { bmeta.dirty = true; bmeta.seq = (bmeta.seq || 0) + 1; }
       });
@@ -4818,7 +5231,7 @@ function bandSync(){
       return Promise.all(werk).then(function(){
         lsSet(BSTOF_KEY, bstof);
         if (!bHuidig || !bSongs()[bHuidig]) bOpen(bEerste());
-        else if (!(bAudio && !bAudio.paused)) bToon();        // niet storen terwijl je meespeelt
+        else if (!(bAudio && !bAudio.paused) && !bop) bToon();        // niet storen terwijl je meespeelt
         if ($('lib').classList.contains('open')) renderBandLib();
       });
     });
