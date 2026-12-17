@@ -3492,7 +3492,9 @@ function studioVolgende(x){
   var st = x.stappen || {}, volg = st.opname === 'klaar' || !st.gids ? ['drums', 'mix', 'master', 'bewaar'] : ['gids', 'opname'];
   return volg.filter(function(k){ return st[k] !== 'klaar' && st[k] !== 'uit' && !(k === 'drums' && (st[k] || 'open') === 'open'); })[0] || null;   // drums zijn een keuze
 }
-function studioLink(x){ return studio.lan_url ? studio.lan_url + '/#/song/' + x.id + '/' + (studioVolgende(x) || 'bewaar') : null; }
+var MOBIEL = /iPhone|iPad|Android/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), STUDIO_TAB = MOBIEL ? '_blank' : 'blaasveld-studio';   // een iPad noemt zich Macintosh
+function naarStudio(){ if (!MOBIEL) setTimeout(function(){ if ($('vel').classList.contains('open')) sluitVel(); }, 0); }   // vel dicht: straks kom je hier weer proper terug
+function studioLink(x){ return studio.lan_url ? studio.lan_url + '/?een=1#/song/' + x.id + '/' + (studioVolgende(x) || 'bewaar') : null; }
 function toonStudio(){
   var s = huidig(), vs = studioVersies(s);
   if (!vs.length) { toonStudioOverzicht(); return; }
@@ -3534,7 +3536,7 @@ function toonStudio(){
     });
     if (!(x.exports || []).some(function(e){ return e.mp3; })) blok.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Nog niets afgewerkt. Bewaar het in de Studio (stap Bewaar), dan kun je hier luisteren, ook buitenshuis.' }));
     var link = studioLink(x);
-    if (link) blok.appendChild(el('div', { klasse: 'knoppen' }, [el('a', { href: link, target: '_blank', rel: 'noopener', klasse: 'd-knoplink', tekst: 'Open in Blaasveld Studio ↗ (thuis, zelfde wifi als de laptop)' })]));
+    if (link) blok.appendChild(el('div', { klasse: 'knoppen' }, [el('a', { href: link, target: STUDIO_TAB, rel: MOBIEL ? 'noopener' : null, onclick: naarStudio, klasse: 'd-knoplink', tekst: 'Open in Blaasveld Studio ↗ (thuis, zelfde wifi als de laptop)' })]));
     inhoud.push(blok);
   });
   openVel('Studio · ' + (s.title || ''), inhoud);
@@ -3555,7 +3557,7 @@ function toonStudioOverzicht(){
         s ? el('button', { tekst: 'Open nummer', onclick: function(){ sluitVel(); naarSong(s.id); setTimeout(toonStudio, 250); } })
           : el('button', { tekst: 'Maak er een nummer van', onclick: function(){
               sluitVel(); nieuwSong(null, { title: x.titel, key: x.toonaard_kort || '', bpm: x.tempo ? String(Math.round(x.tempo)) : '', lyrics: x.blad || '' }); toast('Nummer aangemaakt'); } }),
-        studioLink(x) ? el('a', { href: studioLink(x), target: '_blank', rel: 'noopener', klasse: 'zacht klein', style: 'align-self:center', tekst: 'Studio ↗' }) : null])]));
+        studioLink(x) ? el('a', { href: studioLink(x), target: STUDIO_TAB, rel: MOBIEL ? 'noopener' : null, onclick: naarStudio, klasse: 'zacht klein', style: 'align-self:center', tekst: 'Studio ↗' }) : null])]));
   });
   openVel('Studio', inhoud);
 }
@@ -4199,7 +4201,7 @@ function tekenStudioLijst(vak, voet){
   }
   if (!studio || !studio.songs) {
     vak.appendChild(verbonden() ? el('p', { klasse: 'zacht', tekst: 'Nog geen gegevens van de Studio. Staat de laptop aan?' }) : nietVerbonden());
-    voet.appendChild(el('a', { klasse: 'd-knoplink', href: (studio && studio.lan_url) || STUDIO_ADRES, target: '_blank', rel: 'noopener', tekst: 'Open Blaasveld Studio ↗ (thuis, zelfde wifi)' }));
+    voet.appendChild(el('a', { klasse: 'd-knoplink', href: ((studio && studio.lan_url) || STUDIO_ADRES) + '/?een=1', target: STUDIO_TAB, rel: MOBIEL ? 'noopener' : null, onclick: naarStudio, tekst: 'Open Blaasveld Studio ↗ (thuis, zelfde wifi)' }));
     return;
   }
   vak.appendChild(el('h3', { klasse: 'd-album', tekst: 'Opnames' }));
@@ -4210,7 +4212,7 @@ function tekenStudioLijst(vak, voet){
       el('span', { klasse: 'd-groei d-kort', tekst: x.titel }), el('span', { klasse: 'd-badge ' + (open ? 'nu' : 'ok'), tekst: open ? STAPNAAM[open] : 'Klaar' }), el('span', { klasse: 'zacht', tekst: '›' })]);
   })));
   vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Bijgewerkt ' + wanneer(studio.bijgewerkt_ms) + '. Definitieve opnames: Dropbox › Apps › Songtool Tom › Studio › Nieuwe opnames › de map met de titel van je nummer.' }));
-  if (studio.lan_url) voet.appendChild(el('a', { klasse: 'd-knoplink', href: studio.lan_url, target: '_blank', rel: 'noopener', tekst: 'Open Blaasveld Studio ↗ (thuis, zelfde wifi)' }));
+  if (studio.lan_url) voet.appendChild(el('a', { klasse: 'd-knoplink', href: studio.lan_url + '/?een=1', target: STUDIO_TAB, rel: MOBIEL ? 'noopener' : null, onclick: naarStudio, tekst: 'Open Blaasveld Studio ↗ (thuis, zelfde wifi)' }));
 }
 
 $('kUndo').addEventListener('click', maakOngedaan);
@@ -5341,6 +5343,25 @@ else (function(){
   if (m && db.songs[m[1]]) naarSong(m[1]); else tekenHoofd();
   zetDot(verbonden() ? 'bezig' : '', null);
   if (m && !db.songs[m[1]] && verbonden()) { sync().then(function(){ if (db.songs[m[1]]) naarSong(m[1]); }); } else sync();
+})();
+// Eén venster op de laptop: komt een link uit de Studio (?een=1) terwijl de Songtool al openstaat, dan neemt dat venster
+// het nummer over en sluit dit tabblad. De Studio haalt het andere venster daarna naar voren.
+(function(){
+  var een = /[?&]een=1/.test(location.search), doel = (location.hash.match(/song=([\w\-]+)/) || [])[1] || null;
+  if (een) history.replaceState(null, '', location.pathname + location.hash);
+  if (ROL !== 'vol' || MOBIEL || !('BroadcastChannel' in window)) return;
+  var k = new BroadcastChannel('songtool-venster'), ik = Math.random().toString(36).slice(2), vraagt = een && !!window.opener;
+  k.onmessage = function(e){
+    var d = e.data || {};
+    if (d.soort === 'vraag' && !vraagt && (!window.locationbar.visible || document.visibilityState === 'visible')) k.postMessage({ soort: 'hier', aan: d.van, van: ik });
+    if (d.soort === 'hier' && d.aan === ik && vraagt) { vraagt = false; k.postMessage({ soort: 'ga', aan: d.van, song: doel }); setTimeout(function(){ window.close(); }, 50); }
+    if (d.soort === 'ga' && d.aan === ik && d.song) {
+      if (live || opname || $('vel').classList.contains('open')) { toast('Je was hier nog bezig. Sluit dit eerst, en open het nummer dan opnieuw.'); return; }
+      if (db.songs[d.song]) { if (d.song !== huidigId || hoofd !== 'song') naarSong(d.song); }
+      else sync().then(function(){ if (db.songs[d.song]) naarSong(d.song); });
+    }
+  };
+  if (vraagt) { k.postMessage({ soort: 'vraag', van: ik }); setTimeout(function(){ vraagt = false; }, 400); }
 })();
 </script>
 <script>
