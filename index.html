@@ -2122,7 +2122,7 @@ function openVel(titel, inhoud){
   inhoud.forEach(function(x){ if (x) v.appendChild(x); });
   $('scherm-vel').classList.remove('verborgen'); $('vel').classList.add('open');
 }
-function sluitVel(){ lagSluit(); samenStop(); $('vel').classList.remove('open'); $('scherm-vel').classList.add('verborgen'); var a = $('velInhoud').querySelector('audio'); if (a) a.pause(); }
+function sluitVel(){ lagSluit(); samenStop(); $('vel').classList.remove('open'); $('scherm-vel').classList.add('verborgen'); $('velInhoud').querySelectorAll('audio').forEach(function(a){ a.pause(); }); }
 // Loopt er een opname, dan sluit een tik ernaast niets; ✕ stopt en bewaart.
 $('kVelDicht').addEventListener('click', function(){ if (opname) opname.rec.stop(); sluitVel(); });
 $('scherm-vel').addEventListener('click', function(){ if (!opname) sluitVel(); });
@@ -2530,8 +2530,10 @@ function memoBlok(x){
   return blok;
 }
 function speelMemo(x, vak){
+  vak.querySelectorAll('audio').forEach(function(a){ a.pause(); });
   vak.innerHTML = '';
-  function speel(src){ var a = el('audio', { controls: 'controls', src: src, preload: 'auto' }); vak.appendChild(a); var p = a.play(); if (p && p.catch) p.catch(function(){}); }
+  var beurt = vak._beurt = {};
+  function speel(src){ if (vak._beurt !== beurt) return; var a = el('audio', { controls: 'controls', src: src, preload: 'auto' }); vak.appendChild(a); var p = a.play(); if (p && p.catch) p.catch(function(){}); }
   memoHaal(x.id).then(function(w){
     if (w && w.blob) return speel(URL.createObjectURL(w.blob));
     if (!verbonden()) { vak.appendChild(el('p', { klasse: 'zacht klein', tekst: 'Dit memo staat op een ander toestel; verbind met Dropbox om het te beluisteren.' })); return; }
@@ -2573,7 +2575,15 @@ function lagGeluid(t){   // het geluid van een poging, uit het geheugen of de br
 
 // --- toestellen ---
 function lagIsGp(d){ return /gp-?150|valeton/i.test(d.label || ''); }
+var lagToestelLijst = null;   // niet bij elke klik opnieuw opvragen; bij in- of uitpluggen wel
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', function(){ lagToestelLijst = null; });
 function lagToestellen(){
+  if (lagToestelLijst) return lagToestelLijst;
+  var p = lagToestelLijst = lagToestellen0();
+  p.catch(function(){ if (lagToestelLijst === p) lagToestelLijst = null; });
+  return p;
+}
+function lagToestellen0(){
   return navigator.mediaDevices.enumerateDevices().then(function(ds){
     if (ds.some(function(d){ return d.kind === 'audioinput' && d.label; })) return ds;
     return navigator.mediaDevices.getUserMedia({ audio: true }).then(function(st){ st.getTracks().forEach(function(t){ t.stop(); }); return navigator.mediaDevices.enumerateDevices(); });
@@ -2601,7 +2611,7 @@ function lagAudio(){
   });
 }
 function lagLos(z){ if (z.bron) { z.bron.disconnect(); z.bron = null; } if (z.stroom) { z.stroom.getTracks().forEach(function(t){ t.onended = null; t.stop(); }); z.stroom = null; } }
-function lagUitgang(d){ return lag.ctx.setSinkId(d ? d.deviceId : ''); }
+function lagUitgang(d){ var id = d ? d.deviceId : ''; return lag.ctx.sinkId === id ? Promise.resolve() : lag.ctx.setSinkId(id); }
 // toestel van deze laag klaarzetten: uitgang, ingang, en nakijken dat de audioklok loopt
 function lagKlaar(soort){
   var z = lag;
@@ -2661,8 +2671,11 @@ function lagNul(i, t){ return t.rauw - t.lat + (lag.meta.lagen[i].schuif || 0) /
 function lagBuffers(behalve){   // vooraf laden, zodat alles samen kan starten
   return Promise.all(LAG_NAMEN.map(function(n, i){
     var t = lagTake(i); if (!t || i === behalve || lag.meta.lagen[i].uit) return null;
+    var z = lag, bufs = z.bufs || (z.bufs = {});
+    if (bufs[t.id]) return { buf: bufs[t.id], nul: lagNul(i, t) };
     return lagGeluid(t).then(function(x){
-      var b = lag.ctx.createBuffer(1, x.length, LAG_SR), d = b.getChannelData(0); for (var j = 0; j < x.length; j++) d[j] = x[j] / 32768;
+      var b = z.ctx.createBuffer(1, x.length, LAG_SR), d = b.getChannelData(0); for (var j = 0; j < x.length; j++) d[j] = x[j] / 32768;
+      bufs[t.id] = b;
       return { buf: b, nul: lagNul(i, t) };
     });
   })).then(function(l){ return l.filter(Boolean); });
@@ -2830,7 +2843,9 @@ function lagStop(melding){
   var z = lag; if (!z || !z.loopt) return Promise.resolve();
   var b = z.loopt; z.loopt = null; z.start = b.laag >= 0;
   clearInterval(b.klik.timer); if (b.drum) clearInterval(b.drum.timer); clearInterval(b.wijzer); clearTimeout(b.max); lagWakker(z, false);
-  b.klik.bronnen.concat(b.bronnen, b.drum ? b.drum.bronnen : []).forEach(function(x){ try { x.stop(); } catch (e) {} });
+  var nu = z.ctx.currentTime, g = z.bus.gain;
+  g.cancelScheduledValues(nu); g.setValueAtTime(g.value, nu); g.linearRampToValueAtTime(0, nu + 0.012); g.setValueAtTime(1, nu + 0.03);
+  b.klik.bronnen.concat(b.bronnen, b.drum ? b.drum.bronnen : []).forEach(function(x){ try { x.stop(nu + 0.015); } catch (e) {} });
   if (b.laag === -2) return Promise.resolve(lagNaTikken(z, b));
   if (b.laag < 0) { lagTeken(); lagZeg(''); return Promise.resolve(); }
   opname = null;
@@ -3512,59 +3527,95 @@ var versieBlobs = {};   // pad -> adres van het geluid, enkel van het nummer dat
 var STIL = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';
 function versieSpeler(s, x){
   Object.keys(versieBlobs).forEach(function(p){ if (!x.versies.some(function(v){ return v.pad === p; })) { URL.revokeObjectURL(versieBlobs[p]); delete versieBlobs[p]; } });
-  var a = el('audio', { preload: 'auto' }), nu = null, plek = 0, wil = false, klaarVoor = null, sleept = false, bezig = {}, knoppen = {};
+  // elke versie een eigen speler die klaarstaat: wisselen = de andere op dezelfde plek starten, zonder opnieuw te laden
+  var spelers = {}, nu = null, plek = 0, wil = false, sleept = false, bezig = {}, knoppen = {}, raf = 0;
+  var bak = el('div', { klasse: 'verborgen' });
   var speel = el('button', { klasse: 'speel', tekst: '▶', 'aria-label': 'Afspelen', onclick: function(){
     if (!nu) return kies(x.versies[0]);
-    if (wil) { wil = false; a.pause(); toon(); } else { wil = true; start(); } } });
-  var schuif = el('input', { type: 'range', min: '0', max: String(Math.max(1, Math.round(x.duur || 1))), step: '1', value: '0', 'aria-label': 'Plek in het nummer' });
+    if (wil) { wil = false; var e = huidig(); if (e) { plek = e._klaar ? e.currentTime : plek; e.pause(); } toon(); } else { wil = true; start(); } } });
+  var schuif = el('input', { type: 'range', min: '0', max: String(Math.max(1, x.duur || 1)), step: '0.1', value: '0', 'aria-label': 'Plek in het nummer' });
   var tijd = el('span', { klasse: 'btijd', tekst: duurTekst(0) }), melding = el('p', { klasse: 'zacht klein', tekst: 'Tik om te wisselen: zelfde plek, even luid.' });
   var ster = el('button', { klasse: 'verborgen', onclick: function(){
     s.favoriet = isFav(nu) ? null : { studio: x.id, versie: nu.id, tijd: Date.now() };
     s.updated = stempel(s.updated); gewijzigd(); toon(); } });
-  function hier(){ return a.isConnected && $('vel').classList.contains('open'); }   // venster dicht: niets laten starten
+  var doos = el('div', { klasse: 'v-speler' });
+  function hier(){ return doos.isConnected && $('vel').classList.contains('open'); }   // venster dicht: niets laten starten
   function isFav(v){ return !!(v && s.favoriet && s.favoriet.studio === x.id && s.favoriet.versie === v.id); }
+  function huidig(){ return nu ? spelers[nu.pad] : null; }
   function laad(v){
     if (versieBlobs[v.pad]) return Promise.resolve(versieBlobs[v.pad]);
     return bezig[v.pad] = bezig[v.pad] || haalBlob(v.pad).then(function(b){ delete bezig[v.pad]; return (versieBlobs[v.pad] = URL.createObjectURL(b.type ? b : new Blob([b], { type: 'audio/mp4' }))); }, function(e){ delete bezig[v.pad]; throw e; });
   }
-  function rest(){   // de andere alvast ophalen, een voor een: dan is wisselen meteen
-    var v = x.versies.filter(function(q){ return !versieBlobs[q.pad]; })[0];
-    if (v && hier()) laad(v).then(rest, function(){});
+  function speler(v){
+    if (spelers[v.pad]) return spelers[v.pad];
+    var e = spelers[v.pad] = el('audio', { preload: 'auto' }); bak.appendChild(e);
+    e.addEventListener('timeupdate', function(){ if (e !== huidig() || !e._klaar || e.seeking) return; if (!doos.isConnected) { stilAlles(); return; } plek = e.currentTime; balk(); });
+    e.addEventListener('ended', function(){ if (e !== huidig() || !e._klaar) return;   // het stille vrijgeef-geluidje telt niet
+    wil = false; plek = 0; e.currentTime = 0; balk(); toon(); });
+    e.addEventListener('pause', function(){ if (e === huidig() && wil && !e.ended && e._klaar && !e._wissel) { wil = false; toon(); } });   // telefoontje, koptelefoon uit
+    e.addEventListener('play', volg);
+    return e;
   }
+  function vul(v){   // het geluid in de speler zetten; klaar als hij weet hoe lang het is
+    var e = speler(v);
+    if (e._bron) return e._bron;
+    return (e._bron = laad(v).then(function(url){
+      return new Promise(function(ok, nok){
+        e.addEventListener('loadedmetadata', function(){ e._klaar = true; ok(e); }, { once: true });
+        e.addEventListener('error', function(){ e._bron = null; nok(new Error('afspelen')); }, { once: true });
+        e.src = url; e.load();
+      });
+    }, function(err){ e._bron = null; throw err; }));
+  }
+  function rest(){   // de andere alvast klaarzetten, een voor een: dan is wisselen meteen
+    var v = x.versies.filter(function(q){ return !(spelers[q.pad] && spelers[q.pad]._klaar); })[0];
+    if (v && hier()) vul(v).then(rest, function(){});
+  }
+  function zetPlek(e){ var t = Math.min(plek, Math.max(0, (e.duration || 1e9) - 0.5)); if (Math.abs(e.currentTime - t) > 0.02) e.currentTime = t; }
   function start(){
-    var v = nu; toon();
-    if (klaarVoor === v) { a.play().catch(hapert); return; }
+    var v = nu, e = speler(v); toon();
+    if (e._klaar) { zetPlek(e); e.play().then(rest, hapert); return; }
     if (!versieBlobs[v.pad]) melding.textContent = v.naam + ' laden…';
-    laad(v).then(function(url){
+    vul(v).then(function(){
       if (nu !== v || !hier()) return;
-      melding.textContent = 'Zelfde plek, even luid.'; klaarVoor = v; a.src = url;
-      a.addEventListener('loadedmetadata', function(){ if (nu !== v) return; a.currentTime = Math.min(plek, Math.max(0, a.duration - 0.5)); if (wil) a.play().then(rest, hapert); }, { once: true });
-      a.load();
-    }, function(e){ if (nu !== v) return; wil = false; toon(); melding.textContent = 'Deze versie laden lukt niet' + (e && e.status === 409 ? ': ze staat nog niet in Dropbox.' : '. Is er internet?'); });
+      melding.textContent = 'Zelfde plek, even luid.';
+      zetPlek(e); if (wil) e.play().then(rest, hapert);
+    }, function(err){ if (nu !== v) return; wil = false; toon(); melding.textContent = 'Deze versie laden lukt niet' + (err && err.status === 409 ? ': ze staat nog niet in Dropbox.' : '. Is er internet?'); });
   }
   function hapert(e){ if (e && e.name === 'AbortError') return; wil = false; toon(); melding.textContent = 'Tik op ▶ om te starten.'; }
   function kies(v){
     if (nu === v && wil) return;
-    if (klaarVoor && klaarVoor === nu) plek = a.currentTime;
-    if (!nu) { a.src = STIL; a.play().catch(function(){}); }    // geeft het geluid vrij binnen deze tik
-    else if (nu !== v) a.pause();
-    if (nu !== v) klaarVoor = null;
-    nu = v; wil = true; start();
+    var oud = huidig(), e = speler(v);
+    if (oud && oud._klaar && !oud.paused) plek = oud.currentTime;
+    if (!e._klaar && !e._bron) { e.src = STIL; e.play().catch(function(){}); }    // geeft het geluid vrij binnen deze tik (iPhone)
+    nu = v; wil = true;
+    if (oud && oud !== e) { oud._wissel = true; oud.pause(); oud._wissel = false; }
+    start();
+  }
+  function stilAlles(){ Object.keys(spelers).forEach(function(p){ spelers[p].pause(); }); wil = false; cancelAnimationFrame(raf); raf = 0; }
+  function balk(){ if (sleept) return; schuif.value = plek; tijd.textContent = duurTekst(plek); }
+  function volg(){   // de balk loopt vloeiend mee (timeupdate komt maar een paar keer per seconde)
+    cancelAnimationFrame(raf);
+    (function stap(){
+      var e = huidig(); raf = 0;
+      if (!e || e.paused) return;
+      if (!doos.isConnected) { stilAlles(); return; }
+      if (e._klaar && !e.seeking) { plek = e.currentTime; balk(); }
+      raf = requestAnimationFrame(stap);
+    })();
   }
   function toon(){
     speel.textContent = wil ? '❚❚' : '▶';
     x.versies.forEach(function(v){ var k = knoppen[v.id]; k.classList.toggle('aan', v === nu); k.setAttribute('aria-pressed', v === nu ? 'true' : 'false'); k.lastChild.textContent = isFav(v) ? '★' : ''; });
     ster.classList.toggle('verborgen', !nu); ster.textContent = isFav(nu) ? '★ Favoriet' : '☆ Maak favoriet';
   }
-  a.addEventListener('timeupdate', function(){ if (klaarVoor !== nu || !nu || a.seeking) return; plek = a.currentTime; if (!sleept) { schuif.value = plek; tijd.textContent = duurTekst(plek); } });
-  a.addEventListener('ended', function(){ if (klaarVoor !== nu || !nu) return; wil = false; plek = 0; a.currentTime = 0; toon(); });
-  a.addEventListener('pause', function(){ if (klaarVoor === nu && nu && wil && !a.ended) { wil = false; toon(); } });   // telefoontje, koptelefoon uit
   schuif.addEventListener('input', function(){ sleept = true; tijd.textContent = duurTekst(+schuif.value); });
-  schuif.addEventListener('change', function(){ sleept = false; plek = +schuif.value; if (klaarVoor && klaarVoor === nu) a.currentTime = plek; });
+  schuif.addEventListener('change', function(){ sleept = false; plek = +schuif.value; var e = huidig(); if (e && e._klaar) e.currentTime = plek; });
   x.versies.forEach(function(v){ knoppen[v.id] = el('button', { klasse: 'v-knop v-' + v.id, onclick: function(){ kies(v); } }, [el('b', { tekst: v.naam }), el('span', { tekst: v.kort || '' }), el('em')]); });
   toon();
-  return el('div', { klasse: 'v-speler' }, [a, el('div', { klasse: 'v-rij' }, x.versies.map(function(v){ return knoppen[v.id]; })),
-    el('div', { klasse: 'v-balk' }, [speel, schuif, tijd]), melding, el('div', { klasse: 'knoppen' }, [ster])]);
+  [bak, el('div', { klasse: 'v-rij' }, x.versies.map(function(v){ return knoppen[v.id]; })),
+    el('div', { klasse: 'v-balk' }, [speel, schuif, tijd]), melding, el('div', { klasse: 'knoppen' }, [ster])].forEach(function(k){ doos.appendChild(k); });
+  return doos;
 }
 function studioVolgende(x){
   var st = x.stappen || {}, volg = st.opname === 'klaar' || !st.gids ? ['drums', 'mix', 'master', 'bewaar'] : ['gids', 'opname'];
