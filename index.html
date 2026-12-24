@@ -80,6 +80,10 @@ main{ flex:1; min-height:0; position:relative; }
 #live{ position:fixed; inset:0; z-index:25; background:var(--bg); display:flex; flex-direction:column; padding-top:var(--top); }
 .live-kop{ flex:none; display:flex; align-items:center; gap:6px; padding:6px 8px; border-bottom:1px solid var(--line); }
 .live-mid{ flex:1; min-width:0; text-align:center; cursor:pointer; }
+.live-daarna{ margin:26px 0 0; padding-top:10px; border-top:1px solid var(--line); font-family:var(--sans, sans-serif); font-size:.8em; opacity:.75; break-inside:avoid; }
+.live-tel{ display:inline-block; width:10px; height:10px; margin-right:8px; border-radius:50%; background:var(--accent); opacity:.15; animation:live-tel 1s linear infinite; }
+@keyframes live-tel{ 0%{ opacity:1; } 45%, 100%{ opacity:.15; } }
+@media (prefers-reduced-motion:reduce){ .live-tel{ display:none; } }
 .live-mid b, .live-mid span{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #liveBlad{ flex:1; min-height:0; position:relative; overflow:hidden; padding:12px 16px calc(12px + var(--bot)); }
 #liveBlad .blad{ max-width:none; column-gap:36px; column-rule:1px solid var(--line); }
@@ -1813,7 +1817,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '24 dec, covers';
+var SONGTOOL_VERSIE = '24 dec, zang in Repetitie';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2219,7 +2223,7 @@ function toonHulp(){
     '<p><b>Op de iPhone:</b> tik in de tekst waar het akkoord moet komen, en dan op een akkoord in de balk (of typ het in "+ akkoord" en tik op Gereed). "{ } Sectie" zet een sectie aan het begin van de regel.</p>' +
     '<p><b>Op de laptop:</b> rechtsklik in de tekst om een akkoord op die plek te zetten.</p>' +
     '<p><b>Weergave:</b> één knop rechtsboven wisselt tussen bewerken en weergave. In de weergave kun je transponeren, de letters groter maken en laten scrollen om mee te spelen.</p>' +
-    '<p><b>Live:</b> tegel "Live" op het startscherm. Daar maak je setlists met nummers uit al je albums (je albums veranderen niet), of je speelt een heel album. Repetitie in de Studio volgt dezelfde setlists. Tijdens het spelen: veeg of tik ‹ › (of gebruik een bladomslagpedaal), het scherm blijft aan. Tik op de titel voor de lijst, transponeren en de duur van de set.</p>' +
+    '<p><b>Live:</b> tegel "Live" op het startscherm. Daar maak je setlists met nummers uit al je albums (je albums veranderen niet), of je speelt een heel album. Met <b>Repeteren</b> speelt de Studio de band bij die setlist. Tijdens het spelen: veeg of tik ‹ › (of gebruik een bladomslagpedaal: past het blad niet op het scherm, dan bladert het eerst naar beneden), het scherm blijft aan. Onderaan het blad staat wat er volgt. Tik op de titel voor de lijst, transponeren en de duur van de set.</p>' +
     '<p><b>Covers:</b> tegel "Covers" op het startscherm. Plak de tekst met akkoorden zoals je ze op een site vindt; de Songtool zet ze om. Met een capo speelt Repetitie in de juiste toon mee. Covers staan apart van je eigen nummers.</p>' +
     '<p><b>Writing in vier stappen:</b> Tekst · Vorm en akkoorden · Melodie (eerst het idee van begin tot einde, per sectie als je wil) · Klaar (tempo, feel, toonaard en vastzetten).</p>' +
     '<p><b>Voice memo:</b> tik in Fragmenten op 🎙 en zing, speel of spreek je idee in (of kies een bestand uit Dictafoon). De laptop (Blaasveld Studio) zet het om: woorden, toonaard, akkoorden als er een instrument meespeelt, de melodie als je alleen zingt, en een blad met de akkoorden boven de woorden. Met − ½ / + ½ transponeer je het.</p>' +
@@ -2974,10 +2978,25 @@ function lagMix(){   // één maat vóór tel 1 blijft erin, zodat een opmaat be
     return { blob: lagWav(m), duur: n / LAG_SR, raster: { tempo: lag.meta.bpm, maatsoort: lag.meta.maat + '/4', maat1_op: Math.round(voor * 10000) / 10000 } };
   });
 }
+// de zang alleen, op dezelfde plaats als in de mix: in Repetitie zingt Tom dan mee met zichzelf
+function lagZangSleutel(){ var t = lagTake(2); return t ? [t.id, lag.meta.lagen[2].schuif || 0, lag.meta.bpm, lag.meta.maat].join('|') : ''; }
+function lagZangWeg(){
+  var z = lag, t = lagTake(2), voor = z.meta.maat * lagTel(), van, sleutel = lagZangSleutel();
+  if (!t || z.meta.zangweg === sleutel) return Promise.resolve(false);
+  van = Math.round((-lagNul(2, t) - voor) * LAG_SR);
+  return lagGeluid(t).then(function(g){
+    var n = g.length - van, x = new Float32Array(Math.max(0, n)), i;
+    for (i = Math.max(0, van); i < g.length; i++) x[i - van] = g[i] / 32768;
+    var b = lagWav(x), pad = '/zang/' + z.s.id, info = { tempo: z.meta.bpm, maatsoort: z.meta.maat + '/4', maat1_op: Math.round(voor * 10000) / 10000, bytes: b.size };
+    return memoBewaar('zang-' + z.s.id, { blob: b, type: 'audio/wav', geupload: false, pad: pad + '.wav' }).then(function(){      // eerst het geluid, dan de gegevens: de Studio wacht tot beide kloppen
+      return memoBewaar('zang-' + z.s.id + '-info', { blob: new Blob([JSON.stringify(info)], { type: 'application/json' }), type: 'application/json', geupload: false, pad: pad + '.json' });
+    });
+  }).then(function(){ z.meta.zangweg = sleutel; return lagZet(lagSleutel('', z), z.meta).catch(function(){}); }).then(function(){ return true; });
+}
 function lagBewaar(){
   if (lagBezig()) return;
   var z = lag; z.start = true; lagTeken(); lagZeg('Samenvoegen…');
-  lagMix().then(function(m){
+  (z.meta.lagen[2].uit ? Promise.resolve() : lagZangWeg().catch(function(){ /* het idee zelf gaat voor */ })).then(lagMix).then(function(m){
     if (lag !== z) return;
     return bewaarMemo(m.blob, 'audio/wav', m.duur, null, null, m.raster).then(function(f){
       if (!f) { z.start = false; lagTeken(); return; }
@@ -3035,6 +3054,11 @@ function lagTeken(){
   z.vak.appendChild(el('div', { klasse: 'knoppen' }, [
     el('button', { tekst: luister ? '■ Stop' : '▶ Samen', disabled: !luister && (dicht || !(aan || lagRitmeSpeelt())), onclick: function(){ if (luister) lagStop(); else lagAlles(); } }),
     el('button', { klasse: 'primair', tekst: 'Bewaar als idee', disabled: dicht || !aan, onclick: lagBewaar }),
+    lagTake(2) ? el('button', { tekst: m.zangweg === lagZangSleutel() ? 'Zang staat in Repetitie' : 'Zang naar Repetitie', title: 'Je zang loopt dan mee als je dit nummer oefent met de band', disabled: dicht || m.zangweg === lagZangSleutel(), onclick: function(){
+      if (lagBezig()) return;
+      z.start = true; lagTeken(); lagZeg('Je zang klaarzetten…');
+      lagZangWeg().then(function(){ if (lag !== z) return; z.start = false; lagTeken(); lagZeg(verbonden() ? 'Je zang gaat naar Repetitie in de Studio.' : 'Je zang staat klaar en vertrekt zodra Dropbox verbonden is.'); sync(); }).catch(function(e){ lagFout(z, e); });
+    } }) : null,
     el('button', { klasse: 'plat', tekst: z.afstel ? 'Sluit afstellen' : 'Afstellen', disabled: dicht, onclick: function(){ z.afstel = !z.afstel; lagTeken(); } })]));
   if (!z.afstel) return;
   LAG_NAMEN.forEach(function(naam, i){
@@ -5603,6 +5627,7 @@ function coverKaart(id){
   openVel(s.title || '(naamloos)', [
     el('p', { klasse: 'zacht klein', tekst: coverMeta(s) || 'Nog geen artiest, toonaard of tempo' }),
     menuItem('▶', 'Spelen', 'Het blad op volledig scherm', nog(function(){ startLive({ id: COVERS, name: 'Covers', songIds: [id] }, id, true); })),
+    menuItem('♫', 'Repeteren', 'De Studio speelt de band (laptop, of thuis op dezelfde wifi)', nog(function(){ repeteer(id); })),
     menuItem('✎', 'Aanpassen', 'Tekst, akkoorden, toonaard, capo, tempo', nog(function(){ coverForm(id); })),
     menuItem('☰', 'Op een setlist', setsVan(id).map(function(l){ return l.name; }).join(', ') || 'Nog op geen enkele setlist', nog(function(){ songOpSet(id); })),
     menuItem('🖨', 'Afdrukken / PDF', null, nog(function(){ drukAf([db.songs[id]]); })),
@@ -5662,6 +5687,7 @@ function toonSetlist(sid, plek){
   openVel(l.name, [
     el('p', { klasse: 'zacht klein', tekst: setUitleg(l) }),
     el('div', { klasse: 'knoppen' }, [ids.length ? el('button', { klasse: 'primair', tekst: '▶ Live spelen', onclick: function(){ var x = zoekSet(sid); if (x) startLive(x); } }) : null,
+      ids.length ? el('button', { tekst: 'Repeteren', title: 'Met de band, in de Studio op de laptop', onclick: function(){ repeteer(ids[0], sid); } }) : null,
       el('button', { klasse: ids.length ? '' : 'primair', tekst: '＋ Nummers kiezen', onclick: function(){ kiesNummers(sid); } })]),
     el('div', { klasse: 'sl-lijst' }, ids.map(function(id, i){
       var s = db.songs[id];
@@ -5731,7 +5757,18 @@ function wakker(aan){
   if (aan) navigator.wakeLock.request('screen').then(function(w){ if (live) liveWake = w; else w.release().catch(function(){}); }).catch(function(){});
 }
 document.addEventListener('visibilitychange', function(){ if (live && document.visibilityState === 'visible') wakker(true); });
+function bladerLive(d){
+  var b = $('liveBlad'), m = live.blader, nu = m && m.i === live.i && Date.now() - m.t < 700 ? m.top : b.scrollTop;      // nog aan het schuiven: tel verder vanaf waar je naartoe gaat
+  var over = d > 0 ? b.scrollHeight - b.clientHeight - nu : nu;
+  if (over < 24 || getComputedStyle(b).overflowY === 'hidden') return naarLive(d);
+  live.blader = { i: live.i, t: Date.now(), top: nu + d * Math.min(over, b.clientHeight * 0.8) };
+  b.scrollTo({ top: live.blader.top, behavior: 'smooth' });
+}
 function naarLive(d){ if (!live) return; var j = live.i + d; if (j < 0 || j >= live.ids.length) return; live.i = j; tekenLive(); }
+function repeteer(id, sid){
+  var a = el('a', { href: ((studio && studio.lan_url) || STUDIO_ADRES) + '/?een=1#/repetitie/' + id + (sid ? '/' + sid : ''), target: STUDIO_TAB, rel: MOBIEL ? 'noopener' : null });
+  document.body.appendChild(a); a.click(); a.remove(); naarStudio();
+}
 function setDuur(ids){
   var t = 0, zonder = 0; ids.forEach(function(id){ var d = liveDuur(db.songs[id]); if (d) t += d; else zonder++; });
   if (!t) return '';
@@ -5744,9 +5781,14 @@ function tekenLive(){
   kop.appendChild(el('button', { klasse: 'd-nav', tekst: '‹', 'aria-label': 'Vorig nummer', disabled: live.i === 0 ? 'disabled' : null, onclick: function(){ naarLive(-1); } }));
   kop.appendChild(el('div', { klasse: 'live-mid', onclick: liveLijst }, [
     el('b', { tekst: (live.i + 1) + '/' + n + ' · ' + (s.title || '(naamloos)') }),
-    el('span', { klasse: 'zacht klein', tekst: [s.capo ? 'capo ' + s.capo : null, s.key ? transponeer(s.key, tr, s.key) : null, s.bpm ? s.bpm + ' BPM' : null, volg ? 'daarna: ' + (volg.title || '(naamloos)') : 'laatste nummer'].filter(Boolean).join(' · ') })]));
+    el('span', { klasse: 'zacht klein', tekst: [s.capo ? 'capo ' + s.capo : null, s.key ? transponeer(s.key, tr, s.key) : null, s.bpm ? s.bpm + ' BPM' : null, volg ? 'daarna: ' + (volg.title || '(naamloos)') + ((volg.capo || 0) !== (s.capo || 0) ? (volg.capo ? ' (capo ' + volg.capo + ')' : ' (zonder capo)') : '') : 'laatste nummer'].filter(Boolean).join(' · ') })]));
+  var bp = parseFloat(String(s.bpm || '').replace(',', '.'));
+  if (bp >= 30 && bp <= 300) kop.children[2].lastChild.insertBefore(el('i', { klasse: 'live-tel', 'aria-hidden': 'true', style: 'animation-duration:' + (60 / bp).toFixed(4) + 's' }), kop.children[2].lastChild.firstChild);
   kop.appendChild(el('button', { klasse: 'd-nav', tekst: '›', 'aria-label': 'Volgend nummer', disabled: live.i === n - 1 ? 'disabled' : null, onclick: function(){ naarLive(1); } }));
-  var blad = $('liveBlad'); blad.innerHTML = bladHtml(s, tr); blad.scrollTop = 0; pasIn(blad);
+  var blad = $('liveBlad'); blad.innerHTML = bladHtml(s, tr); blad.scrollTop = 0;
+  if (volg) (blad.querySelector('.blad') || blad).appendChild(el('p', { klasse: 'live-daarna' }, [el('span', { tekst: 'Daarna ' }), el('b', { tekst: volg.title || '(naamloos)' }),
+    el('span', { tekst: [volg.capo ? 'capo ' + volg.capo : s.capo ? 'zonder capo' : null, volg.bpm ? volg.bpm + ' BPM' : null].filter(Boolean).map(function(x){ return ' · ' + x; }).join('') })]));
+  pasIn(blad);
 }
 function liveLijst(){
   var id = live.ids[live.i], tr = live.tr[id] || 0, s = db.songs[id];
@@ -5757,6 +5799,7 @@ function liveLijst(){
       el('span', { klasse: 'toon' + (tr ? ' acc' : ''), tekst: s.key ? transponeer(s.key, tr, s.key) : (tr ? (tr > 0 ? '+' : '') + tr : '0') }),
       el('button', { klasse: 'chip sectie', tekst: '+', onclick: function(){ zetTr(1); } })]),
     setDuur(live.ids) ? el('p', { klasse: 'zacht klein', tekst: 'Set ' + setDuur(live.ids) }) : null,
+    ROL === 'vol' ? menuItem('♫', 'Repeteer dit nummer', 'De Studio speelt de band', function(){ repeteer(id, live.album.id); }) : null,
     el('div', { klasse: 'd-lijst' }, live.ids.map(function(x, i){
       var t = db.songs[x], d = liveDuur(t);
       return el('button', { klasse: 'd-rijknop' + (i === live.i ? ' actief' : ''), onclick: function(){ sluitVel(); live.i = i; tekenLive(); } }, [
@@ -5774,8 +5817,9 @@ function liveLijst(){
   document.addEventListener('keydown', function(e){
     if (!live || $('vel').classList.contains('open')) return;
     if (e.key !== 'Escape' && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test((e.target || {}).tagName)) return;
-    if (/^(ArrowRight|PageDown|ArrowDown| )$/.test(e.key)) { e.preventDefault(); naarLive(1); }
-    else if (/^(ArrowLeft|PageUp|ArrowUp)$/.test(e.key)) { e.preventDefault(); naarLive(-1); }
+    if (/^(PageDown|ArrowDown| )$/.test(e.key)) { e.preventDefault(); if (!e.repeat) bladerLive(1); }
+    else if (/^(PageUp|ArrowUp)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) bladerLive(-1); }
+    else if (/^(ArrowRight|ArrowLeft)$/.test(e.key)) { e.preventDefault(); naarLive(e.key === 'ArrowRight' ? 1 : -1); }
     else if (e.key === 'Escape') stopLive();
   });
   window.addEventListener('resize', function(){ if (live) pasIn($('liveBlad')); });
