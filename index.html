@@ -1824,6 +1824,32 @@ body.k-open{ overflow:hidden; }
 .k-paar + select{ margin-top:12px; }
 
 .k-dank summary{ min-height:44px; display:flex; align-items:center; cursor:pointer; }
+
+/* het bandlid: de baslijn laten voorspelen */
+.k-bas{ flex:none; display:flex; flex-wrap:wrap; gap:8px; } .k-bas p{ display:none; flex:1 1 100%; margin:0; font-size:13.5px; line-height:1.4; color:var(--oc-dim); } .k-voorspeelt .k-bas p{ display:block; }
+.k-basknop,.k-traag{ min-height:48px; border-radius:14px; border:1px solid rgba(255,184,103,.55); background:rgba(255,184,103,.1); color:#ffd9ab; font-size:16px; font-weight:600; }
+.k-basknop{ flex:1; min-width:0; } .k-traag{ flex:none; padding:0 18px; }
+.k-basknop.aan{ background:#ffb867; border-color:#ffb867; color:#1a120a; } .k-traag.aan{ border-color:#ffb867; box-shadow:inset 0 0 0 1px #ffb867 !important; }
+.k-basknop:disabled{ opacity:.55; background:none; border-color:var(--oc-line); color:var(--oc-dim); font-size:14px; }
+@media (min-width:760px){ .k-bas p{ font-size:16px; } }
+@media (max-height:700px){ .k-basknop,.k-traag{ min-height:40px; font-size:14px; } .k-voorspeelt .k-bas p{ display:none; } }   /* kleine of gekantelde telefoon: het blad gaat voor */
+@media (max-height:600px){ .k-scherm{ gap:6px; } .k-stroom,.k-scherm .k-blok{ height:40px; } .k-sectie{ font-size:24px; } .k-akkoord{ font-size:52px; } .k-scherm .k-knop{ min-height:44px; } }
+/* het startscherm van het bandlid */
+.b-top{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:20px; } .b-top .d-verder{ margin:0; min-height:62px; text-align:left; padding-left:14px; padding-right:12px; } .b-top b{ font-size:17px; white-space:nowrap; } .b-top .klein{ font-family:var(--oc-sans); }
+.b-top .d-verder.nieuw{ border-color:#ffb867; background:linear-gradient(170deg,rgba(226,166,98,.2),var(--oc-panel)); }
+.b-thuis .b-onder{ margin:-8px 0 16px; }
+/* Signaal van het bandlid: dezelfde look als Toms Signaal */
+.sgn{ position:fixed; inset:0; z-index:40; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; background:#11130e radial-gradient(120% 60% at 50% -12%,rgba(226,166,98,.2),rgba(226,166,98,.05) 45%,transparent 70%) no-repeat; color:#f2ecdc; line-height:1.55; }
+.sgn-in{ max-width:640px; margin:0 auto; padding:calc(8px + var(--top)) 16px calc(40px + var(--bot)); }
+.sgn .sgn-terug{ min-height:44px; margin-left:-12px; padding:0 12px; background:none; border:0; box-shadow:none; color:#d5a173; font-size:16px; }
+.sgn h1{ margin:4px 0 0; font:450 46px/1.05 var(--oc-serif); letter-spacing:-.015em; color:#f6e7cf; } .sgn .sgn-sub{ margin:6px 0 4px; color:#b3b8a3; }
+.sgn section,.sgn details{ background:linear-gradient(180deg,#1d2118,#171a13); border:1px solid #2f3627; border-radius:16px; padding:18px 18px 8px; margin:14px 0; }
+.sgn h2{ margin:0 0 10px; font:500 1.5rem/1.2 var(--oc-serif); color:#f6e7cf; }
+.sgn ol{ list-style:none; margin:0; padding:0; counter-reset:d; } .sgn li{ counter-increment:d; display:grid; grid-template-columns:28px 1fr; gap:12px; position:relative; padding-bottom:12px; }
+.sgn li::before{ content:counter(d); width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid #d5a173; color:#e8c3a0; font-weight:600; font-size:.82rem; }
+.sgn li:not(:last-child)::after{ content:""; position:absolute; left:13.5px; top:30px; bottom:2px; border-left:1px solid #343c2b; }
+.sgn b{ color:#f1cfa6; font-weight:600; } .sgn .sgn-let{ margin:2px 0 10px; padding:11px 14px; border:1px solid rgba(213,161,115,.22); border-radius:12px; background:rgba(213,161,115,.07); color:#b3b8a3; font-size:.92rem; }
+.sgn summary{ min-height:44px; margin:-10px 0; display:flex; align-items:center; cursor:pointer; color:#d5a173; font-weight:600; list-style:none; } .sgn summary::before{ content:"▸"; margin-right:8px; } .sgn summary::-webkit-details-marker{ display:none; } .sgn details[open] summary::before{ content:"▾"; } .sgn details[open] summary{ margin-bottom:4px; } .sgn details p{ margin:0 0 10px; font-size:.95rem; color:#dcd8c8; }
 }
 </style>
 </head>
@@ -4842,7 +4868,7 @@ function bSchets(s){
 }
 // ---------- het startscherm van het bandlid: kiezen wat je speelt ----------
 var bThuis = true, bRepKlaar = null;
-var B_NIEUWS = { id: 'repeteren-1', titel: 'Nieuw: repeteer met een volledige band', tekst: 'Drums, keys en gitaar spelen live mee, op jouw tempo. Jij speelt de bas. Tik op een deel om erheen te springen, laat het herhalen, of begin traag. En met „Neem op” neem je jezelf op terwijl de band speelt.' };
+var B_SIGNAAL = 'baslijn-1';   // verhoog na iets nieuws: dan licht Signaal weer op
 var B_IOS = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function bNaarHuis(){ if (bop) return toast('Stop eerst je opname'); bThuis = true; bRunsModus = false; bSpelerStop(); bToon(); }
 function bUitnodiging(tekst){   // de link uit de uitnodiging; geeft false als er geen in staat
@@ -4866,6 +4892,7 @@ function bThuisToon(){
     v.appendChild(el('p', { tekst: verbonden() ? 'Nog één ding: de uitnodiging van Tom.' : 'Open de uitnodiging die je van Tom kreeg, of plak ze hier.' }));
     v.appendChild(el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Plak de uitnodiging', onclick: function(){ var t = prompt('Plak de link van Tom:', ''); if (t === null) return; if (bUitnodiging(t)) { bToon(); bandSync(); } else alert('Dit is geen uitnodiging van Tom. Kopieer de volledige link.'); } }),
       verbonden() ? null : el('button', { tekst: 'Ik was al eens verbonden', onclick: toonSync })]));
+    v.appendChild(el('button', { klasse: 'plat', tekst: 'Hoe werkt het? Lees Signaal', onclick: bSignaal }));
     return;
   }
   if (!verbonden()) {
@@ -4878,17 +4905,21 @@ function bThuisToon(){
     ] : [bStap(1, 'Verbind met je eigen Dropbox', 'Een gratis account volstaat. Je notities en opnames komen daar terecht. Tom ziet enkel wat je zelf deelt.', el('button', { klasse: 'primair', tekst: 'Verbind met Dropbox', onclick: toonSync })), bStap(2, 'Kies een nummer en speel', 'Alle nummers die Tom deelt, staan dan hier.')];
     v.appendChild(el('ol', { klasse: 'b-stappen' }, stappen));
     if (app) v.appendChild(el('button', { klasse: 'plat', tekst: 'Liever gewoon in de browser', onclick: function(){ ui.bandGeenApp = 1; lsSet(UI_KEY, ui); bToon(); } }));
+    v.appendChild(el('button', { klasse: 'plat', tekst: 'Hoe werkt het? Lees Signaal', onclick: bSignaal }));
     return;
   }
-  if (ui.bandNieuws !== B_NIEUWS.id) v.appendChild(el('div', { klasse: 'b-nieuws', role: 'status' }, [el('b', { tekst: B_NIEUWS.titel }), el('p', { tekst: B_NIEUWS.tekst }),
-    el('button', { tekst: 'Begrepen', onclick: function(){ ui.bandNieuws = B_NIEUWS.id; lsSet(UI_KEY, ui); bToon(); } })]));
+  var nieuw = ui.bandSignaal !== B_SIGNAAL;
+  function kaart(klasse, titel, onder, fn){ return el('button', { klasse: 'd-verder ' + klasse, onclick: fn }, [el('span', { klasse: 'd-groei' }, [el('b', { tekst: titel }), el('span', { klasse: 'zacht klein', tekst: onder })])]); }
+  v.appendChild(el('div', { klasse: 'b-top' }, [
+    kaart('b-signaal' + (nieuw ? ' nieuw' : ''), 'Signaal', nieuw ? 'Eerst even lezen' : 'Zo werkt het', bSignaal),
+    kaart('b-mijne', 'Mijn opnames', aantal ? aantal + (aantal === 1 ? ' opname' : ' opnames') : 'Nog geen', mijnOpnames)]));
   if (!al.some(function(a){ return a.songIds.length; })) { v.appendChild(el('p', { klasse: 'zacht', tekst: syncFout ? 'Ophalen lukt niet: ' + syncFout : bSyncBezig || !bstof.band ? 'De nummers worden opgehaald…' : 'Tom deelt nog geen nummers.' })); }
   else {
     v.appendChild(el('h2', { klasse: 'd-vraag', tekst: 'Wat spelen we?' }));
+    v.appendChild(el('p', { klasse: 'zacht b-onder', tekst: 'Tik op een nummer. De band speelt, jij speelt de bas.' }));
     if (!kamerStof) v.appendChild(el('p', { klasse: 'zacht klein', tekst: 'De band is nog onderweg. Tekst en akkoorden staan er al.' }));
     al.forEach(function(a){ if (!a.songIds.length) return; if (al.length > 1) v.appendChild(el('h3', { klasse: 'd-album', tekst: a.name })); v.appendChild(kamerRijen(a.songIds, a.name, bOpen)); });
   }
-  v.appendChild(el('button', { klasse: 'd-verder b-mijne', onclick: mijnOpnames }, [el('span', { klasse: 'd-groei' }, [el('b', { tekst: 'Mijn opnames' }), el('span', { klasse: 'zacht klein', tekst: aantal ? aantal + (aantal === 1 ? ' opname' : ' opnames') : 'Neem een idee op' })]), el('span', { klasse: 'zacht', tekst: '›' })]));
 }
 function bRepVel(x){
   var stand = el('b'), sp = tweeSporen({ haal: function(){ return bBlob(x); }, schuif: function(){ return x.rep.schuif || 0; }, wie: 'Jij' });
@@ -4898,11 +4929,56 @@ function bRepVel(x){
   openVel(x.songTitel || 'Je opname', [
     el('p', { klasse: 'zacht klein', tekst: kRepNaam(x.rep) + ' · ' + wanneer(x.created) }),
     x.rep.let ? el('div', { klasse: 'melding fout', tekst: x.rep.let }) : null, sp,
+    el('p', { klasse: 'zacht klein', tekst: 'Loop je niet gelijk met de band? Schuif je bas:' }),
     el('div', { klasse: 'b-schuif' }, [el('button', { klasse: 'chip sectie', tekst: '◂ vroeger', onclick: function(){ schuif(-10); } }), stand, el('button', { klasse: 'chip sectie', tekst: 'later ▸', onclick: function(){ schuif(10); } })]),
     el('div', { klasse: 'knoppen' }, [
       el('button', { klasse: x.gedeeld ? 'aan-gedeeld' : 'primair', tekst: x.gedeeld ? '✓ Bij Tom' : 'Stuur naar Tom', onclick: function(){ bDeel(x, !x.gedeeld); if (!x.gedeeld || bdb.tomWeet) bRepVel(x); } }),
       el('button', { tekst: kamer ? 'Nog een keer' : 'Sluit', onclick: sluitVel }),
       x.gedeeld ? null : el('button', { klasse: 'gevaar', tekst: 'Weg ermee', onclick: function(){ if (!confirm('Deze opname uit je lijst halen?')) return; bdb.deleted[x.id] = Date.now(); x.updated = Date.now(); bWijzig(); sluitVel(); if (!kamer) bToon(); } })])]);
+}
+
+// ---------- Signaal van het bandlid: hoe zijn app werkt, in de look van Toms Signaal ----------
+function bSignaal(){
+  if (ui.bandSignaal !== B_SIGNAAL) { ui.bandSignaal = B_SIGNAAL; lsSet(UI_KEY, ui); if (bThuis) bToon(); }
+  function kaart(titel, stappen, letop){ return '<section><h2>' + titel + '</h2><ol><li><span>' + stappen.join('</span></li><li><span>') + '</span></li></ol>' + (letop ? '<p class="sgn-let">' + letop + '</p>' : '') + '</section>'; }
+  var vak = el('div', { klasse: 'sgn', role: 'dialog', 'aria-label': 'Signaal' });
+  vak.innerHTML = '<div class="sgn-in"><button type="button" class="sgn-terug">‹ Terug</button><h1>Signaal</h1><p class="sgn-sub">Blaasveld Studio voor de baspartij, in het kort.</p>' +
+    kaart('Eén keer koppelen', [
+      'Open de <b>uitnodiging</b> van Tom.',
+      'Op iPhone of iPad: tik op Deel, kies <b>Zet op beginscherm</b> en open de app daarvandaan.',
+      'Tik op <b>Verbind met Dropbox</b>. Een gratis account volstaat.'],
+      'Daarna komen de nummers binnen. Wat je één keer speelde, werkt ook zonder internet.') +
+    kaart('Repeteren', [
+      'Tik op een nummer en dan op <b>Start</b>. De band speelt, jij speelt de bas.',
+      'Tik bovenaan op een deel om erheen te gaan. <b>Blijf hier</b> herhaalt het.',
+      '<b>−</b> en <b>+</b> maken het trager of sneller. Onder <b>Meer</b> staan de volumes en de click.']) +
+    kaart('De baslijn horen', [
+      'Tik op <b>Laat de bas horen</b>: de bas speelt voor, luider dan de rest.',
+      '<b>Blijf hier</b> herhaalt een deel, <b>Trager</b> zet het op driekwart.',
+      'Tik op <b>Nu zelf spelen</b>: de bas is weg en jij neemt over.'],
+      'Gebruik een koptelefoon: de speaker van een telefoon laat lage noten amper horen.') +
+    kaart('Een andere producer', [
+      'Tik op de knop onder de naam van het deel: <b>Kies een producer</b>.',
+      'Elke producer laat de band anders spelen, ook de bas. De band speelt gewoon door.'],
+      'Zo krijg je bij hetzelfde nummer telkens een ander idee. Akkoorden en vorm blijven.') +
+    kaart('Jezelf opnemen', [
+      'Doe een koptelefoon <b>met een draad</b> in. Draadloos loopt achter.',
+      'De eerste keer meet de app je toestel: koptelefoon nog uit, volume open, even stil.',
+      'Tik op <b>Neem op</b>. De bas van de band staat dan uit. Tik op <b>Stop</b> als je klaar bent.'],
+      'De micro moet meedoen: sta dat toe als je toestel het vraagt.') +
+    kaart('Naar Tom sturen', [
+      'Na het stoppen beluister je jezelf met de band.',
+      'Tik op <b>Stuur naar Tom</b>.',
+      'Alleen de eerste keer: vul je naam in en stuur Tom de link die de app maakt.'],
+      'Alles wat je opnam, vind je terug onder <b>Mijn opnames</b>.') +
+    '<details><summary>Blad, notities en meespelen</summary>' +
+    '<p><b>Blad</b> toont tekst en akkoorden. Jij kan niets wijzigen; transponeren en „Passend” gelden enkel voor jou.</p>' +
+    '<p><b>Maten</b> toont de akkoorden per maat.</p>' +
+    '<p><b>✎ Runs</b>: zet de knop aan en tik op een regel of maat om er een aanwijzing bij te zetten. <b>🎛 Sound</b> bewaart per nummer je klank en een notitie.</p>' +
+    '<p><b>Meespelen</b> staat er enkel als Tom een opname deelt: je speelt dan op de echte opname, met ↻ voor herhalen en 85% of 75% om trager te gaan. Met „Neem je partij op” maak je een partij die Tom in het nummer kan zetten.</p>' +
+    '</details></div>';
+  document.body.appendChild(vak);
+  vak.querySelector('.sgn-terug').addEventListener('click', function(){ vak.remove(); });
 }
 
 function vervang(id){ var o = $(id), n = o.cloneNode(true); o.parentNode.replaceChild(n, o); return n; }
@@ -4972,7 +5048,7 @@ function bToon(){
     balk.appendChild(el('button', { klasse: 'chip sectie' + (bRunsModus ? ' aan' : ''), tekst: '✎ Runs', title: 'Tik op een regel of maat om er een run of aanwijzing bij te zetten', onclick: function(){
       bRunsModus = !bRunsModus; bToon(); if (bRunsModus) toast('Tik op een regel' + (zicht === 'maten' ? ' of maat' : '') + ' om er een run bij te noteren'); } }));
     balk.appendChild(el('button', { klasse: 'chip sectie' + (n && (n.tekst || n.sound) ? ' acc' : ''), tekst: '🎛 Sound', title: 'Sound & notitie', onclick: bNotitie }));
-    if (!speelt) balk.appendChild(el('button', { klasse: 'chip sectie', tekst: '🎙 Opnemen', onclick: function(){ opnemen(null); } }));
+    if (!speelt && !kamerNummer(bHuidig)) balk.appendChild(el('button', { klasse: 'chip sectie', tekst: '🎙 Opnemen', onclick: function(){ opnemen(null); } }));
   }
   if (zicht === 'blad') {
     balk.appendChild(el('button', { klasse: 'chip sectie', tekst: '−', onclick: function(){ zetTr(-1); } }));
@@ -5470,9 +5546,16 @@ function bPartijVel(x){
 function bDeel(x, aan){
   if (aan && !bNaam()) return;
   x.gedeeld = aan; x.updated = Date.now(); bWijzig(); if (!bop) bToon();
-  if (aan && !bdb.tomWeet) openVel('Nog één ding', [el('p', { tekst: 'Je partij staat klaar. Stuur Tom één keer deze link, dan ziet hij vanaf nu alles wat je deelt.' }), el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Link naar Tom sturen', onclick: bLinkVoorTom })])]);
+  if (aan && !bdb.tomWeet) bEersteKeer();
   else if (aan) toast('Verstuurd naar Tom');
 }
+function bEersteKeer(){
+  var knop = el('button', { klasse: 'primair', disabled: 'disabled', tekst: 'Link maken…', onclick: function(){ bStuurLink(); sluitVel(); } });
+  openVel('Nog één ding', [el('p', { tekst: 'Stuur Tom één keer deze link. Daarna komt alles wat je deelt vanzelf bij Tom.' }), el('div', { klasse: 'knoppen' }, [knop])]);
+  schrijfGedeeld(true).then(function(){ return bLink || maakDeelLink('/Gedeeld'); }).then(function(link){ bLink = link; knop.disabled = false; knop.textContent = 'Stuur de link naar Tom'; })
+    .catch(function(e){ knop.textContent = 'Link maken lukt niet: ' + scopeFout(e); });
+}
+function bStuurLink(){ bdb.tomWeet = true; bWijzig(); deel('Blaasveld Studio – ' + bdb.naam, 'Open dit in je app om te zien wat ik deel:', basisUrl() + '#bandlid=' + encodeURIComponent(bLink) + '&naam=' + encodeURIComponent(bdb.naam)); }
 function bNaam(){
   if (!bdb.naam) { var n = prompt('Je naam (zo ziet Tom van wie het komt):', ''); if (!n || !n.trim()) return ''; bdb.naam = n.trim(); bWijzig(); }
   return bdb.naam;
@@ -5505,7 +5588,7 @@ function bandMemoBewaar(blob, mime, duur, bestaand, naam, song){
 function mijnOpnames(){
   var lijst = bdb.memos.filter(function(x){ return !bdb.deleted[x.id]; });
   openVel('Mijn opnames', [
-    el('div', { klasse: 'knoppen', style: 'margin:0 0 10px' }, [el('button', { klasse: 'primair', tekst: '🎙 Nieuwe opname', onclick: function(){ sluitVel(); opnemen(null); } })]),
+    el('div', { klasse: 'knoppen', style: 'margin:0 0 10px' }, [el('button', { klasse: 'primair', tekst: '🎙 Idee opnemen (zonder band)', onclick: function(){ sluitVel(); opnemen(null); } })]),
     lijst.length ? null : el('p', { klasse: 'zacht', tekst: 'Nog geen opnames.' })].concat(lijst.map(function(x){
     var speler = el('div');
     return el('div', { klasse: 'frag' }, [
@@ -5525,18 +5608,9 @@ function bandMenu(){
   openVel('Menu', [
     menuItem('🎙', 'Mijn opnames', bdb.memos.length ? bdb.memos.length + ' opname(s)' : 'Neem een idee op', mijnOpnames),
     menuItem('↗', 'Link voor Tom', 'Stuur hem één keer: dan ziet hij wat jij deelt', bLinkVoorTom),
-    menuItem('🖨', 'Afdrukken / PDF', 'Dit nummer', function(){ var s = bSongs()[bHuidig]; if (s) drukAf([s]); }),
+    bThuis ? null : menuItem('🖨', 'Afdrukken / PDF', 'Dit nummer', function(){ var s = bSongs()[bHuidig]; if (s) drukAf([s]); }),
     menuItem('☁', 'Synchronisatie', syncUitleg(), toonSync),
-    menuItem('?', 'Hulp', null, function(){ openVel('Hulp', [el('div', { klasse: 'help', html:
-      '<p><b>Repeteren</b>: tik op een nummer. De band speelt live, jij speelt de bas. Tik op een deel om erheen te gaan (nog een tik: meteen op de volgende maat), <b>Blijf hier</b> herhaalt het. Onder <b>Meer</b> staan de volumes, de click en „Traag beginnen”. Wil je de baslijn horen? Zet <b>Bas</b> aan.</p>' +
-      '<p><b>Neem op</b> (in Repeteren): je hoort jezelf daarna samen met de band, elk met een eigen volume. Gebruik een koptelefoon met een draad.</p>' +
-      '<p><b>Blad</b>: tekst en akkoorden van Tom (je kan niets wijzigen; transponeren en "Passend" gelden enkel voor jou).</p>' +
-      '<p><b>Maten</b>: de akkoorden per maat, per sectie. Tik op een maat om daar te beginnen spelen.</p>' +
-      '<p><b>Meespelen</b>: op Toms echte opname. Je ziet groot waar je bent en wat erna komt. Tik op een deel om ernaartoe te springen, ↻ herhaalt het deel, 85% / 75% is trager zonder dat de toonhoogte verandert. Wat je één keer beluisterde, werkt daarna ook offline.</p>' +
-      '<p><b>Je partij opnemen</b> (in Meespelen): deze kan Tom in de Studio in het nummer zetten. Koptelefoon met een draad op, en tik op "Neem je partij op". Staat ↻ aan, dan neem je enkel dat deel op. Nam je elders op? Kies "Bestand".</p>' +
-      '<p><b>🎛 Sound & notitie</b>: per nummer je sound (versterker, pedalen, instellingen) en een notitie; ze staan bovenaan het nummer.</p>' +
-      '<p><b>✎ Runs</b>: zet de knop aan en tik op een regel (Blad) of een maat (Maten) om er een run of aanwijzing bij te noteren.</p>' +
-      '<p>Notities, runs en <b>opnames</b> zijn van jou, op al je toestellen. Een opname deel je met Tom met "Deel met Tom".</p>' })]); })]);
+    menuItem('?', 'Signaal', 'Zo werkt de app', function(){ sluitVel(); bSignaal(); })]);
 }
 function schrijfGedeeld(altijd){
   var items = bdb.memos.filter(function(x){ return x.gedeeld && !bdb.deleted[x.id]; });
@@ -6907,16 +6981,46 @@ function kNogTeLaden(n){   // hoeveel MB moet er nog van internet komen?
 }
 
 // ---------- wie speelt er mee? per toestel onthouden; een bassist speelt de bas zelf ----------
-function kSpelers(){
+function kEigen(){   // wat dit toestel onthoudt
   ui.kamer = ui.kamer || {};
-  var u = {}; ['drums', 'bas', 'keys', 'gitaar', 'click'].forEach(function(k){ u[k] = Object.assign({ studio: k !== 'click' && !(k === 'bas' && ROL === 'band'), volume: 1 }, ui.kamer[k]); });
+  var u = {}; ['drums', 'bas', 'keys', 'gitaar', 'click'].forEach(function(k){ u[k] = Object.assign({ studio: k !== 'click', volume: 1 }, ui.kamer[k]); });
+  if (ROL === 'band') u.bas = { studio: false, volume: 1 };      // die speelt Robbe zelf; voorspelen is een tijdelijke stand
   u.zang = { studio: false, volume: 1 };
   return u;
 }
+function kSpelers(){   // en wat er nu klinkt: speelt de bas voor, dan staat ze vooraan en de rest wat achteruit
+  var u = kEigen();
+  if (kamer && kamer.basVoor) {
+    u.bas = { studio: true, volume: 1.5 };
+    ['drums', 'keys', 'gitaar'].forEach(function(k){ u[k] = { studio: u[k].studio, volume: u[k].volume * 0.6 }; });
+  }
+  return u;
+}
 function kZetLid(k, studio, volume){
-  var x = kSpelers()[k]; x.studio = studio; if (volume != null) x.volume = volume;
+  var x = kEigen()[k]; x.studio = studio; if (volume != null) x.volume = volume;
   ui.kamer[k] = x; lsSet(UI_KEY, ui);
-  if (kamer && kamer.band) { kamer.band.spelers[k] = x; kamer.band.zetVolumes(); }
+  if (kamer && kamer.band) { kamer.band.spelers[k] = kSpelers()[k]; kamer.band.zetVolumes(); }
+}
+function kZetSpelers(){ var b = kamer && kamer.band; if (b) { Object.assign(b.spelers, kSpelers()); b.zetVolumes(); } }
+
+// ---------- de baslijn laten voorspelen (bandlid) ----------
+function kBas(){
+  var z = kamer; if (!z.klaar || z.opn) return;
+  if (z.basVoor) { kBasUit(); return kVers(); }
+  z.basVoor = true; kZetSpelers();
+  if (!z.band.speelt) kSpeel(); else kVers();
+}
+function kBasUit(){   // zelf weer spelen: bas uit, de rest terug, en het tempo van voor „Trager”
+  var z = kamer; if (!z || !z.basVoor) return;
+  z.basVoor = false; if (z.traagVan) kTraag();
+  kZetSpelers();
+}
+function kTraag(){
+  var z = kamer; if (!z.klaar) return;
+  z.band.opbouw = null;
+  if (z.traagVan) { z.band.zetTempo(z.traagVan); z.traagVan = 0; }
+  else { z.traagVan = z.band.tempo; z.band.zetTempo(Math.round(z.n.tempo * 0.75)); }
+  kVers();
 }
 
 // ---------- het scherm ----------
@@ -6929,7 +7033,7 @@ function kamerOpen(id, rij, naam){
   if (!kamerCtx || kamerCtx.state === 'closed') kamerCtx = new AC({ latencyHint: 'playback' });
   kamerCtx.resume();
   if (kamer) kamerStop(); else kamerBouw();
-  kamer.rij = rij || [id]; kamer.setnaam = naam || ''; kamer.id = id; kamer.einde = false; kamer.fout = '';
+  kamer.basVoor = false; kamer.traagVan = 0; kamer.rij = rij || [id]; kamer.setnaam = naam || ''; kamer.id = id; kamer.einde = false; kamer.fout = '';
   kamer.ctx = kamerCtx; kamer.band = null; kamer.n = null;
   var hier = kamer, beurt = kamer.beurt = (kamer.beurt || 0) + 1;      // intussen een ander nummer gekozen of gesloten? dan niets meer doen
   kamerLees().then(function(){ if (kamer !== hier || hier.beurt !== beurt) return; var n = kamerNummer(id); if (n) kamerLaad(id); else return kamerHaal().then(function(){ if (kamer === hier && hier.beurt === beurt) { if (kamerNummer(id)) kamerLaad(id); else kamerZeg('Dit nummer staat nog niet klaar. De laptop zet het klaar zodra ze aanstaat.'); } }); })
@@ -6971,7 +7075,7 @@ function kKnop(tekst, klasse, fn, titel){ return el('button', { klasse: 'k-knop 
 function kAkk(n, a){ return ROL === 'band' && n.capo ? transponeer(a, n.capo, n.toon) : a; }   // een bassist leest wat er klinkt, niet Toms greep met capo
 function kamerLaad(id){
   var z = kamer, n = kMet(id), teken = z.teken = (z.teken || 0) + 1;
-  z.id = id; z.n = n; z.einde = false; if (ROL !== 'band' && db.songs[id]) { ui.verder = id; lsSet(UI_KEY, ui); }
+  z.id = id; z.n = n; z.einde = false; z.traagVan = 0; if (ROL !== 'band' && db.songs[id]) { ui.verder = id; lsSet(UI_KEY, ui); }
   kamerTeken();
   z.band = new Begeleiding.Band(z.ctx, kKlank); z.band.sets = {}; z.band.zetUitgang('stereo'); z.band.zetGevoel(kGevoel());
   Object.assign(z.band.spelers, kSpelers()); z.band.zetVolumes(true); kLuister(z.band);
@@ -6984,7 +7088,7 @@ function kamerLaad(id){
 function kProducer(){   // wie zit er aan de knoppen? de band speelt door en wisselt zodra de klanken er zijn
   var nu = kWie(kamer.id);
   if (kamer.opn) return toast('Stop eerst je opname');
-  openVel('Wie zit er aan de knoppen?', [el('p', { klasse: 'zacht', tekst: 'De producer bepaalt hoe de band dit nummer speelt. De akkoorden en de vorm blijven.' })].concat(kProducers().map(function(p){
+  openVel('Wie zit er aan de knoppen?', [el('p', { klasse: 'zacht', tekst: ROL === 'band' ? 'Elke producer laat de band anders spelen, ook de baslijn. De akkoorden en de vorm blijven.' : 'De producer bepaalt hoe de band dit nummer speelt. De akkoorden en de vorm blijven.' })].concat(kProducers().map(function(p){
     return el('button', { klasse: 'd-rijknop k-prodkeuze' + (p.id === nu ? ' nu' : ''), 'aria-pressed': p.id === nu, onclick: function(){ sluitVel(); kKiesProducer(p.id); } }, [el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: p.naam }), p.kort ? el('span', { klasse: 'zacht klein', tekst: p.kort }) : null])]);
   })));
 }
@@ -7036,9 +7140,13 @@ function kamerTeken(){
   d.appendChild(el('div', { klasse: 'k-midden' }, [
     el('div', { klasse: 'k-nu' }, [el('div', { klasse: 'k-waar' }, [v.sectie = el('div', { klasse: 'k-sectie' }), v.teller = el('div', { klasse: 'k-teller' }), kProducers().length && n.anders ? v.prod = el('button', { type: 'button', klasse: 'k-prod', title: 'Wie zit er aan de knoppen?', onclick: kProducer }) : null]), el('div', { klasse: 'k-klank' }, [v.akkoord = el('div', { klasse: 'k-akkoord' }), v.straks = el('div', { klasse: 'k-straks' })]), v.lampen]),
     v.blad = el('div', { klasse: 'k-blad' })]));
+  if (ROL === 'band') d.appendChild(el('div', { klasse: 'k-bas' }, [
+    v.bas = el('button', { type: 'button', klasse: 'k-basknop', onclick: kBas }, [v.basTekst = el('span')]),
+    v.traag = el('button', { type: 'button', klasse: 'k-traag', tekst: 'Trager', title: 'Driekwart van het tempo', onclick: kTraag }),
+    el('p', { tekst: 'De bas speelt voor. „Blijf hier” herhaalt dit deel. Andere producer, andere baslijn. Liefst met een koptelefoon.' })]));
   v.leden = {}; v.naam = {}; v.podium = el('div', { klasse: 'k-leden' }); d.appendChild(v.podium);
   K_LEDEN.forEach(function(l){
-    if (l[0] === 'gitaar' && !n.secties.some(function(s){ return s.gitaar; })) return;
+    if ((l[0] === 'bas' && ROL === 'band') || (l[0] === 'gitaar' && !n.secties.some(function(s){ return s.gitaar; }))) return;
     v.podium.appendChild(v.leden[l[0]] = el('button', { type: 'button', klasse: 'k-lid', onclick: function(){ kZetLid(l[0], !kSpelers()[l[0]].studio); kVers(); } }, [el('i'), v.naam[l[0]] = el('span', { tekst: l[1] })]));
   });
   v.podium.appendChild(v.meer = el('button', { type: 'button', klasse: 'k-lid meer', tekst: 'Meer', onclick: kMeer }));
@@ -7107,12 +7215,19 @@ function kVers(){
   var z = kamer, v = z && z.v; if (!v || !v.speel) return;
   var b = z.band, sp = kSpelers(), p = kPlek(), speelt = !!(b && b.speelt), bpm = b && b.nummer ? b.tempo : z.n.tempo, volg = z.einde && !z.opn && p.volgende;
   z.vorig.tik = null;
-  if (v.prod) { var pr = kProducers().filter(function(x){ return x.id === kWie(z.id); })[0]; kZet(v.prod, pr && pr.id !== 'geen' ? pr.naam : 'Producer'); v.prod.disabled = !!z.opn; }
+  if (v.prod) { var pr = kProducers().filter(function(x){ return x.id === kWie(z.id); })[0]; kZet(v.prod, ROL === 'band' ? (pr && pr.id !== 'geen' ? pr.naam : 'Kies een producer') + ' ▾' : pr && pr.id !== 'geen' ? pr.naam : 'Producer'); v.prod.disabled = !!z.opn; }
   kZet(v.speel, z.mis ? 'Opnieuw laden' : speelt ? 'Stop' : 'Start'); v.speel.classList.toggle('speelt', speelt); v.speel.disabled = (!z.klaar && !z.mis) || !!z.opn;
   kZet(v.tempo, kKomma(bpm) + ''); v.tempo.classList.toggle('anders', Math.abs(bpm - z.n.tempo) > 0.05); v.tempo.title = 'BPM';
   var bij = !!(b && b.nummer && b.sec === z.n.secties.length - 1), vast = !!(b && (b.blijf || (bij && b._staart())));
   kZet(v.verder, kBijSlot() ? 'Slot' : 'Verder'); kZet(v.blijf, bij ? 'Speel door' : 'Blijf hier'); v.blijf.classList.toggle('aan', vast); v.blijf.setAttribute('aria-pressed', vast); v.blijf.disabled = !z.klaar; v.verder.disabled = !speelt;
   Object.keys(v.leden).forEach(function(k){ var a = sp[k].studio; v.leden[k].classList.toggle('aan', a); v.leden[k].setAttribute('aria-pressed', a); });
+  if (v.bas) {
+    var voor = !!z.basVoor;
+    kZet(v.basTekst, z.opn ? 'Opname: de bas van de band staat uit' : voor ? 'Nu zelf spelen' : '♪ Laat de bas horen');
+    v.bas.classList.toggle('aan', voor); v.bas.setAttribute('aria-pressed', voor); v.bas.disabled = !z.klaar || !!z.opn;
+    v.traag.classList.toggle('verborgen', !voor); v.traag.classList.toggle('aan', !!z.traagVan); v.traag.setAttribute('aria-pressed', !!z.traagVan);
+    z.doos.classList.toggle('k-voorspeelt', voor);
+  }
   v.volg.classList.toggle('verborgen', !volg); if (volg) kZet(v.volg, 'Volgende: ' + kamerNummer(p.volgende).titel);
   if (v.neem) { v.neem.disabled = !z.klaar || !!(z.opn && !z.opn.T0); v.neem.classList.toggle('loopt', !!(z.opn && z.opn.T0)); if (!z.opn) kZet(v.neemt, 'Neem op'); else if (!z.opn.T0) kZet(v.neemt, 'Even…'); }
 }
@@ -7134,20 +7249,20 @@ function kVerder(){
 function kTerug(){ var z = kamer; if (z.klaar) kGa(z.band.sec); }
 function kGa(i){ var z = kamer; if (!z.klaar) return; z.einde = false; z.band.ga(i); kVers(); }
 function kBlijf(){ var z = kamer; if (!z.klaar) return; if (z.band.blijf && z.band.opbouw) z.band.opbouw = null; var aan = z.band.blijf || !!z.band._staart(); if (aan) z.band.openEinde = false; z.band.zetBlijf(!aan); kVers(); }
-function kTempo(d){ var z = kamer; if (!z.klaar) return; z.band.opbouw = null; z.band.zetTempo(d ? Math.round(z.band.tempo) + d : z.n.tempo); kVers(); }
+function kTempo(d){ var z = kamer; if (!z.klaar) return; z.band.opbouw = null; z.traagVan = 0; z.band.zetTempo(d ? Math.round(z.band.tempo) + d : z.n.tempo); kVers(); }
 function kVolgende(){ var v = kPlek().volgende; if (v) kamerOpen(v, kamer.rij, kamer.setnaam); }
 function kMeer(){
-  var z = kamer, b = z.band, sp = kSpelers(); if (!b || !b.nummer) return toast('De band staat nog niet klaar');
+  var z = kamer, b = z.band, sp = kEigen(); if (!b || !b.nummer) return toast('De band staat nog niet klaar');
   var vol = K_LEDEN.filter(function(l){ return z.v.leden[l[0]]; }).concat([['click', 'Click']]).map(function(l){
     var r = el('input', { type: 'range', min: '0', max: '1.5', step: '0.05', value: String(sp[l[0]].volume), 'aria-label': 'Volume ' + l[1] }), aan = el('input', { type: 'checkbox', 'aria-label': l[1] + ' speelt mee' });
     aan.checked = sp[l[0]].studio; aan.addEventListener('change', function(){ kZetLid(l[0], aan.checked); kVers(); });
-    r.addEventListener('input', function(){ b.spelers[l[0]] = { studio: aan.checked, volume: +r.value }; b.zetVolumes(); }); r.addEventListener('change', function(){ kZetLid(l[0], aan.checked, +r.value); });
+    r.addEventListener('input', function(){ b.spelers[l[0]] = { studio: aan.checked, volume: +r.value * (z.basVoor && l[0] !== 'click' ? 0.6 : 1) }; b.zetVolumes(); }); r.addEventListener('change', function(){ kZetLid(l[0], aan.checked, +r.value); });
     return el('div', { klasse: 'k-vol' }, [aan, el('span', { tekst: l[1] }), r]);
   });
   var hoe = el('span', { klasse: 'k-hoe', tekst: K_STERK[b.sterkte + 2] });
   function sterk(d){ return function(){ b.zetSterkte(b.sterkte + d); hoe.textContent = K_STERK[b.sterkte + 2]; }; }
   var traag = el('input', { type: 'checkbox' }); traag.checked = !!b.opbouw;
-  traag.addEventListener('change', function(){ b.zetBlijf(traag.checked); b.opbouw = traag.checked ? { van: Math.round(z.n.tempo * 0.75), tot: z.n.tempo, stap: Math.max(1, Math.round(z.n.tempo * 0.04)) } : null; b.zetTempo(traag.checked ? b.opbouw.van : z.n.tempo); kVers(); });
+  traag.addEventListener('change', function(){ z.traagVan = 0; b.zetBlijf(traag.checked); b.opbouw = traag.checked ? { van: Math.round(z.n.tempo * 0.75), tot: z.n.tempo, stap: Math.max(1, Math.round(z.n.tempo * 0.04)) } : null; b.zetTempo(traag.checked ? b.opbouw.van : z.n.tempo); kVers(); });
   var hoeSpeelt = el('select', { 'aria-label': 'Hoe de band speelt' }, [['strak', 'Strak: elke keer hetzelfde'], ['levend', 'Levend: kleine vrijheden'], ['vrij', 'Vrij: de band improviseert']].map(function(x){ return el('option', { value: x[0], tekst: x[1] }); }));
   hoeSpeelt.value = kGevoel(); hoeSpeelt.addEventListener('change', function(){ ui.repGevoel = hoeSpeelt.value; lsSet(UI_KEY, ui); b.zetGevoel(hoeSpeelt.value); });
   var open = el('input', { type: 'checkbox' }); open.checked = b.openEinde; open.addEventListener('change', function(){ b.zetEinde(open.checked); kVers(); });
@@ -7174,6 +7289,7 @@ function kKanOpnemen(){ return ROL === 'band' && bKanOpnemen(); }
 function kNeem(){
   var z = kamer; if (!z.klaar) return;
   if (z.opn) return kOpnStop();
+  if (z.basVoor) { kBasUit(); toast('De bas van de band staat uit: nu speel jij'); }
   kStil(); bMeetEerst(kOpnStart);
 }
 function kVangBlok(o, d){   // 16 bit in blokken: een half uur geluid mag een iPhone niet doen struikelen
@@ -7190,6 +7306,7 @@ function kVangBlok(o, d){   // 16 bit in blokken: een half uur geluid mag een iP
 }
 function kOpnStart(){
   var z = kamer; if (!z || z.opn || !z.klaar) return;
+  kBasUit();      // nooit de bas van de band in je opname
   var o = z.opn = { T0: 0 }, oud = z.band, van = oud.sec, tempo = oud.tempo, sterkte = oud.sterkte;
   oud.stop(); z.einde = false; kVers(); kamerZeg('');
   function weg(e){ bMicDicht(o); if (z.opn === o) { z.opn = null; z.ctx = kamerCtx; z.band = oud; kGeluid('playback'); if (kamer === z) { kVers(); if (e) alert(bMicFout(e)); } } }
