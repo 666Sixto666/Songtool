@@ -1924,6 +1924,14 @@ button.mb-maat{ cursor:pointer; }
 .k-lid.aan.rust{ color:var(--oc-dim); } .k-lid.aan.rust i{ opacity:.4; }
 @media (max-width:480px){ .k-leden{ flex-wrap:wrap; } .k-lid{ gap:5px; padding:0 3px; font-size:13.5px; white-space:nowrap; } .k-lid i{ width:9px; height:9px; } }
 @media (max-width:389px){ .k-lid{ gap:4px; padding:0 1px; font-size:13px; } .k-lid i{ width:8px; height:8px; } }
+.cv-beheer{ display:flex; gap:8px; margin:12px 0 14px; } .cv-beheer button{ flex:1; min-width:0; min-height:48px; display:flex; align-items:center; justify-content:center; gap:7px; padding:0 8px; white-space:nowrap; }
+.cv-regel{ display:flex; align-items:stretch; gap:8px; margin-bottom:10px; } .cv-regel .d-rijknop{ flex:1; min-width:0; margin:0 !important; } .cv-potlood{ flex:none; width:52px; font-size:19px; border-radius:14px; } .cv-link{ margin-top:14px; }
+@media (max-width:389px){ .cv-beheer{ gap:6px; } .cv-beheer button{ font-size:14px; gap:5px; padding:0 4px; } }
+@media (max-width:350px){ .cv-beheer button span{ display:none; } }
+.k-baskeuze{ display:grid; grid-template-columns:auto 1fr; gap:6px 14px; align-items:center; margin:4px 0 14px; } .k-baskeuze small{ grid-column:1 / -1; color:var(--oc-dim); font-size:13.5px; }
+.k-schakel{ display:flex; border:1px solid rgba(255,255,255,.14); border-radius:12px; overflow:hidden; } .k-schakel button{ flex:1; min-width:0; min-height:44px; margin:0; padding:0 8px; border:0; border-radius:0; background:transparent; color:var(--oc-dim); font-size:15px; white-space:nowrap; } .k-schakel button.aan{ background:rgba(255,184,103,.16); color:#ffd9ab; }
+.d-lijst .k-rij .d-rijknop,.d-lijst .k-rij .d-rijknop:first-of-type{ margin:0 !important; } .d-lijst .k-rij{ margin-bottom:10px; } .d-lijst .k-rij:first-child{ margin-top:10px; }
+.k-paar .k-stap{ width:52px; min-height:48px; padding:0; border-radius:50%; font-size:22px; line-height:1; }
 </style>
 </head>
 <body>
@@ -1999,7 +2007,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '27 dec, covers en lap steel';
+var SONGTOOL_VERSIE = '27 dec, versterkers en echte bas';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2342,6 +2350,7 @@ function sluitVel(){ lagSluit(); samenStop(); $('vel').classList.remove('open');
 // Loopt er een opname, dan sluit een tik ernaast niets; ✕ stopt en bewaart.
 $('kVelDicht').addEventListener('click', function(){ if (opname) opname.rec.stop(); sluitVel(); });
 $('scherm-vel').addEventListener('click', function(){ if (!opname) sluitVel(); });
+function dagKort(x){ var d = new Date(x), o = { day: 'numeric', month: 'short' }; if (isNaN(d)) return String(x || '').slice(0, 10); if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('nl-BE', o); }
 function menuItem(icoon, tekst, uitleg, actie){
   return el('button', { klasse: 'menu-item', onclick: function(){ sluitVel(); setTimeout(actie, 60); } },
     [el('span', { klasse: 'i', tekst: icoon }), el('span', null, [tekst, uitleg ? el('span', { klasse: 'u', tekst: uitleg }) : null])]);
@@ -2384,10 +2393,10 @@ $('kMenu').addEventListener('click', function(){
     s ? menuItem('⧖', 'Terug in de tijd', 'Eerdere versies en herstelpunten van dit nummer', toonTijd) : null,
     s ? menuItem('✎', 'Songinfo', 'Titel, toonaard, BPM, album', toonSonginfo) : null,
     s ? menuItem('☰', 'Op een setlist', setsVan(s.id).map(function(l){ return l.name; }).join(', ') || 'Nog op geen enkele setlist', function(){ songOpSet(s.id); }) : null,
-    menuItem('🎛', 'Opnames', s ? (sv.length ? sv.length + ' opname' + (sv.length > 1 ? 's' : '') + ' van dit nummer' : 'Mix, drums en akkoorden uit de opname') : 'Overzicht van je opnames', s && sv.length ? toonStudio : toonStudioOverzicht),
-    hoofd !== 'fragments' && hoofd !== 'fragment' ? menuItem('💭', 'Ideeën', 'Tekstflarden, beelden, opnames', function(){ if (hoofd === 'song') openLade('frag'); else naarHoofd('fragments'); }) : null,
-    s ? menuItem('🕯️', 'Muze', (s.muze && s.muze.notities) ? 'Suggesties van Claude · notities: ' + wanneer(s.muze.notitiesTijd) : 'Laat Claude meelezen: suggesties, geen opdrachten', toonMuze) : null,
-    s ? menuItem('🖨', 'Afdrukken / PDF', 'Dit nummer', function(){ drukAf([s]); }) : null,
+    menuItem('◉', 'Opnames', s ? (sv.length ? sv.length + ' opname' + (sv.length > 1 ? 's' : '') + ' van dit nummer' : 'Mix, drums en akkoorden uit de opname') : 'Overzicht van je opnames', s && sv.length ? toonStudio : toonStudioOverzicht),
+    hoofd !== 'fragments' && hoofd !== 'fragment' ? menuItem('✧', 'Ideeën', 'Tekstflarden, beelden, opnames', function(){ if (hoofd === 'song') openLade('frag'); else naarHoofd('fragments'); }) : null,
+    s ? menuItem('✦', 'Muze', (s.muze && s.muze.notities) ? 'Suggesties van Claude · notities: ' + wanneer(s.muze.notitiesTijd) : 'Laat Claude meelezen: suggesties, geen opdrachten', toonMuze) : null,
+    s ? menuItem('▤', 'Afdrukken / PDF', 'Dit nummer', function(){ drukAf([s]); }) : null,
     s ? menuItem('⤓', 'Bewaar als .txt', null, function(){ bewaarTxt(s); }) : null,
     menuItem('⤒', 'Open een .txt', 'In het huidige of een nieuw nummer', function(){ $('bestandTxt').click(); }),
     menuItem('♪', 'Band', bandUitleg(), toonBand),
@@ -2489,10 +2498,10 @@ function albumMenu(a){
     menuItem('✎', 'Hernoemen', null, function(){ var n = prompt('Naam van het album', a.name); if (n && n.trim()) { a.name = n.trim(); a.updated = stempel(a.updated); gewijzigd(); renderLib(); toonKop(); } }),
     menuItem('▶', 'Live spelen', 'Het hele album op volgorde, scherm blijft aan', function(){ startLive(a); }),
     a.songIds.length ? menuItem('☰', 'Setlist van dit album maken', 'Je album zelf verandert niet', function(){ nieuweSetlist(a.name, a.songIds.slice()); }) : null,
-    menuItem('🖨', 'Album afdrukken / PDF', 'Alle nummers in tracklistvolgorde', function(){ drukAf(a.songIds.map(function(id){ return db.songs[id]; }).filter(Boolean)); }),
+    menuItem('▤', 'Album afdrukken / PDF', 'Alle nummers in tracklistvolgorde', function(){ drukAf(a.songIds.map(function(id){ return db.songs[id]; }).filter(Boolean)); }),
     menuItem('♪', a.band ? 'Niet meer delen met de band' : 'Delen met de band', a.band ? 'Je band ziet dit album nu (alleen lezen)' : 'Tekst, akkoorden, maten en de mix voor je bandleden (alleen lezen)', function(){
       a.band = !a.band; a.updated = stempel(a.updated); gewijzigd(); renderLib(); toast(a.band ? 'Gedeeld met de band' : 'Niet meer gedeeld'); }),
-    menuItem('🗑', 'Album verwijderen', a.songIds.length ? 'Met ' + a.songIds.length + ' nummer(s)' : null, function(){ verwijderAlbum(a); })]);
+    menuItem('✕', 'Album verwijderen', a.songIds.length ? 'Met ' + a.songIds.length + ' nummer(s)' : null, function(){ verwijderAlbum(a); })]);
 }
 function nieuwAlbum(){
   var n = prompt('Naam van het nieuwe album', ''); if (!n || !n.trim()) return;
@@ -3910,7 +3919,7 @@ function toonStudio(){
     (x.exports || []).forEach(function(ex){
       if (!ex.mp3) return;
       var speler = el('div');
-      blok.appendChild(el('div', { klasse: 'knoppen' }, [el('button', { tekst: '▶ ' + ex.naam + (ex.gemaakt ? ' · ' + String(ex.gemaakt).slice(0, 10) : ''), onclick: function(){
+      blok.appendChild(el('div', { klasse: 'knoppen' }, [el('button', { tekst: '▶ ' + ex.naam + (ex.gemaakt ? ' · ' + dagKort(ex.gemaakt) : ''), onclick: function(){
         speler.innerHTML = '<p class="zacht klein">Laden…</p>';
         rpc('files/get_temporary_link', { path: ex.mp3 }).then(function(d){
           speler.innerHTML = ''; var a = el('audio', { controls: 'controls', src: d.link, preload: 'auto' }); speler.appendChild(a); a.play();
@@ -3935,7 +3944,7 @@ function toonStudioOverzicht(){
   studio.songs.slice().sort(function(a, b){ return String(b.aangemaakt).localeCompare(String(a.aangemaakt)); }).forEach(function(x){
     var s = null; Object.keys(db.songs).forEach(function(id){ if (!s && studioVersies(db.songs[id]).indexOf(x) >= 0) s = db.songs[id]; });
     inhoud.push(el('div', { klasse: 'studio-versie' }, [
-      el('h3', { tekst: x.titel }), el('div', { klasse: 'zacht klein', tekst: (s ? 'Nummer: ' + s.title : 'Nog niet in je bibliotheek') + ' · ' + String(x.aangemaakt).slice(0, 10) }),
+      el('h3', { tekst: x.titel }), el('div', { klasse: 'zacht klein', tekst: (s ? 'Nummer: ' + s.title : 'Nog niet in je bibliotheek') + ' · ' + dagKort(x.aangemaakt) }),
       stapChips(x),
       el('div', { klasse: 'knoppen' }, [
         s ? el('button', { tekst: 'Open nummer', onclick: function(){ sluitVel(); naarSong(s.id); setTimeout(toonStudio, 250); } })
@@ -3943,7 +3952,7 @@ function toonStudioOverzicht(){
               sluitVel(); nieuwSong(null, { title: x.titel, key: x.toonaard_kort || '', bpm: x.tempo ? String(Math.round(x.tempo)) : '', lyrics: x.blad || '' }); toast('Nummer aangemaakt'); } }),
         studioLink(x) ? el('a', { href: studioLink(x), target: STUDIO_TAB, rel: MOBIEL ? 'noopener' : null, onclick: naarStudio, klasse: 'zacht klein', style: 'align-self:center', tekst: 'Open ↗' }) : null])]));
   });
-  openVel('Studio', inhoud);
+  openVel('Opnames', inhoud);
 }
 
 // =====================================================================
@@ -4606,7 +4615,6 @@ function studioIcoon(){
 function tekenStudioLijst(vak, voet){
   if (MOBIEL) vak.appendChild(el('div', { klasse: 'st-hier' }, [
     el('a', { klasse: 'd-verder', href: studioAdres() + '/?een=1', target: STUDIO_TAB, rel: 'noopener', style: 'text-decoration:none' }, [el('span', { klasse: 'd-groei' }, [el('b', { tekst: 'Opnemen en mixen' }), el('span', { klasse: 'zacht klein', tekst: 'Op de laptop, thuis en met de laptop aan' })]), el('span', { klasse: 'zacht', tekst: '↗' })]),
-    el('button', { klasse: 'd-verder', onclick: function(){ naarHoofd('repetitie'); } }, [el('span', { klasse: 'd-groei' }, [el('b', { tekst: 'Repetitie' }), el('span', { klasse: 'zacht klein', tekst: 'Speelt op dit toestel, ook zonder laptop' })]), el('span', { klasse: 'zacht', tekst: '›' })]),
     el('button', { klasse: 'plat', tekst: 'Zet Opnemen als eigen app op je beginscherm', onclick: studioIcoon })]));
   var klaar = Object.keys(db.songs).map(function(id){ return db.songs[id]; }).filter(function(s){ return (schrijfVan(s).vast || []).length && !studioVersies(s).length; });
   if (klaar.length) {
@@ -5681,9 +5689,9 @@ function mijnOpnames(){
 }
 function bandMenu(){
   openVel('Menu', [
-    menuItem('🎙', 'Mijn opnames', bdb.memos.length ? bdb.memos.length + ' opname(s)' : 'Neem een idee op', mijnOpnames),
+    menuItem('●', 'Mijn opnames', bdb.memos.length ? bdb.memos.length + ' opname(s)' : 'Neem een idee op', mijnOpnames),
     menuItem('↗', 'Link voor Tom', 'Stuur hem één keer: dan ziet hij wat jij deelt', bLinkVoorTom),
-    bThuis ? null : menuItem('🖨', 'Afdrukken / PDF', 'Dit nummer', function(){ var s = bSongs()[bHuidig]; if (s) drukAf([s]); }),
+    bThuis ? null : menuItem('▤', 'Afdrukken / PDF', 'Dit nummer', function(){ var s = bSongs()[bHuidig]; if (s) drukAf([s]); }),
     menuItem('☁', 'Synchronisatie', syncUitleg(), toonSync),
     menuItem('?', 'Wegwijzer', 'Zo werkt de app', function(){ sluitVel(); bSignaal(); })]);
 }
@@ -5694,7 +5702,7 @@ function schrijfGedeeld(altijd){
   }) };
   var h = hash(JSON.stringify(inh));
   bmeta.gekopieerd = bmeta.gekopieerd || {};
-  var keten = Promise.resolve();
+  var keten = items.some(function(x){ return !bmeta.gekopieerd[x.id]; }) ? uploadMemos() : Promise.resolve();
   items.forEach(function(x){
     if (bmeta.gekopieerd[x.id]) return;
     keten = keten.then(function(){ return rpc('files/copy_v2', { from_path: x.pad, to_path: '/Gedeeld/' + x.id + '.' + x.ext, autorename: false }); })
@@ -5853,6 +5861,101 @@ function bandSync(){
     var k = klassen.length > 3 ? klassen.slice(-3) : klassen, g = ligging(k, vorige && vorige.slice(0, 3), 52, 69);
     return g.concat([g[0] + 12]);
   }
+  // zoals een hand het pakt: op de vier hoogste snaren, binnen vier vakken, met elke toon van het akkoord erin en zo dicht mogelijk bij de vorige
+  // greep. De A-snaar eronder (laag) klinkt enkel mee in een volle slag
+  var SNAREN = [50, 55, 59, 64], grepen = {};
+  function hand(klassen, vorige) {
+    var kl = klassen.length > 3 ? klassen.slice(-3) : klassen, sleutel = kl.join(), lijst = grepen[sleutel], best = null, score = 1e9;
+    if (!lijst) {
+      lijst = grepen[sleutel] = [];
+      for (var p = 0; p <= 10; p++) {
+        var keuzes = SNAREN.map(function (s) { var l = []; for (var f = p; f <= p + 3; f++) if (kl.indexOf((s + f) % 12) >= 0) l.push(s + f); return l; });
+        keuzes[0].forEach(function (a) { keuzes[1].forEach(function (b) { keuzes[2].forEach(function (c) { keuzes[3].forEach(function (d) {
+          var g = [a, b, c, d]; if (a < b && b < c && c < d && kl.every(function (k) { return g.some(function (n) { return n % 12 === k; }); })) lijst.push({ g: g, p: p });
+        }); }); }); });
+      }
+    }
+    var doel = vorige && vorige.length === 4 ? vorige : [54, 59, 63, 68];
+    lijst.forEach(function (x) { var s = x.p > 7 ? (x.p - 7) * 2 : 0; for (var i = 0; i < 4; i++) s += Math.abs(x.g[i] - doel[i]); if (s < score) { score = s; best = x; } });
+    if (!best) return greep(klassen, vorige);
+    var g = best.g.slice(), w = [klassen[0], kl[kl.length - 1]]; g.laag = null;
+    for (var n = 45 + best.p; n <= 49 + best.p; n++) if (w.indexOf(n % 12) >= 0 && n < g[0]) { g.laag = n; break; }
+    return g;
+  }
+  // ---------- een echte bas: welke maat van de opname hoort waar? ----------
+  // k = nummer.echte_bas (basspoor.py). Het nummer kan sindsdien veranderd zijn: maten erbij of eraf, delen verplaatst, een ander akkoord. Daarom
+  // zoekt elke maat hier zijn eigen plek in de opname: liefst hetzelfde deel op dezelfde plaats, liefst gewoon doorspelend, en altijd met de akkoorden
+  // die er nu staan. Past er niets, dan is de maat voor de bas van de producer (null).
+  function tonen(sectie, maat, lengte, capo) {
+    var uit = []; delenVan(sectie, maat, lengte).forEach(function (d) { var a = klinkt(d.naam, capo); for (var t = Math.ceil(d.van - 0.01); t < d.tot - 0.01; t++) uit[t] = a ? a.bas : null; });
+    return uit;
+  }
+  function koppelBas(n) {
+    var k = n.echte_bas, leeg = n.secties.map(function () { return []; });
+    if (!k || !k.maten || n.tellen !== k.tellen || n.noemer !== 4) return leeg;
+    var keer = {}, vorig = null, plek = 0, deel = null;
+    var bron = k.maten.map(function (m) {
+      if (m.deel !== vorig) { vorig = m.deel; plek = 0; keer[m.soort] = (keer[m.soort] || 0) + 1; deel = m.soort + keer[m.soort]; }
+      return { soort: m.soort, deel: deel, plek: plek++, akk: tonen({ akkoorden: m.akk ? [m.akk] : [] }, 0, k.tellen, 0), grond: m.grond };
+    });
+    var doel = []; keer = {};
+    n.secties.forEach(function (s, i) {
+      keer[s.soort] = (keer[s.soort] || 0) + 1;
+      for (var m = 0; m < s.maten - 1e-6; m++) { var L = Math.floor(k.tellen * Math.min(1, s.maten - m) + 1e-6); doel.push({ sec: i, maat: m, soort: s.soort, deel: s.soort + keer[s.soort], tonen: tonen(s, m, L, n.capo), n: L }); }
+    });
+    function prijs(d, b) {
+      var zelfde = b.deel === d.deel, ver = Math.abs(b.plek - d.maat), hoort = false;
+      for (var t = 0; t < d.n; t++) { var x = d.tonen[t]; if (x == null) continue; if (b.akk[t] !== x && b.grond[t] !== x) return Infinity; hoort = true; }
+      if (!hoort) return zelfde && !ver ? 1 : Infinity;                                  // geen akkoorden bij dit deel: enkel wat er letterlijk stond
+      return zelfde ? Math.min(1, 0.15 * ver) : b.soort === d.soort ? 0.8 + Math.min(0.8, 0.1 * ver) : 2;
+    }
+    var B = bron.length, NIET = B, stand = null, terug = [];
+    doel.forEach(function (d) {
+      var nieuw = new Array(B + 1), van = new Array(B + 1), beste = 0, i;
+      if (stand) for (i = 1; i <= B; i++) if (stand[i] < stand[beste]) beste = i;
+      for (i = 0; i <= B; i++) {
+        var p = i === NIET ? 4 : prijs(d, bron[i]), uit = stand ? stand[beste] + (i === NIET ? 0 : beste === NIET ? 0.5 : 1) : 0, w = beste;
+        if (stand && i < B && i > 0 && stand[i - 1] <= uit) { uit = stand[i - 1]; w = i - 1; }      // hij speelt gewoon door
+        nieuw[i] = uit + p; van[i] = w;
+      }
+      stand = nieuw; terug.push(van);
+    });
+    if (!doel.length) return leeg;
+    var nu = 0; for (var j = 1; j <= B; j++) if (stand[j] < stand[nu]) nu = j;
+    for (j = doel.length - 1; j >= 0; j--) { leeg[doel[j].sec][doel[j].maat] = nu === NIET ? null : nu; nu = terug[j][nu]; }
+    return leeg;
+  }
+  // hoeveel maten speelt hij zelf, en hoeveel vult de producer aan?
+  function basDekking(n) {
+    var zelf = 0, alles = 0; koppelBas(n).forEach(function (l, i) { if ((n.secties[i].akkoorden || []).length) l.forEach(function (x) { alles++; if (x != null) zelf++; }); });
+    return { zelf: zelf, alles: alles };
+  }
+  // dezelfde toon op een ander tempo: stukjes van 60 ms die in elkaar passen (f = nieuw tempo / tempo van de opname). Per tien seconden, zodat het
+  // scherm en de band vlot blijven
+  function rekStuk(x, y, f, sr, a, tot, vorig) {
+    var stap = 4 * Math.floor(0.0075 * sr), n = 2 * stap, zoek = Math.floor(0.013 * sr / 4) * 4, w = rekStuk.w, i, k, G = x.grof, q, u, c, e, score, best;
+    if (!w || w.length !== n) { w = rekStuk.w = new Float32Array(n); for (i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n); }
+    if (!G) { G = x.grof = new Float32Array(x.length >> 2); for (i = 0; i < G.length; i++) G[i] = x[4 * i] + x[4 * i + 1] + x[4 * i + 2] + x[4 * i + 3]; }      // eerst grof zoeken, dan op de sample
+    for (; a < tot; a += stap) {
+      var p = Math.round((a + stap) * f) - stap, v = vorig == null ? null : vorig + stap;      // het midden van het stukje ligt op zijn plaats
+      if (v != null && v !== p && p - zoek >= 4 && p + zoek + n + 8 < x.length && v + n + 4 < x.length && v >= 0) {
+        var gp = p >> 2, gv = v >> 2, gn = n >> 2, gz = zoek >> 2;
+        for (score = -Infinity, best = gp, k = gp - gz; k <= gp + gz; k++) { for (c = 0, e = 1e-6, q = 0; q < gn; q += 2) { u = G[k + q]; c += u * G[gv + q]; e += u * u; } c /= Math.sqrt(e); if (c > score) { score = c; best = k; } }
+        var ruw = best * 4 + (v & 3); for (score = -Infinity, best = ruw, k = ruw - 4; k <= ruw + 4; k++) { for (c = 0, e = 1e-6, q = 0; q < n; q += 4) { u = x[k + q]; c += u * x[v + q]; e += u * u; } c /= Math.sqrt(e); if (c > score) { score = c; best = k; } }
+        p = best;
+      }
+      for (i = Math.max(0, -p), q = Math.min(n, y.length - a, x.length - p); i < q; i++) y[a + i] += x[p + i] * w[i];
+      vorig = p;
+    }
+    return { a: a, vorig: vorig };
+  }
+  function rek(x, f, sr) { var y = new Float32Array(Math.ceil(x.length / f)); rekStuk(x, y, f, sr, 0, y.length, null); return y; }
+  function rekRustig(x, f, sr) {
+    return new Promise(function (klaar, fout) {
+      var y = new Float32Array(Math.ceil(x.length / f)), st = { a: 0, vorig: null };
+      (function verder() { try { st = rekStuk(x, y, f, sr, st.a, Math.min(y.length, st.a + 10 * sr), st.vorig); } catch (e) { return fout(e); } if (st.a < y.length) setTimeout(verder, 0); else klaar(y); })();
+    });
+  }
   function gemiddeld(l) { return l.reduce(function (a, b) { return a + b; }, 0) / l.length; }
 
   function Band(ctx, haal) {
@@ -5884,7 +5987,7 @@ function bandSync(){
     var hp = filter(c, 'highpass', 130), dip = filter(c, 'peaking', 2500, -2, 0.8);
     this.kanaal.keys.connect(hp); hp.connect(dip); dip.connect(groep);
     var gh = filter(c, 'highpass', 130); this.kanaal.gitaar.connect(gh);
-    this.versterker = versterker(c, this.kanaal.gitaar);
+    this.oudeAmp = this.versterker = versterker(c, this.kanaal.gitaar);      // tot de versterkers van de producers geladen zijn
     if (c.createStereoPanner) { var gp = c.createStereoPanner(); gp.pan.value = 0.35; gh.connect(gp); gp.connect(groep); } else gh.connect(groep);
     // twee ruimtes: een kleine houten kamer waar iedereen samen in staat, en een plaatgalm voor wat mag zweven
     var zaal = c.createConvolver(), plaat = c.createConvolver(); zaal.buffer = kamer(c, 1.5, 0.016, 4.2, 0.9); plaat.buffer = kamer(c, 2.8, 0.028, 2.5, 0.35);
@@ -5896,6 +5999,7 @@ function bandSync(){
     this.kanaal.steel = c.createGain(); this.kast = { lapsteel: steelkast(c, this.kanaal.steel), rhodes: tremolo(c, this.kanaal.keys) };
     this.kanaal.zang.connect(this.uit);
     var veer = c.createConvolver(), veerIn = c.createGain(); veer.buffer = veerIr(c); veerIn.gain.value = 0.3; this.kanaal.steel.connect(veerIn); veerIn.connect(veer); veer.connect(groep);
+    this.gitaarVeer = c.createGain(); this.gitaarVeer.gain.value = 0; gh.connect(this.gitaarVeer); this.gitaarVeer.connect(veer); this.oudeSteel = this.kast.lapsteel; this.amps = {};
     if (c.createStereoPanner) { var sp = c.createStereoPanner(); sp.pan.value = -0.2; this.kanaal.steel.connect(sp); sp.connect(groep); } else this.kanaal.steel.connect(groep);
     this.kanaal.steel.connect(this.echoIn); gh.connect(this.echoIn);
     this.zend = {};
@@ -5935,8 +6039,25 @@ function bandSync(){
   P.zetKleur = function (k) {
     k = this.kleur = k || {}; var t = this.ctx.currentTime, self = this, zet = function (par, v) { par.setTargetAtTime(v, t, 0.08); };
     Object.keys(this.zend).forEach(function (n) { if (n === 'zang') return; var z = self.zend[n], extra = k.zaal && k.zaal[n]; zet(z.kamer.gain, extra != null ? extra : z.k * (k.kamer == null ? 1 : k.kamer)); zet(z.plaat.gain, z.p * (k.plaat == null ? 1 : k.plaat)); });
-    zet(this.groep.gain, Math.pow(10, (k.luid || 0) / 20)); zet(this.tint.laag.gain, k.laag || 0); zet(this.tint.hoog.gain, k.hoog || 0); zet(this.donker.frequency, k.donker || 6500);
+    zet(this.groep.gain, Math.pow(10, (k.luid || 0) / 20)); zet(this.tint.laag.gain, k.laag || 0); zet(this.tint.hoog.gain, k.hoog || 0); zet(this.donker.frequency, k.donker || 6500); this._zetAmps();
     zet(this.echoIn.gain, k.echo ? k.echo.sterk : 0); zet(this.echoTerug.gain, k.echo ? k.echo.terug : 0.3); this._zetEcho(); this.zetVolumes();
+  };
+  // Elke producer heeft zijn eigen versterker, voor de gitaar en voor de lap steel. Wat al klonk, sterft uit in de vorige
+  P._zetAmps = function () {
+    var set = this.sets['amp-kasten'], a = Object.assign({ gitaar: 'deluxe', steel: 'deluxe', veer: 0.12 }, this.kleur.amp), self = this, c = this.ctx;
+    if (!this.amps) return;
+    var in_ = {};
+    [['gitaar', this.oudeAmp], ['steel', this.oudeSteel]].forEach(function (x) {
+      var wie = x[0], naam = wie + '-' + a[wie], ketting = self.amps[naam] || (set && (self.amps[naam] = ampKetting(c, set, a[wie], wie)));
+      Object.keys(self.amps).forEach(function (n) {
+        var k = self.amps[n]; if (n.indexOf(wie + '-') || !k) return;
+        clearTimeout(k.weg);
+        if (n === naam) { if (!k.aan) { k.uit.connect(self.kanaal[wie]); k.aan = true; } } else if (k.aan) k.weg = setTimeout(function () { k.uit.disconnect(); k.aan = false; }, 9000);      // een versterker die uit staat, kost niets
+      });
+      in_[wie] = ketting ? ketting.ingang : x[1];
+    });
+    this.versterker = in_.gitaar; this.kast.lapsteel = in_.steel;
+    this.gitaarVeer.gain.setTargetAtTime(set ? a.veer : 0, c.currentTime, 0.08);
   };
   P._zetEcho = function () { if (this.nummer && this.kleur.echo) this.echo.delayTime.setTargetAtTime(Math.min(1.9, this.kleur.echo.tellen * 60 / this.tempo), this.ctx.currentTime, 0.05); };
 
@@ -5962,6 +6083,7 @@ function bandSync(){
     this.nummer = nummer; this.straks = null;
     nummer.secties.forEach(function (s) { (s.akkoorden || []).forEach(function (m) { m.split(/\s+/).forEach(function (a) { var x = klinkt(a, nummer.capo); if (x) x.klassen.forEach(function (k) { klassen[k] = 1; }); }); }); });
     this.ladder = klassen; this.zetKleur(nummer.kleur);
+    this.basPlan = nummer.bas_echt && nummer.echte_bas ? koppelBas(nummer) : null; this._zoekBas();
   };
   // gemeten in de band (test/klankles.py): zo klinkt elke klank op de toetsen even luid
   var KLANKDB = { piano: -2, strijkers: 3, pad: 2.5, harmonium: 2, orgel: 0.7 };
@@ -5971,16 +6093,18 @@ function bandSync(){
     nummer.secties.forEach(function (s) { kits[s.kit_nu] = 1; toetsen[s.keys_nu] = 1; gitaar = gitaar || s.gitaar; });
     if (nummer.steel && nummer.steel !== 'nooit') toetsen.lapsteel = 1;
     if (nummer.dubbel) toetsen[nummer.dubbel] = 1;
-    this.gitaarKlank = this.gitaarKlank || 'fender';
-    var nodig = Object.keys(kits).map(function (k) { return ['drums', k]; }).concat([['bas', this.basKlank]], Object.keys(toetsen).map(function (k) { return ['keys', k]; }), gitaar ? [['gitaar', this.gitaarKlank]] : []);
+    this.gitaarKlank = this.gitaarKlank || 'gretsch'; var amp = this.amps && (gitaar || toetsen.lapsteel);
+    var nodig = Object.keys(kits).map(function (k) { return ['drums', k]; }).concat([['bas', this.basKlank]], Object.keys(toetsen).map(function (k) { return ['keys', k]; }), gitaar ? [['gitaar', this.gitaarKlank]] : [], nummer.bas_echt && nummer.echte_bas ? [['bas', nummer.echte_bas.set]] : [], amp ? [['amp', 'kasten']] : []);
     var houden = nodig.map(function (n) { return n.join('-'); });
     if (opruimen) Object.keys(this.sets).forEach(function (s) { if (houden.indexOf(s) < 0) delete self.sets[s]; });      // klanken van het vorige nummer vrijgeven
     return Promise.all(nodig.map(function (n) {
       var s = n.join('-');
       if (self.sets[s]) return null;
-      return self.haal(n[0], n[1]).catch(function (e) { if (n[1] === 'lapsteel' && !nummer.secties.some(function (x) { return x.keys && x.keys_nu === 'lapsteel'; })) return null; throw e; }).then(function (r) {
+      return self.haal(n[0], n[1]).catch(function (e) { if (n[0] === 'amp' || (n[0] === 'bas' && n[1] !== self.basKlank) || n[1] === 'lapsteel' && !nummer.secties.some(function (x) { return x.keys && x.keys_nu === 'lapsteel'; })) return null; throw e; }).then(function (r) {
         if (!r) return;                                    // zonder lap steel speelt de band gewoon verder
         if (n[0] === 'drums') { var per = {}; r.klanken.forEach(function (k) { (per[k.instr] = per[k.instr] || []).push(k); }); r.per = per; }
+        if (n[0] === 'amp') { self.sets[s] = r; self._zetAmps(); return; }
+        if (n[0] === 'bas' && n[1] !== self.basKlank) r = { spoor: r.klanken[0].buffer, klaar: {}, laadt: {} };
         self.sets[s] = n[0] === 'keys' && KLANKDB[n[1]] ? Object.assign({}, r, { gelijk: (r.gelijk || 1) * Math.pow(10, KLANKDB[n[1]] / 20) }) : r;
       });
     }));
@@ -6045,7 +6169,7 @@ function bandSync(){
     if (!this.nummer || this.speelt) return;
     if (this.zang) this.zang.fout = {};                  // lukte de zang daarnet niet, dan nu opnieuw proberen
     this.sec = sec == null ? this.sec : sec; this.maat = 0; this.ronde = 0; this.wacht = null; this.slot = false; this.speelt = true;
-    this.vorigeSec = null; this.basNoot = 33; this.legato = this.staaf = null; this.toetsen = []; this.verloop = []; this.steelStoel = null; this.dalend = {}; this.snaren = {}; this.greepNu = this.steelNu = this.ligging = null; this.drift = {}; this.maten = []; this.bron = []; this.stem = null;
+    this.vorigeSec = null; this.basNoot = 33; this.legato = this.staaf = null; this.toetsen = []; this.verloop = []; this.steelStoel = null; this.dalend = {}; this.snaren = {}; this.greepNu = this.steelNu = this.ligging = null; this.drift = {}; this.maten = []; this.bron = []; this.stem = this.basLoopt = this.basMaat = null;
     this.idee = null; this.herinner = {}; this.keer = {}; this.lijn = null; this.rondes = 0;
     this.tel0 = this.ctx.currentTime + 0.12;
     this._verdeel(); this._hoorOpnieuw(); if (this.opbouw) this.tempo = this.opbouw.van;
@@ -6062,7 +6186,7 @@ function bandSync(){
     this.speelt = false; if (this.klok) this.klok.aan(false);
     var t = this.ctx.currentTime;
     (this.bron || []).forEach(function (b) { try { b.g.gain.cancelScheduledValues(t); b.g.gain.setTargetAtTime(0, t, 0.03); b.s.stop(Math.max(t, b.t) + 0.2); } catch (e) { /* al gedaan */ } });
-    this.bron = []; this.legato = this.staaf = null; this.toetsen = []; if (this.straks) { this._neem(this.straks); this._verdeel(); } this.wacht = null; this.stem = null;
+    this.bron = []; this.legato = this.staaf = null; this.toetsen = []; if (this.straks) { this._neem(this.straks); this._verdeel(); } this.wacht = null; this.stem = this.basLoopt = this.basMaat = null;
     this.luister('stop');
   };
   // eerste tik: aan het einde van dit deel · tweede tik op hetzelfde deel: op de volgende maat
@@ -6086,10 +6210,10 @@ function bandSync(){
       var nu = Math.max(this.gepland, 0), t = this.tel0 + nu * this.telDuur();
       this.tempo = bpm; this.tel0 = t - nu * this.telDuur();
       var m = this.maten[this.maten.length - 1]; if (m) { m.t = this.tel0; m.tempo = bpm; }
-      this._losZang(this.ctx.currentTime, 0.03);         // de zang pikt weer in op de eerste maat waarvoor dit tempo klaar is
+      this._losZang(this.ctx.currentTime, 0.03); if (this.basLoopt) { this._losBas(this.ctx.currentTime, 0.03); this.basMaat = null; this._herzie(); }      // de zang pikt weer in op de eerste maat waarvoor dit tempo klaar is
     } else this.tempo = bpm;
     this._zetEcho();
-    var self = this; clearTimeout(this.zangWacht); this.zangWacht = setTimeout(function () { self._zoekZang(); }, 350);
+    var self = this; clearTimeout(this.zangWacht); this.zangWacht = setTimeout(function () { self._zoekZang(); self._zoekBas(); }, 350);
     this.luister('stand');
   };
 
@@ -6134,7 +6258,7 @@ function bandSync(){
     this.lengte = soort === 'maat' ? n.tellen * Math.min(1, s.maten - this.maat) : n.tellen;
     if (soort === 'maat') { this._weeg(); this._zin(s); this._boek(s); }
     this.ademNu = soort === 'maat' ? (s.adem || [])[this.maat] || 1 : 1;
-    this.gepland = -1; this.zaad = this.toeval(); this.zaad2 = this.toeval(); this.noten = this._schrijf(); this.volgnoot = 0;
+    this.gepland = -1; this.zaad = this.toeval(); this.zaad2 = this.toeval(); this._zetBasMaat(soort); this.noten = this._metBas(this._schrijf()); this.volgnoot = 0;
     if (soort === 'maat') this.vorigeSec = this.sec;     // vanaf nu hoort bij elk nieuw deel een crash
     var self = this, m = { t: this.tel0, soort: soort, sec: this.sec, maat: this.maat, ronde: this.ronde, tempo: this.tempo, lengte: this.lengte };
     this.maten.push(m); if (this.maten.length > 6) this.maten.shift();
@@ -6182,7 +6306,7 @@ function bandSync(){
   P._herzie = function () {                              // gewijzigd plan midden in de maat: de rest van de maat opnieuw schrijven
     if (!this.speelt || this.soortMaat !== 'maat') return;
     var g = this.gepland;
-    this.noten = this._schrijf(true).filter(function (x) { return x.p > g; }); this.volgnoot = 0;
+    this.noten = this._metBas(this._schrijf(true)).filter(function (x) { return x.p > g; }); this.volgnoot = 0;
   };
   P._loop = function () {
     if (!this.speelt) return;
@@ -6255,7 +6379,7 @@ function bandSync(){
   P._puls = function (uit, delen, niv, adem) {
     var self = this, n = this.nummer, vier = n.noemer === 4, plek = function (e) { return self._stap(e * n.stappen / n.tellen); }, stap = vier ? (niv >= 2 ? 0.5 : 1) : 1, vorige = this.greepNu;
     delen.forEach(function (d) {
-      var g = vorige = greep(d.a.klassen, vorige);
+      var g = vorige = hand(d.a.klassen, vorige);
       self._slag(uit, d.van, g, (62 + niv * 7) * adem, niv >= 2 ? Math.min(1, d.tot - d.van) : d.tot - d.van, false);
       for (var e = d.van + stap; e < d.tot - 0.01; e += stap) {
         var tegen = n.tellen === 4 ? e % 2 === 1 : n.tellen === 6 ? e === 3 : e % 1 === 0;
@@ -6335,7 +6459,7 @@ function bandSync(){
       if (a) { uit.push({ wie: 'bas', p: 0, noot: this._bas(a.bas), vel: zacht ? 74 : 88, lang: T + 1 }); var st0 = this.stoel();
         if (st0) uit.push({ wie: 'steel', op: st0, p: 0, akk: a, vel: 62, lang: T + 1, eerste: true, hoe: 'glij' });
         if (vorig.keys && st0 !== 'keys') this._toetsen(uit, vorig, 1, [{ a: a, van: 0, tot: T + 1 }], 1, 'slot');
-        if (vorig.gitaar && st0 !== 'gitaar') this._slag(uit, 0, greep(a.klassen, this.greepNu), zacht ? 60 : 74, T + 1, false); }
+        if (vorig.gitaar && st0 !== 'gitaar') this._slag(uit, 0, hand(a.klassen, this.greepNu), zacht ? 60 : 74, T + 1, false); }
       return sorteer(uit);
     }
     var niv = this.niveau(s), komt = this._komtSectie(), volgt = komt != null && komt >= 0 ? n.secties[komt] : null;
@@ -6773,7 +6897,8 @@ function bandSync(){
   P._slag = function (uit, p, g, vel, lang, op) {
     var l = op ? g.slice(1).reverse() : g;                 // terugslag: enkel de hoge snaren, van hoog naar laag
     var traag = (op ? 0.008 : vel > 80 ? 0.012 : 0.02) * (0.8 + this.toeval() * 0.5), los = this.toeval() * 0.012;      // geen twee slagen zijn gelijk
-    l.forEach(function (n, i) { uit.push({ wie: 'gitaar', p: p, na: los + i * traag, noot: n, snaar: g.indexOf(n), vel: vel * (op ? 0.88 : 1) + (i === l.length - 1 ? 3 : -i * 2), lang: lang }); });
+    if (!op && g.laag && vel >= 80) uit.push({ wie: 'gitaar', p: p, na: Math.max(0, los - traag), noot: g.laag, snaar: 4, vel: vel * 0.92, lang: lang });
+    l.forEach(function (n, i) { uit.push({ wie: 'gitaar', p: p, na: los + i * traag, noot: n, snaar: g.indexOf(n), vel: vel * (op ? 0.78 : 1) + (i === l.length - 1 ? 3 : -i * 2), lang: lang }); });
   };
   P._gitaar = function (uit, s, niv, delen, adem) {
     var vanaf = uit.length;
@@ -6781,7 +6906,7 @@ function bandSync(){
     var plek = function (e) { return self._stap(e * n.stappen / n.tellen); }, rustig = niv <= 1 || st === 'dromerig' || st === 'brushes';
     var stap = vier ? (rustig && this.tempo > 112 ? 1 : 0.5) : 1, volgorde = [[0, 1, 2, 3, 2, 3, 1, 2], [0, 2, 1, 3, 2, 1, 3, 1], [0, 3, 2, 1, 2, 3, 2, 1], [0, 2, 3, 2, 1, 2, 3, 2]][(this.sec + (this.vrij ? (this.keer[s.soort] || 0) + this.ronde : 0)) % (this.vrij ? 4 : 2)];
     delen.forEach(function (d) {
-      var g = vorige = greep(d.a.klassen, vorige), lang = d.tot - d.van, e, i;
+      var g = vorige = hand(d.a.klassen, vorige), lang = d.tot - d.van, e, i;
       if (self._gitaarboek(uit, d, g, niv, plek)) return;
       if (st === 'jachtig' && niv >= 2) {                  // gedempt meetikken, met één open slag per akkoord
         self._slag(uit, d.van, g, 68 + niv * 5, Math.min(lang, 1.5), false);
@@ -6967,6 +7092,27 @@ function bandSync(){
     stemmen[0].s.addEventListener('ended', function () { try { lfo.stop(); } catch (e) { /* al gestopt */ } diep.disconnect(); });
     this.staaf = { naam: solo ? null : x.akk.naam, stemmen: stemmen, lfo: lfo };
   };
+  // voorfilter, buis en kast van een versterker (klankset.py, versterk). De galm van een kast moet op de snelheid van dit toestel staan
+  function opMaat(c, b, sterk) {
+    var x = b.getChannelData(0), v = b.sampleRate / c.sampleRate, n = Math.floor(x.length / v), u = c.createBuffer(1, n, c.sampleRate), y = u.getChannelData(0), f = Math.min(1, 1 / v), i, j;
+    for (i = 0; i < n; i++) {
+      var p = i * v, som = 0;
+      if (v === 1) som = x[i]; else for (j = Math.max(0, Math.ceil(p - 24)); j <= Math.min(x.length - 1, p + 24); j++) { var d = p - j, w = Math.PI * d * f; som += x[j] * f * (d ? Math.sin(w) / w : 1) * (0.5 + 0.5 * Math.cos(Math.PI * d / 24.5)); }
+      y[i] = som * sterk * 44100 / c.sampleRate;                                   // de kasten zijn gemeten op 44100
+    }
+    return u;
+  }
+  function ampKetting(c, set, naam, wie) {
+    var d = {}; set.klanken.forEach(function (k) { if (k.amp === naam) d[k.deel] = k; });
+    if (!d.voor || !d.kast || !d.voor.buffer) return null;
+    var v = d.voor, g = v.kromme[0], b = v.kromme[1], m = v.kromme[2], th = Math.tanh(b), k = new Float32Array(8193), i;
+    for (i = 0; i < k.length; i++) { var x = (i / 4096 - 1) * v.reik; k[i] = (Math.tanh(g * x + b) - th) / (1 - th * th) * (1 - m) + m * g * x; }
+    var ingang = c.createGain(), voor = c.createConvolver(), buis = c.createWaveShaper(), kast = c.createConvolver(), uit = c.createGain();
+    voor.normalize = kast.normalize = false; voor.buffer = opMaat(c, v.buffer, v.sterk / v.reik); kast.buffer = opMaat(c, d.kast.buffer, d.kast.sterk);
+    ingang.channelCount = 1; ingang.channelCountMode = 'explicit'; ingang.gain.value = v[wie][0]; uit.gain.value = v[wie][1]; buis.curve = k; buis.oversample = '4x';
+    ingang.connect(voor); voor.connect(buis); buis.connect(kast); kast.connect(uit);
+    return { ingang: ingang, uit: uit, aan: false, weg: 0 };
+  }
   function filter(c, soort, f, db, q) { var b = c.createBiquadFilter(); b.type = soort; b.frequency.value = f; b.gain.value = db || 0; if (q != null) b.Q.value = q; return b; }
   function buis(c, hard, scheef) {
     var w = c.createWaveShaper(), k = new Float32Array(4097), i, nul = Math.tanh(scheef), schaal = hard * (1 - nul * nul);
@@ -7115,6 +7261,39 @@ function bandSync(){
     this.stem = { s: n.s, g: n.g, b: b, rate: rate, t: t, p: p };
   };
 
+  // ---------- de echte bas: maat per maat uit de opname, volgens koppelBas ----------
+  var BASGELIJK = 1.24;                                       // even luid als de bas van de producer
+  P._basSet = function () { var n = this.nummer; return n && n.bas_echt && n.echte_bas && this.sets['bas-' + n.echte_bas.set] || null; };
+  P._zoekBas = function () {
+    var S = this._basSet(), n = this.nummer, self = this, o = this.opbouw;
+    if (!S) return;
+    [opTiende(this.tempo)].concat(o && this.tempo < o.tot ? [opTiende(Math.min(o.tot, this.tempo + o.stap))] : []).forEach(function (T) {
+      if (S.klaar[T] || S.laadt[T]) return;
+      if (Math.abs(T / n.echte_bas.tempo - 1) < 0.0005) { S.klaar[T] = S.spoor; return; }
+      S.laadt[T] = true;
+      self._rekBas(S.spoor, T / n.echte_bas.tempo).then(function (b) {
+        delete S.laadt[T]; Object.keys(S.klaar).forEach(function (k) { if (S.klaar[k] !== S.spoor && +k !== opTiende(self.tempo)) delete S.klaar[k]; }); S.klaar[T] = b;
+      }, function () { delete S.laadt[T]; });              // dan speelt de producer verder
+    });
+  };
+  P._rekBas = function (b, f) { var c = this.ctx; return rekRustig(b.getChannelData(0), f, b.sampleRate).then(function (y) { var u = c.createBuffer(1, y.length, b.sampleRate); u.getChannelData(0).set(y); return u; }); };
+  P._losBas = function (t, traag) { var o = this.basLoopt; this.basLoopt = null; if (o) try { o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, traag); o.s.stop(t + traag * 8); } catch (e) { /* al gedaan */ } };
+  // zet de maat klaar die nu begint; basMaat = de maat uit de opname, of null als de producer hem speelt
+  P._zetBasMaat = function (soort) {
+    var S = this._basSet(), t = this.tel0, T = opTiende(this.tempo), k = this.nummer.echte_bas, i = S && soort === 'maat' && this.spelers.bas.studio && this.basPlan ? (this.basPlan[this.sec] || [])[this.maat] : null, b = S && S.klaar[T];
+    if (S && !b) this._zoekBas(), b = S.klaar[T];
+    this.basMaat = i != null && b ? i : null;
+    if (this.basMaat == null) { this._losBas(t - 0.01, soort === 'slot' ? 0.03 : 0.015); return; }
+    var rate = this.tempo / T, p = (k.maat1 + i * k.maat_s) * k.tempo / T, o = this.basLoopt, c = this.ctx;
+    if (o && o.b === b && o.rate === rate && Math.abs(o.p + (t - o.t) * rate - p) < 0.01) return;      // loopt gewoon door
+    var op = Math.max(t - 0.035, c.currentTime + 0.005), van = p - (t - op) * rate;       // net vóór de tel: zijn aanslag blijft heel
+    this._losBas(op - 0.004, 0.006);
+    var n = this._buffer(b, op, this.kanaal.bas, 0, rate, 0, Math.max(0, van));
+    n.g.gain.setValueAtTime(0, op); n.g.gain.linearRampToValueAtTime(BASGELIJK, op + 0.012);
+    this.basLoopt = { s: n.s, g: n.g, b: b, rate: rate, t: t, p: p };
+  };
+  P._metBas = function (noten) { return this.basMaat == null ? noten : noten.filter(function (x) { return x.wie !== 'bas'; }); };
+
   // waar zit de muziek nu, voor het scherm (de maat die je hoort, niet de maat die al klaarstaat)
   P.waar = function () {
     if (!this.speelt) return null;
@@ -7124,7 +7303,7 @@ function bandSync(){
     return { maat: m, tel: Math.min(m.lengte - 0.001, (nu - m.t) / (60 / m.tempo * (this.nummer.noemer === 4 ? 1 : 0.5))) };
   };
 
-  window.Begeleiding = { Band: Band, akkoord: akkoord, akkoordenVan: akkoordenVan, delenVan: delenVan, klinkt: klinkt, staart: staart };
+  window.Begeleiding = { Band: Band, akkoord: akkoord, akkoordenVan: akkoordenVan, delenVan: delenVan, klinkt: klinkt, staart: staart, koppelBas: koppelBas, basDekking: basDekking, rek: rek };
 })();
 
 // ---------- de maatbalken, ook letterlijk dezelfde (maatbalken.js) ----------
@@ -7307,7 +7486,12 @@ function kamerNummer(id){ return kamerStof && Object.prototype.hasOwnProperty.ca
 // hetzelfde nummer bij een andere producer: de Studio zet enkel het verschil klaar
 function kProducers(){ return (kamerStof && kamerStof.producers) || []; }
 function kWie(id){ var n = kamerNummer(id), x = (ui.kamerProd || {})[id]; return x && n && x.bij === n.producer && (n.anders || {})[x.wie] ? x.wie : (n || {}).producer; }   // koos Tom intussen iets anders in de Studio, dan geldt dat weer
-function kMet(id){
+function kBasKan(n){ return !!(n && n.echte_bas && (kamerStof.klanken || {})['bas-' + n.echte_bas.set]); }
+function kMet(id){   // los van de producer: wie speelt de bas? Per toestel onthouden, anders zoals in de Studio
+  var n = kMetProd(id); if (!n || !n.echte_bas) return n;
+  var x = (ui.kamerBas || {})[id]; return Object.assign({}, n, { bas_echt: kBasKan(n) && (x ? x === 'echt' : !!n.bas_echt) });
+}
+function kMetProd(id){
   var n = kamerNummer(id); if (n) n = kMaten(id, n);
   var wie = kWie(id), a = n && wie !== n.producer ? n.anders[wie] : null; if (!a || !a.secties || a.secties.length !== n.secties.length) return n;
   return Object.assign({}, n, a, { producer: wie, secties: n.secties.map(function(s, i){ var x = a.secties[i]; return Object.assign({}, s, x, { patronen: x.patronen.map(function(j){ return n.patronen[j]; }) }); }) });
@@ -7349,10 +7533,12 @@ function kRuimOp(){   // klanken die de Studio intussen verving
   kOpslag('readonly', function(st){ return st.getAllKeys(); }).then(function(l){ l.forEach(function(x){ if (/^klank\|/.test(x) && goed.indexOf(x) < 0) kOpslag('readwrite', function(st){ return st.delete(x); }); }); }).catch(function(){});
 }
 function kNodig(n){
-  var u = { 'bas-echt': 1 };
-  n.secties.forEach(function(s){ u['drums-' + s.kit_nu] = 1; u['keys-' + s.keys_nu] = 1; if (s.gitaar) u['gitaar-fender'] = 1; });
-  if (n.steel && n.steel !== 'nooit' && (kamerStof.klanken || {})['keys-lapsteel']) u['keys-lapsteel'] = 1;
+  var u = { 'bas-echt': 1 }, amp = 0, er = kamerStof.klanken || {};
+  n.secties.forEach(function(s){ u['drums-' + s.kit_nu] = 1; u['keys-' + s.keys_nu] = 1; if (s.gitaar) { u['gitaar-gretsch'] = 1; amp = 1; } });
+  if (n.steel && n.steel !== 'nooit' && er['keys-lapsteel']) u['keys-lapsteel'] = amp = 1;
   if (n.dubbel && (kamerStof.klanken || {})['keys-' + n.dubbel]) u['keys-' + n.dubbel] = 1;
+  if (amp && er['amp-kasten']) u['amp-kasten'] = 1;
+  if (n.bas_echt && kBasKan(n)) u['bas-' + n.echte_bas.set] = 1;
   return Object.keys(u);
 }
 function kNogTeLaden(n){   // hoeveel MB moet er nog van internet komen?
@@ -7482,16 +7668,32 @@ function kamerLaad(id){
 function kProducer(){   // wie zit er aan de knoppen? de band speelt door en wisselt zodra de klanken er zijn
   var nu = kWie(kamer.id);
   if (kamer.opn) return toast('Stop eerst je opname');
-  openVel('Wie zit er aan de knoppen?', [el('p', { klasse: 'zacht', tekst: ROL === 'band' ? 'Elke producer laat de band anders spelen, ook de baslijn. De akkoorden en de vorm blijven.' : 'De producer bepaalt hoe de band dit nummer speelt. De akkoorden en de vorm blijven.' })].concat(kProducers().map(function(p){
-    return el('button', { klasse: 'd-rijknop k-prodkeuze' + (p.id === nu ? ' nu' : ''), 'aria-pressed': p.id === nu, onclick: function(){ sluitVel(); kKiesProducer(p.id); } }, [el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: p.naam }), p.kort ? el('span', { klasse: 'zacht klein', tekst: p.kort }) : null])]);
+  openVel('Wie zit er aan de knoppen?', [el('p', { klasse: 'zacht', tekst: ROL === 'band' ? 'Elke producer laat de band anders spelen, ook de baslijn. De akkoorden en de vorm blijven.' : 'De producer bepaalt hoe de band dit nummer speelt. De akkoorden en de vorm blijven.' }), kBasKeuze()].filter(Boolean).concat(kProducers().map(function(p){
+    return el('button', { klasse: 'd-rijknop k-prodkeuze' + (p.id === nu ? ' nu' : ''), 'aria-pressed': p.id === nu, onclick: function(){ sluitVel(); kKiesProducer(p.id); } }, [el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: p.naam }), p.kort ? el('span', { klasse: 'zacht klein', tekst: p.kort }) : null, p.id === nu && p.rollen && p.rollen.Versterker ? el('span', { klasse: 'zacht klein', tekst: 'Gitaar: ' + p.rollen.Versterker }) : null])]);
   })));
+}
+function kBasNaam(n){ return ROL === 'band' ? 'Mijn eigen bas' : n.echte_bas.wie; }
+function kBasKeuze(){   // de bas van de producer, of de echte van de opname; blijft staan bij elke producer
+  var n = kMet(kamer.id); if (!kBasKan(n)) return null;
+  var d = Begeleiding.basDekking(n), wie = ROL === 'band' ? 'Jij speelt' : n.echte_bas.wie + ' speelt'; if (!d.zelf) return null;
+  return el('div', { klasse: 'k-baskeuze' }, [el('span', { tekst: 'Bas' }), el('div', { klasse: 'k-schakel', role: 'group', 'aria-label': 'Wie speelt de bas?' }, [['producer', 'Producer'], ['echt', kBasNaam(n)]].map(function(x){
+    var nu = (x[0] === 'echt') === !!n.bas_echt; return el('button', { type: 'button', klasse: nu ? 'aan' : '', 'aria-pressed': nu, tekst: x[1], onclick: function(){ sluitVel(); if (!nu) kKiesBas(x[0]); } }); })),
+    el('small', { tekst: d.zelf < d.alles ? wie + ' ' + d.zelf + ' van de ' + d.alles + ' maten. Voor de andere is er geen opname: daar valt de producer in.' : wie + ' elke maat mee, ook als de vorm verandert.' })]);
+}
+function kKiesBas(wie){
+  var id = kamer.id, oud = (ui.kamerBas || {})[id]; if (kamer.opn) return;
+  ui.kamerBas = ui.kamerBas || {}; ui.kamerBas[id] = wie; lsSet(UI_KEY, ui);
+  kWissel(function(){ if (oud) ui.kamerBas[id] = oud; else delete ui.kamerBas[id]; });
 }
 function kKiesProducer(wie){
   var z = kamer, id = z.id; if (z.opn || wie === kWie(id)) return;
   var oud = (ui.kamerProd || {})[id];
   ui.kamerProd = ui.kamerProd || {}; if (wie === kamerNummer(id).producer) delete ui.kamerProd[id]; else ui.kamerProd[id] = { wie: wie, bij: kamerNummer(id).producer };
   lsSet(UI_KEY, ui);
-  var n = kMet(id), b = z.band, teken = z.teken = (z.teken || 0) + 1, w = z.klaar && b.wissel(n);
+  kWissel(function(){ if (oud) ui.kamerProd[id] = oud; else delete ui.kamerProd[id]; });
+}
+function kWissel(terug){   // de band speelt door en wisselt zodra de klanken er zijn
+  var z = kamer, id = z.id, n = kMet(id), b = z.band, teken = z.teken = (z.teken || 0) + 1, w = z.klaar && b.wissel(n);
   if (!w) return kamerLaad(id);
   var klaar = false; kVers();
   kNogTeLaden(n).then(function(mb){ if (!klaar && kamer === z && z.teken === teken) kamerZeg((b.speelt ? 'De band speelt door. ' : '') + (mb ? 'Nieuwe klanken komen binnen: ' + Math.max(1, Math.round(mb / 1e6)) + ' MB, enkel deze keer.' : 'De klanken komen klaar…')); });
@@ -7501,7 +7703,7 @@ function kKiesProducer(wie){
     setTimeout(function ruim(){ if (kamer !== z || z.teken !== teken) return; if (b.straks) return setTimeout(ruim, 5000); { var goed = kNodig(n); [kamerSets, b.sets].forEach(function(l){ Object.keys(l).forEach(function(s){ if (goed.indexOf(s) < 0) delete l[s]; }); }); } }, 15000);      // geheugen van de vorige producer
   }, function(e){
     klaar = true; if (kamer !== z || z.teken !== teken) return;
-    if (oud) ui.kamerProd[id] = oud; else delete ui.kamerProd[id]; lsSet(UI_KEY, ui); kVers(); kamerZeg('Wisselen lukt niet: ' + scopeFout(e));
+    terug(); lsSet(UI_KEY, ui); kVers(); kamerZeg('Wisselen lukt niet: ' + scopeFout(e));
   });
 }
 function kOud(id){   // Tom wijzigde het nummer nadat de Studio het klaarzette
@@ -7541,7 +7743,7 @@ function kamerTeken(){
   v.leden = {}; v.naam = {}; v.podium = el('div', { klasse: 'k-leden' }); d.appendChild(v.podium);
   K_LEDEN.forEach(function(l){
     if ((l[0] === 'bas' && ROL === 'band') || (l[0] === 'gitaar' && !n.secties.some(function(s){ return s.gitaar; })) || (l[0] === 'steel' && !(kamerStof.klanken || {})['keys-lapsteel'])) return;
-    v.podium.appendChild(v.leden[l[0]] = el('button', { type: 'button', klasse: 'k-lid', onclick: function(){ if (l[0] === 'steel') return kSteel(!kLidAan('steel')); kZetLid(l[0], !kSpelers()[l[0]].studio); kInval(l[0]); kVers(); } }, [el('i'), v.naam[l[0]] = el('span', { tekst: l[1] })]));
+    v.podium.appendChild(v.leden[l[0]] = el('button', { type: 'button', klasse: 'k-lid', onclick: function(){ if (l[0] === 'steel') return kSteel(!kLidAan('steel')); kZetLid(l[0], !kSpelers()[l[0]].studio); kInval(l[0]); kVers(); } }, [el('i'), v.naam[l[0]] = el('span', { tekst: l[0] === 'bas' && n.bas_echt ? 'Bas ' + n.echte_bas.wie : l[1] })]));
   });
   v.podium.appendChild(v.meer = el('button', { type: 'button', klasse: 'k-lid meer', tekst: 'Meer', onclick: kMeer }));
   d.appendChild(v.zeg = el('p', { klasse: 'k-zeg', role: 'status', tekst: z.fout }));
@@ -7673,7 +7875,7 @@ function kMeer(){
   var open = el('input', { type: 'checkbox' }); open.checked = b.openEinde; open.addEventListener('change', function(){ b.zetEinde(open.checked); kVers(); });
   var mijn = ROL === 'band' ? bdb.memos.filter(function(x){ return x.songId === z.id && x.rep && !bdb.deleted[x.id]; }) : [];
   openVel(z.n.titel, [el('h3', { tekst: 'Wie speelt er mee' })].concat(vol, [niet,
-    el('h3', { tekst: 'De band speelt' }), el('div', { klasse: 'k-paar' }, [el('button', { tekst: 'Zachter', onclick: sterk(-1) }), hoe, el('button', { tekst: 'Harder', onclick: sterk(1) })]), hoeSpeelt, el('label', { klasse: 'k-vink' }, [open, el('span', { tekst: 'Open einde: het laatste deel speelt door tot je Slot tikt' })]),
+    el('h3', { tekst: 'De band speelt' }), el('div', { klasse: 'k-paar' }, [el('button', { klasse: 'k-stap', tekst: '−', 'aria-label': 'Zachter', onclick: sterk(-1) }), hoe, el('button', { klasse: 'k-stap', tekst: '+', 'aria-label': 'Harder', onclick: sterk(1) })]), hoeSpeelt, el('label', { klasse: 'k-vink' }, [open, el('span', { tekst: 'Open einde: het laatste deel speelt door tot je Slot tikt' })]),
     el('h3', { tekst: 'Oefenen' }), el('label', { klasse: 'k-vink' }, [traag, el('span', { tekst: 'Traag beginnen: dit deel herhaalt en wordt elke ronde sneller' })]),
     mijn.length ? el('h3', { tekst: 'Jouw opnames van deze repetitie' }) : null], mijn.map(function(x){
       return el('button', { klasse: 'd-rijknop', onclick: function(){ kStil(); bRepVel(x); } }, [el('span', { klasse: 'zacht', tekst: '▶' }), el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: kRepNaam(x.rep) }), el('span', { klasse: 'zacht klein', tekst: wanneer(x.created) + ' · ' + duurTekst(x.duur) })]), x.gedeeld ? el('span', { klasse: 'd-badge ok', tekst: '✓ Bij Tom' }) : null]);
@@ -8058,15 +8260,14 @@ function coverKaart(id){
   var orRegel, orRuw = kamerStof && kamerStof.ruw;
   openVel(s.title || '(naamloos)', [
     orRegel = el('p', { klasse: 'zacht klein', tekst: coverMeta(s) || 'Nog geen artiest, toonaard of tempo' }),
+    cvBeheer(id, nog),
     menuItem('▶', 'Spelen', 'Het blad op volledig scherm', nog(function(){ startLive({ id: COVERS, name: 'Covers', songIds: [id] }, id, true); })),
     menuItem('♫', 'Repeteren', MOBIEL ? 'De band speelt op dit toestel' : 'De Studio speelt de band', nog(function(){ repeteer(id); })),
     orItem(id),
-    !s.youtube && /klaar|bezig|onderweg/.test(orStand(id).t) ? null : s.youtube ? menuItem('◉', s.maten ? 'Opnieuw meetikken' : 'Luister en tik mee', 'Zo leert de band het tempo, de delen en de wissels van het origineel', nog(function(){ tikMee(id); }))
-      : menuItem('◉', 'YouTube-link toevoegen', 'Dan tik je mee en kent de band de vorm en de wissels', nog(function(){ coverForm(id); })),
-    menuItem('✎', 'Aanpassen', 'Tekst, akkoorden, toonaard, capo, tempo, YouTube', nog(function(){ coverForm(id); })),
+    s.youtube ? menuItem('◉', s.maten ? 'Opnieuw meetikken' : 'Luister en tik mee', 'Zo leert de band het tempo, de delen en de wissels van het origineel', nog(function(){ tikMee(id); })) : null,
     menuItem('☰', 'Op een setlist', setsVan(id).map(function(l){ return l.name; }).join(', ') || 'Nog op geen enkele setlist', nog(function(){ songOpSet(id); })),
-    menuItem('🖨', 'Afdrukken / PDF', null, nog(function(){ drukAf([db.songs[id]]); })),
-    menuItem('🗑', 'Verwijderen', null, nog(function(){ verwijderSong(id); if (db.songs[id]) coverKaart(id); else toonCovers(); }))]);
+    menuItem('▤', 'Afdrukken / PDF', null, nog(function(){ drukAf([db.songs[id]]); })),
+  ]);
   orVolg(id, orRegel, orRuw, function(){ coverKaart(id); });
 }
 // ---------- een cover meetikken met YouTube ----------
@@ -8333,6 +8534,34 @@ function orVolg(id, blijft, ruw, teken){
   }, eerst ? 50 : 15000); })(true);
 }
 
+// ---------- covers bewerken: de YouTube-link in één klein venster, bewerken en verwijderen altijd bovenaan ----------
+function cvYoutube(id){
+  var s = db.songs[id]; if (!s) return toonCovers();
+  var yt = el('input', { type: 'url', value: s.youtube ? 'https://youtu.be/' + s.youtube : '', placeholder: 'https://youtu.be/…', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'YouTube-link' }),
+      zeg = el('p', { klasse: 'zacht klein', role: 'status' });
+  function zet(v){
+    var c = db.songs[id]; if (!c) { toast('Deze cover is op een ander toestel verwijderd.'); return toonCovers(); }
+    var klad = lsGet(KLAD_KEY, null), mee = klad && klad.id === id && klad.van === c.updated;
+    if (v) c.youtube = v; else delete c.youtube;
+    c.updated = stempel(c.updated); if (mee) { klad.van = c.updated; klad.yt = v ? 'https://youtu.be/' + v : ''; lsSet(KLAD_KEY, klad); }      // wat je nog aan het typen was, blijft staan
+    gewijzigd(); coverKaart(id); toast(v ? 'YouTube-link bewaard.' : 'YouTube-link weg.');
+  }
+  function bewaar(){ var t = yt.value.trim(), v = ytId(t); if (!t && s.youtube) return zet(''); if (!v) { zeg.textContent = t ? 'Dat is geen link naar een YouTube-video.' : 'Plak eerst de link.'; yt.focus(); return; } zet(v); }
+  yt.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); bewaar(); } });
+  yt.addEventListener('input', function(){ zeg.textContent = ''; });
+  openVel((s.title || '(naamloos)') + ' op YouTube', [
+    el('p', { klasse: 'zacht', tekst: 'Zoek de video, tik daar op Delen en Kopieer link, en plak hem hier.' }),
+    el('button', { tekst: 'Zoek op YouTube ↗', onclick: function(){ window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(((s.artiest || '') + ' ' + (s.title || '')).trim()), '_blank', 'noopener'); } }),
+    el('label', { klasse: 'veld cv-link' }, [el('span', { tekst: 'Link' }), yt]), zeg,
+    el('div', { klasse: 'knoppen sl-klaar' }, [el('button', { klasse: 'primair', tekst: 'Bewaren', onclick: bewaar }), s.youtube ? el('button', { tekst: 'Link weg', onclick: function(){ zet(''); } }) : null, el('button', { tekst: 'Terug', onclick: function(){ coverKaart(id); } })].filter(Boolean))]);
+}
+function cvBeheer(id, nog){
+  return el('div', { klasse: 'cv-beheer' }, [
+    el('button', { onclick: nog(function(){ coverForm(id); }) }, [el('span', { 'aria-hidden': 'true', tekst: '✎' }), 'Bewerken']),
+    el('button', { onclick: nog(function(){ cvYoutube(id); }) }, [el('span', { 'aria-hidden': 'true', tekst: '◉' }), db.songs[id].youtube ? 'Link' : 'Link erbij']),
+    el('button', { klasse: 'gevaar', onclick: nog(function(){ verwijderSong(id); if (!db.songs[id]) { toonCovers(); toast('Verwijderd.'); } }) }, [el('span', { 'aria-hidden': 'true', tekst: '✕' }), 'Verwijderen'])]);
+}
+
 function toonCovers(){
   var a = coverAlbum(), q = '', lijst = el('div', { klasse: 'd-lijst cv-lijst' });
   var ids = a ? bestaand(a).sort(function(x, y){ return (db.songs[x].title || '').localeCompare(db.songs[y].title || ''); }) : [];
@@ -8340,8 +8569,9 @@ function toonCovers(){
     lijst.innerHTML = '';
     ids.filter(function(id){ var s = db.songs[id]; return s && (!q || norm(s.title + s.artiest).indexOf(q) >= 0); }).forEach(function(id){
       var s = db.songs[id];
-      lijst.appendChild(el('button', { klasse: 'd-rijknop', onclick: function(){ coverKaart(id); } }, [
-        el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: s.title || '(naamloos)' }), el('span', { klasse: 'zacht klein d-kort', tekst: coverMeta(s) })]), el('span', { klasse: 'zacht', tekst: '›' })]));
+      lijst.appendChild(el('div', { klasse: 'cv-regel' }, [el('button', { klasse: 'd-rijknop', onclick: function(){ coverKaart(id); } }, [
+        el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: s.title || '(naamloos)' }), el('span', { klasse: 'zacht klein d-kort', tekst: coverMeta(s) })]), el('span', { klasse: 'zacht', tekst: '›' })]),
+        el('button', { klasse: 'cv-potlood', tekst: '✎', title: 'Bewerken', 'aria-label': (s.title || 'Cover') + ' bewerken', onclick: function(){ if (db.songs[id]) coverForm(id); else toonCovers(); } })]));
     });
   }
   var klad = lsGet(KLAD_KEY, null), zoek = el('input', { type: 'search', placeholder: 'Zoek op titel of artiest', 'aria-label': 'Zoek op titel of artiest' });
@@ -8399,8 +8629,8 @@ function toonSetlist(sid, plek){
     })),
     menuItem('✎', 'Hernoemen', null, function(){ var x = zoekSet(sid), n = x && prompt('Naam van de setlist', x.name); if (n && n.trim()) { x.name = n.trim(); setGewijzigd(x); } if (x) toonSetlist(sid); }),
     menuItem('⧉', 'Kopie maken', 'Als begin voor een volgend optreden', function(){ var x = zoekSet(sid); if (x) nieuweSetlist(x.name + ' 2', bestaand(x)); }),
-    ids.length ? menuItem('🖨', 'Afdrukken / PDF', 'Alle nummers in deze volgorde', function(){ var x = zoekSet(sid); if (x) drukAf(bestaand(x).map(function(id){ return db.songs[id]; })); }) : null,
-    menuItem('🗑', 'Setlist verwijderen', 'Je nummers en albums blijven staan', function(){
+    ids.length ? menuItem('▤', 'Afdrukken / PDF', 'Alle nummers in deze volgorde', function(){ var x = zoekSet(sid); if (x) drukAf(bestaand(x).map(function(id){ return db.songs[id]; })); }) : null,
+    menuItem('✕', 'Setlist verwijderen', 'Je nummers en albums blijven staan', function(){
       var x = zoekSet(sid); if (!x || !confirm('Setlist "' + x.name + '" verwijderen? Je nummers blijven staan.')) return;
       db.setlists = db.setlists.filter(function(y){ return y.id !== sid; }); db.deleted[sid] = stempel(x.updated); gewijzigd(); renderLib(); if (hoofd === 'start') tekenHoofd();
     })]);
