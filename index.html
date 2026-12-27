@@ -1901,6 +1901,10 @@ button.mb-maat{ cursor:pointer; }
 .mb-bronnen li span::before{ content:counter(b) ". "; opacity:.6; }
 .mb-bronnen li.nu{ background:rgba(200,130,60,.2); font-weight:700; }
 .mb-bronnen li.leeg{ opacity:.5; }
+.mb-kies{ display:flex; flex-wrap:wrap; gap:7px; margin:12px 0 8px; padding-top:12px; border-top:1px solid rgba(60,45,30,.16); }
+.mb-kies button[aria-pressed="true"]{ background:var(--oc-papier-koper); border-color:var(--oc-papier-koper); color:#fff; }
+.mb-knip{ margin-bottom:8px; }
+.mb-maat.gekozen{ box-shadow:inset 0 0 0 2px var(--oc-papier-koper), inset 0 0 0 99px rgba(190,110,50,.14); }
 @media (max-width:700px){ .rep-kijk button{ min-height:36px; } .mb-kop{ margin-bottom:6px; } .mb-uitleg{ display:none; } .mb-deel{ margin-bottom:8px; } .mb-maat{ min-height:48px; font-size:16px; padding-left:6px; } .mb-maat.vol{ font-size:11px; } .mb-maat.drie{ font-size:12.5px; padding-left:4px; } .mb-naam b{ font-size:18px; } }
 /* maatbalken in de Repetitie en het meetikken met YouTube */
 .k-vak{ position:relative; min-height:0; display:grid; grid-template-rows:auto 1fr; } .k-vak .k-blad{ border-top-right-radius:0; }
@@ -2007,7 +2011,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '27 dec, versterkers en echte bas';
+var SONGTOOL_VERSIE = '27 dec, knippen en kopiëren';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -6075,11 +6079,23 @@ function bandSync(){
   // hetzelfde nummer met een andere producer of klank: de band speelt door en wisselt op de volgende maat
   P.wissel = function (nummer, vorm) {                   // vorm: er kwam een maat bij of er ging er een weg, en dat mag terwijl de band speelt
     var self = this, beurt = this.beurt, keer = this.wisselNr = (this.wisselNr || 0) + 1;      // twee keer snel gewisseld: enkel de laatste keuze telt
-    if (!this.nummer || nummer.id !== this.nummer.id || nummer.secties.length !== this.nummer.secties.length || (!vorm && nummer.secties.some(function (s, i) { return s.maten !== self.nummer.secties[i].maten; })) || nummer.tellen !== this.nummer.tellen) return null;
+    if (!this.nummer || nummer.id !== this.nummer.id || (!vorm && nummer.secties.length !== this.nummer.secties.length) || (!vorm && nummer.secties.some(function (s, i) { return s.maten !== self.nummer.secties[i].maten; })) || nummer.tellen !== this.nummer.tellen) return null;
     return this._haalSets(nummer, false).then(function () { if (beurt !== self.beurt || keer !== self.wisselNr) return; if (self.speelt) self.straks = nummer; else { self._neem(nummer); self._verdeel(); } });
+  };
+  // er kwam een deel bij of er ging er een weg: blijf bij het deel dat je speelt. Is net dat deel weg, dan volgt wat erna kwam
+  P._herplaats = function (nieuw) {
+    function merk(s) { return [s.naam, s.bron, s.maten].join('|'); }
+    var a = this.nummer.secties.map(merk), b = nieuw.secties.map(merk), voor = 0, na = 0, kort = Math.min(a.length, b.length), w = this.wacht;
+    while (voor < kort && a[voor] === b[voor]) voor++;
+    while (na < kort - voor && a[a.length - 1 - na] === b[b.length - 1 - na]) na++;
+    function nr(i) { return i < voor ? i : i >= a.length - na ? i + b.length - a.length : -1; }
+    var sec = nr(this.sec), naar = w ? nr(w.sec) : -1;
+    if (sec < 0) { this.sec = Math.min(voor, b.length - 1); this.maat = 0; this.wacht = { sec: this.sec, meteen: true }; }
+    else { this.sec = sec; this.wacht = naar < 0 ? null : { sec: naar, meteen: w.meteen }; }
   };
   P._neem = function (nummer) {
     var klassen = {};
+    if (this.nummer && this.nummer.id === nummer.id && this.nummer.secties.length !== nummer.secties.length) this._herplaats(nummer);
     this.nummer = nummer; this.straks = null;
     nummer.secties.forEach(function (s) { (s.akkoorden || []).forEach(function (m) { m.split(/\s+/).forEach(function (a) { var x = klinkt(a, nummer.capo); if (x) x.klassen.forEach(function (k) { klassen[k] = 1; }); }); }); });
     this.ladder = klassen; this.zetKleur(nummer.kleur);
@@ -7214,7 +7230,7 @@ function bandSync(){
   // z = nummer.zang van de server; haal(tempo) -> Promise<AudioBuffer>, gerekt naar dat tempo
   P.zetZang = function (z, haal) {
     if (this.speelt) this._losZang(this.ctx.currentTime, 0.05);
-    this.zang = z && z.actief && z.delen ? { z: z, haal: haal, klaar: {}, laadt: {}, fout: {} } : null;
+    this.zang = z && z.actief && z.delen ? { z: z, straks: this.straks, haal: haal, klaar: {}, laadt: {}, fout: {} } : null;
     this._zoekZang();
   };
   function opTiende(x) { return Math.round(x * 10) / 10; }
@@ -7246,6 +7262,7 @@ function bandSync(){
     if (m.soort === 'slot') { this._losZang(this.slot ? t : t + m.lengte * d, this.slot ? 0.12 : 0.25); return; }      // vanzelf ten einde: de laatste noot klinkt uit
     this._zoekZang();
     var z = Z.z, T = opTiende(this.tempo), b = Z.klaar[T], deel = z.delen[m.sec], p = deel ? deel[m.maat] : null;
+    if (Z.straks && Z.straks === this.straks) p = null;                                                                 // deze zang hoort bij de vorm die op de volgende maat ingaat
     if (z.actief !== 'opname' && m.ronde && this._staart()) p = null;                                                  // speelt de outro door, dan zingt de opname niet telkens hetzelfde
     if (m.soort === 'tel') p = m.sec === 0 && p != null ? p - z.maat_s : null;                                         // de opmaat van het nummer zit in de maat ervoor
     if (p == null || !b) { this._losZang(t, 0.15); return; }
@@ -7318,6 +7335,14 @@ window.Maatbalken = (function () {
     (k || []).forEach(function (x) { if (x) e.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
     return e;
   }
+  var klembord = null;      // wat je kopieerde of knipte: { heel, naam, wat }
+  // van elke maat: welke maat van het blad ze was. Zo volgt je zang bij knippen en kopiëren (repetitie.maat_van)
+  function maatHerkomst(s) { var m = Math.ceil(s.maten), l = []; if (s.maat_van && s.maat_van.length === m) return s.maat_van.slice(); for (var k = 0; k < m; k++) l.push(typeof s.bron === 'number' ? [s.bron, k] : null); return l; }
+  function stuk(s, a, b) {
+    var akk = []; for (var k = a; k <= b; k++) akk.push(maatVan(s, k));
+    var uit = Object.assign({}, s, { akkoorden: akk, maat_van: maatHerkomst(s).slice(a, b + 1), maten: Math.min(b + 1, s.maten) - a, twijfel: (s.twijfel || []).filter(function (t) { return t >= a && t <= b; }).map(function (t) { return t - a; }) });
+    ['patronen', 'regels', 'adem'].forEach(function (w) { if (!(w === 'patronen' || a === 0 && b === Math.ceil(s.maten) - 1)) delete uit[w]; }); return uit;
+  }
   function komma(x) { return String(x).replace('.', ','); }
   function maatVan(s, k) { var l = s.akkoorden || []; return l.length ? String(l[k % l.length]) : ''; }
   function lengte(s, k, n) { return Math.min(1, s.maten - k) * n.tellen; }
@@ -7367,7 +7392,7 @@ window.Maatbalken = (function () {
         lijf.appendChild(el('section', { klasse: 'mb-deel n' + s.niveau }, [el(opties.tik ? 'button' : 'div', opties.tik ? { klasse: 'mb-naam', type: 'button', title: 'Speel vanaf hier', klik: function () { opties.tik(i); } } : { klasse: 'mb-naam' }, [el('b', { tekst: s.naam }), el('small', { tekst: komma(s.maten) + (s.maten === 1 ? ' maat' : ' maten') })]), rij]));
       });
       doel.scrollTop = plek;
-      if (open) { if (n.secties[open.sec] && open.maat < Math.ceil(n.secties[open.sec].maten)) tekenBlad(); else dicht(); }
+      if (open) { if (open.sec >= n.secties.length) open.sec = n.secties.length - 1; if (n.secties[open.sec]) open.maat = Math.min(open.maat, Math.ceil(n.secties[open.sec].maten) - 1); if (n.secties[open.sec] && open.maat < Math.ceil(n.secties[open.sec].maten)) tekenBlad(); else dicht(); }
     }
 
     // de maat die nu klinkt; het blad schuift mee, tenzij je net zelf aan het schuiven was
@@ -7385,19 +7410,19 @@ window.Maatbalken = (function () {
     }
 
     // ---------- één maat verbeteren ----------
-    function dicht() { if (blad) blad.remove(); blad = open = null; Array.prototype.forEach.call(lijf.querySelectorAll('.kies'), function (c) { c.classList.remove('kies'); }); }
-    function bewerk(sec, maat) { dicht(); open = { sec: sec, maat: maat, tel: 0, ook: true, fijn: false }; blad = el('div', { klasse: 'mb-blad', role: 'dialog', 'aria-label': 'Maat verbeteren' }); (opties.houder || document.body).appendChild(blad); tekenBlad(); }
-    function stuur(d) {
+    function dicht() { if (blad) blad.remove(); blad = open = null; Array.prototype.forEach.call(lijf.querySelectorAll('.kies'), function (c) { c.classList.remove('kies', 'gekozen'); }); }
+    function bewerk(sec, maat) { if (open && open.wijst) { if (sec === open.sec && maat >= open.maat) { open.tot = maat; open.wijst = false; } else open.fout = 'Kies een maat verderop in hetzelfde deel.'; tekenBlad(); return; } dicht(); open = { sec: sec, maat: maat, tel: 0, ook: true, fijn: false }; blad = el('div', { klasse: 'mb-blad', role: 'dialog', 'aria-label': 'Maat verbeteren' }); (opties.houder || document.body).appendChild(blad); tekenBlad(); }
+    function stuur(d, klaar) {
       if (!open || open.bezig) return;
       var o = open; o.bezig = true; blad.classList.add('bezig');
-      opties.verbeter(Object.assign({ sec: o.sec, maat: o.maat, ook: o.ook }, d)).then(function (nieuw) { o.bezig = false; o.fout = ''; if (nieuw && open === o) { o.gedaan = nieuw.ook ? 'Ook veranderd in ' + nieuw.ook + (nieuw.ook === 1 ? ' ander deel.' : ' andere delen.') : ''; tekenBlad(); } },
+      opties.verbeter(Object.assign({ sec: o.sec, maat: o.maat, ook: o.ook }, d)).then(function (nieuw) { o.bezig = false; o.fout = ''; if (nieuw && open === o) { o.gedaan = klaar || nieuw.ook ? klaar || 'Ook veranderd in ' + nieuw.ook + (nieuw.ook === 1 ? ' ander deel.' : ' andere delen.') : ''; tekenBlad(); } },
         function (e) { o.bezig = false; if (open === o) { o.fout = e.message || 'Bewaren lukt niet.'; tekenBlad(); } });
     }
     function tekenBlad() {
       var o = open, s = n.secties[o.sec], t = maatVan(s, o.maat), T = Math.max(1, Math.round(lengte(s, o.maat, n))), v = vakken(t, T), vraag = (s.twijfel || []).indexOf(o.maat) >= 0;
       if (o.fijn && v.length === T) v = v.reduce(function (l, x) { return l.concat([x, x]); }, []);
       var per = v.length / T; if (per === 2) o.fijn = true; if (o.tel >= v.length) o.tel = 0;
-      Array.prototype.forEach.call(lijf.querySelectorAll('.kies'), function (c) { c.classList.remove('kies'); }); cellen[o.sec][o.maat].c.classList.add('kies');
+      Array.prototype.forEach.call(lijf.querySelectorAll('.kies,.gekozen'), function (c) { c.classList.remove('kies', 'gekozen'); }); cellen[o.sec][o.maat].c.classList.add('kies');
       var anders = n.secties.filter(function (x, i) { return i !== o.sec && x.naam.toLowerCase() === s.naam.toLowerCase() && o.maat < Math.ceil(x.maten) && maatVan(x, o.maat) === t; }).length;
       function zet(a) { var w = v.slice(), was = w[o.tel]; for (var i = o.tel; i < w.length && w[i] === was; i++) w[i] = a; if (kort(w.slice()) === kort(v.slice())) return; stuur({ doe: 'zet', akkoorden: kort(w) }); }
       function tikVak(i) { o.tel = i; tekenBlad(); }
@@ -7413,9 +7438,24 @@ window.Maatbalken = (function () {
       blad.appendChild(el('div', { klasse: 'mb-palet' }, gebruikt(n).slice(0, 14).map(function (a) { return el('button', { type: 'button', klasse: v[o.tel] === a ? 'aan' : '', tekst: a, klik: function () { zet(a); } }); })
         .concat([el('span', { klasse: 'mb-typ' }, [typ, el('button', { type: 'button', tekst: 'Zet', klik: typKlaar })])])));
       if (anders) { var vk = el('input', { type: 'checkbox' }); vk.checked = o.ook; vk.addEventListener('change', function () { o.ook = vk.checked; }); blad.appendChild(el('label', { klasse: 'mb-ook' }, [vk, 'Ook in ' + (anders === 1 ? 'het andere deel ' + s.naam + ', daar staat' : 'de ' + anders + ' andere delen ' + s.naam + ', daar staat') + ' nu hetzelfde'])); }
-      blad.appendChild(el('div', { klasse: 'mb-doen' }, [vraag ? el('button', { type: 'button', klasse: 'goed', tekst: 'Klopt zo', klik: function () { stuur({ doe: 'klopt' }); } }) : null,
+      var tot = Math.min(o.tot == null ? o.maat : o.tot, Math.ceil(s.maten) - 1), heel = !!o.heel, M = tot - o.maat + 1, meer = heel || M > 1;
+      if (meer) Array.prototype.forEach.call(blad.querySelectorAll('.mb-tellen,.mb-palet,.mb-ook'), function (x) { x.remove(); });      // akkoorden kies je per maat
+      cellen[o.sec].forEach(function (x, i) { x.c.classList.toggle('gekozen', meer && (heel || i >= o.maat && i <= tot)); });
+      var wat = heel ? 'heel ' + s.naam : M === 1 ? 'deze maat' : 'maat ' + (o.maat + 1) + ' tot ' + (tot + 1);
+      function neem() { klembord = { van: n.id, heel: heel, naam: heel ? s.naam : M === 1 ? 'maat ' + (o.maat + 1) + ' van ' + s.naam : M + ' maten van ' + s.naam, wat: stuk(s, heel ? 0 : o.maat, heel ? Math.ceil(s.maten) - 1 : tot) }; }
+      function haalWeg(gedaan) { var d = heel ? { doe: 'weg', heel: true } : M > 1 ? { doe: 'weg', tot: tot } : { doe: 'weg' }; if (gedaan) d.ook = false; o.tot = null; o.heel = false; stuur(d, gedaan); }
+      blad.appendChild(el('div', { klasse: 'mb-kies', role: 'group', 'aria-label': 'Wat wil je verplaatsen of kopiëren?' }, [
+        el('button', { type: 'button', 'aria-pressed': String(!meer), tekst: 'Deze maat', klik: function () { o.tot = null; o.heel = o.wijst = false; tekenBlad(); } }),
+        s.maten > 1 ? el('button', { type: 'button', 'aria-pressed': String(!heel && M > 1), tekst: o.wijst ? 'Tik de laatste maat aan…' : M > 1 ? 'Maat ' + (o.maat + 1) + '–' + (tot + 1) : 'Tot maat…', klik: function () { o.heel = false; o.wijst = !o.wijst; tekenBlad(); } }) : null,
+        el('button', { type: 'button', 'aria-pressed': String(heel), tekst: 'Heel ' + s.naam, klik: function () { o.heel = true; o.tot = null; o.wijst = false; tekenBlad(); } })]));
+      blad.appendChild(el('div', { klasse: 'mb-doen mb-knip' }, [
+        el('button', { type: 'button', tekst: 'Kopieer', klik: function () { neem(); o.gedaan = 'Gekopieerd: ' + klembord.naam + '. Tik waar het achter moet komen.'; tekenBlad(); } }),
+        (heel ? n.secties.length > 1 : s.maten > M) ? el('button', { type: 'button', tekst: 'Knip', klik: function () { neem(); haalWeg('Geknipt: ' + klembord.naam + '. Tik waar het achter moet komen.'); } }) : null,
+        klembord && klembord.van === n.id ? el('button', { type: 'button', klasse: 'goed', tekst: 'Plak ' + klembord.naam + (klembord.heel ? ' na ' + s.naam : ' hierna'), klik: function () { var k = klembord; stuur({ doe: 'plak', heel: k.heel, wat: k.wat, ook: false, maat: heel ? Math.ceil(s.maten) - 1 : tot }, 'Geplakt: ' + k.naam + '.'); } }) : null,
+        meer && (heel ? n.secties.length > 1 : s.maten > M) ? el('button', { type: 'button', tekst: 'Weg', 'aria-label': 'Weg: ' + wat, klik: function () { haalWeg('Weg: ' + wat + '.'); } }) : null]));
+      if (!meer) blad.appendChild(el('div', { klasse: 'mb-doen' }, [vraag ? el('button', { type: 'button', klasse: 'goed', tekst: 'Klopt zo', klik: function () { stuur({ doe: 'klopt' }); } }) : null,
         v.length === T ? el('button', { type: 'button', tekst: 'Halve tellen', klik: function () { o.fijn = true; o.tel *= 2; tekenBlad(); } }) : null,
-        el('button', { type: 'button', tekst: 'Maat erbij', klik: function () { stuur({ doe: 'erbij' }); } }), s.maten > 1 ? el('button', { type: 'button', tekst: 'Maat weg', klik: function () { stuur({ doe: 'weg' }); } }) : null]));
+        el('button', { type: 'button', tekst: 'Maat erbij', klik: function () { stuur({ doe: 'erbij', ook: false }); } }), s.maten > 1 ? el('button', { type: 'button', tekst: 'Maat weg', klik: function () { stuur({ doe: 'weg', ook: false }); } }) : null]));
       if (o.fout || o.gedaan) blad.appendChild(el('p', { klasse: o.fout ? 'mb-fout' : 'mb-gedaan', role: 'status', tekst: o.fout || o.gedaan }));
       o.fout = '';
     }
@@ -7423,7 +7463,7 @@ window.Maatbalken = (function () {
       if (open.bezig) return;
       var o = open, m = o.maat + d, i = o.sec;
       if (m < 0) { i--; if (i < 0) return; m = Math.ceil(n.secties[i].maten) - 1; } else if (m >= Math.ceil(n.secties[i].maten)) { i++; m = 0; if (i >= n.secties.length) return; }
-      o.sec = i; o.maat = m; o.tel = 0; o.fijn = false; o.gedaan = ''; tekenBlad();
+      o.sec = i; o.maat = m; o.tel = 0; o.fijn = o.heel = o.wijst = false; o.tot = null; o.gedaan = ''; tekenBlad();
       var r = cellen[i][m].c.getBoundingClientRect(), v = doel.getBoundingClientRect(); if (r.top < v.top || r.bottom > v.bottom - v.height * 0.4) doel.scrollTo({ top: doel.scrollTop + r.top - v.top - v.height * 0.2, behavior: 'smooth' });
     }
     return { toon: toon, volg: volg, dicht: dicht, open: function () { return !!open; }, weg: function () { dicht(); lijf.remove(); ['wheel', 'touchmove'].forEach(function (w) { doel.removeEventListener(w, schuift); }); } };
@@ -7435,16 +7475,35 @@ window.Maatbalken = (function () {
     return [blok('Vorm en akkoorden', h.vorm), blok('Zang', h.zang)];
   }
   function naam(x) { return (x.lijst.filter(function (b) { return b.id === x.nu; })[0] || {}).naam || ''; }
+  function knip(secties, i, k, d) {
+    var s = secties[i];
+    if (d.doe === 'weg') {
+      if (d.heel) { if (secties.length < 2) throw new Error('Het laatste deel kan niet weg.'); secties.splice(i, 1); return; }
+      if (!(d.tot >= k && d.tot < s.akkoorden.length)) throw new Error('Die maten zijn er niet meer.');
+      var over = s.maten, m = d.tot - k + 1; for (var j = k; j <= d.tot; j++) over -= Math.min(1, s.maten - j);
+      if (over < 0.5) throw new Error("Dat is het hele deel. Kies dan 'Heel het deel'.");
+      s.twijfel = s.twijfel.filter(function (t) { return t < k || t > d.tot; }).map(function (t) { return t > d.tot ? t - m : t; });
+      s.akkoorden.splice(k, m); s.maat_van.splice(k, m); s.maten = over; s.geschat = false; return;
+    }
+    if (!d.wat) throw new Error('Kopieer eerst iets.');
+    var w = stuk(d.wat, 0, Math.ceil(d.wat.maten) - 1), n = w.akkoorden.length;
+    if (d.heel) { if (secties.length >= 80) throw new Error('Meer dan 80 delen gaat niet.'); secties.splice(i + 1, 0, w); return; }
+    if (w.maten % 1 || s.maten % 1 && k === s.akkoorden.length - 1) throw new Error('Een halve maat kan enkel met heel het deel mee.');
+    if (s.maten + n > 128) throw new Error('Een deel telt hoogstens 128 maten.');
+    Array.prototype.splice.apply(s.akkoorden, [k + 1, 0].concat(w.akkoorden)); Array.prototype.splice.apply(s.maat_van, [k + 1, 0].concat(w.maat_van));
+    s.maten += n; s.twijfel = s.twijfel.map(function (t) { return t > k ? t + n : t; }); s.geschat = false;
+  }
   // dezelfde regels als repetitie.verbeter in de Studio, voor een toestel dat het zelf moet doen (test/pas.py vergelijkt ze)
   function pas(n, d) {
-    var secties = n.secties.map(function (s) { var l = [], a = s.akkoorden || [], m = Math.ceil(s.maten); for (var k = 0; k < m; k++) l.push(a.length ? a[k % a.length] : ''); return Object.assign({}, s, { akkoorden: l, twijfel: (s.twijfel || []).slice() }); });
+    var secties = n.secties.map(function (s) { var l = [], a = s.akkoorden || [], m = Math.ceil(s.maten); for (var k = 0; k < m; k++) l.push(a.length ? a[k % a.length] : ''); return Object.assign({}, s, { akkoorden: l, twijfel: (s.twijfel || []).slice(), maat_van: maatHerkomst(s) }); });
     var s = secties[d.sec], k = d.maat, wat = d.doe || 'zet'; if (!s || !(k >= 0 && k < s.akkoorden.length)) throw new Error('Die maat is er niet meer.');
+    if (wat === 'plak' || wat === 'weg' && (d.heel || d.tot != null)) { knip(secties, d.sec, k, d); return { secties: secties, ook: 0 }; }
     var oud = s.akkoorden[k], doelen = [s];
     if (d.ook) doelen = doelen.concat(secties.filter(function (x) { return x !== s && x.naam.toLowerCase() === s.naam.toLowerCase() && k < x.akkoorden.length && x.akkoorden[k] === oud && (wat === 'zet' || wat === 'klopt' || x.maten === s.maten); }));
     doelen.forEach(function (x) {
       if (wat === 'zet' || wat === 'klopt') { if (wat === 'zet') x.akkoorden[k] = String(d.akkoorden || '').split(/\s+/).filter(Boolean).join(' '); x.twijfel = x.twijfel.filter(function (t) { return t !== k; }); }
-      else if (wat === 'erbij') { if (x.maten >= 128) throw new Error('Een deel telt hoogstens 128 maten.'); x.akkoorden.splice(k + 1, 0, x.akkoorden[k]); x.maten += 1; x.twijfel = x.twijfel.map(function (t) { return t > k ? t + 1 : t; }); }
-      else if (wat === 'weg') { if (x.maten <= 1) throw new Error('Een deel heeft minstens één maat.'); x.akkoorden.splice(k, 1); x.maten -= 1; x.twijfel = x.twijfel.filter(function (t) { return t !== k; }).map(function (t) { return t > k ? t - 1 : t; }); }
+      else if (wat === 'erbij') { if (x.maten >= 128) throw new Error('Een deel telt hoogstens 128 maten.'); x.akkoorden.splice(k + 1, 0, x.akkoorden[k]); x.maat_van.splice(k + 1, 0, null); x.maten += 1; x.twijfel = x.twijfel.map(function (t) { return t > k ? t + 1 : t; }); }
+      else if (wat === 'weg') { if (x.maten <= 1) throw new Error('Een deel heeft minstens één maat.'); x.akkoorden.splice(k, 1); x.maat_van.splice(k, 1); x.maten -= 1; x.twijfel = x.twijfel.filter(function (t) { return t !== k; }).map(function (t) { return t > k ? t - 1 : t; }); }
       x.geschat = false;
     });
     return { secties: secties, ook: doelen.length - 1 };
@@ -7493,8 +7552,8 @@ function kMet(id){   // los van de producer: wie speelt de bas? Per toestel onth
 }
 function kMetProd(id){
   var n = kamerNummer(id); if (n) n = kMaten(id, n);
-  var wie = kWie(id), a = n && wie !== n.producer ? n.anders[wie] : null; if (!a || !a.secties || a.secties.length !== n.secties.length) return n;
-  return Object.assign({}, n, a, { producer: wie, secties: n.secties.map(function(s, i){ var x = a.secties[i]; return Object.assign({}, s, x, { patronen: x.patronen.map(function(j){ return n.patronen[j]; }) }); }) });
+  var wie = kWie(id), a = n && wie !== n.producer ? n.anders[wie] : null; if (!a || !a.secties || a.secties.length !== kamerNummer(id).secties.length) return n;
+  return Object.assign({}, n, a, { producer: wie, secties: n.secties.map(function(s, i){ var x = a.secties[s.van == null ? i : s.van]; return Object.assign({}, s, x, { patronen: x.patronen.map(function(j){ return n.patronen[j]; }) }); }) });
 }
 function kamerSongs(){ return ROL === 'band' ? bSongs() : db.songs; }
 
@@ -7728,10 +7787,7 @@ function kamerTeken(){
     el('div', { klasse: 'k-titel' }, [el('h2', { tekst: n.titel }), el('span', { tekst: [p.tot > 1 ? p.nr + ' van ' + p.tot : '', n.toon ? kAkk(n, n.toon) : '', n.capo ? (ROL === 'band' ? 'klinkende akkoorden' : 'capo ' + n.capo) : ''].filter(Boolean).join(' · ') })]),
     el('div', { klasse: 'k-tempo' }, [kKnop('−', 'rond', function(){ kTempo(-2); }, 'Trager'), v.tempo = el('b'), kKnop('+', 'rond', function(){ kTempo(2); }, 'Sneller')])]));
   d.appendChild(v.stroom = el('div', { klasse: 'k-stroom' }));
-  v.blokken = n.secties.map(function(s, i){
-    var b = el('button', { type: 'button', klasse: 'k-blok n' + s.niveau, title: s.naam + ', ' + kKomma(s.maten) + ' maten', onclick: function(){ kGa(i); } }, [el('i'), el('span', { tekst: s.naam }), el('small', { tekst: kKomma(s.maten) + (s.geschat ? '?' : '') })]);
-    b.style.flexGrow = Math.max(3, Math.min(16, s.maten)); v.stroom.appendChild(b); return b;
-  });
+  kStroom(n);
   v.lampen = el('div', { klasse: 'k-lampen' }); for (var i = 0; i < n.tellen; i++) v.lampen.appendChild(el('i'));
   d.appendChild(el('div', { klasse: 'k-midden' }, [
     el('div', { klasse: 'k-nu' }, [el('div', { klasse: 'k-waar' }, [v.sectie = el('div', { klasse: 'k-sectie' }), v.teller = el('div', { klasse: 'k-teller' }), kProducers().length && n.anders ? v.prod = el('button', { type: 'button', klasse: 'k-prod', title: 'Wie zit er aan de knoppen?', onclick: kProducer }) : null]), el('div', { klasse: 'k-klank' }, [v.akkoord = el('div', { klasse: 'k-akkoord' }), v.straks = el('div', { klasse: 'k-straks' })]), v.lampen]),
@@ -7894,13 +7950,24 @@ var K_DANK = 'Drums: Naked Drums van Wilkinson Audio (CC BY 4.0). Piano: Salaman
 function kMaten(id, n){
   var m = ROL === 'band' ? null : (db.songs[id] || {}).maten; if (!m || !Array.isArray(m.secties) || !m.secties.length || !n.secties.length || !(m.tijd > (n.tijd || 0))) return n;
   var namen = n.secties.map(function(s){ return s.naam; }).join('\n'), zelfde = namen === m.secties.map(function(s){ return s.naam; }).join('\n');
-  if (!zelfde && (!m.blad || namen !== m.blad.join('\n'))) return n;
-  return Object.assign({}, n, { eigenMaten: true, secties: m.secties.map(function(x, i){ var s = n.secties[zelfde ? i : x.bron] || n.secties[0]; return Object.assign({}, s, { naam: x.naam, maten: x.maten, akkoorden: x.akkoorden || s.akkoorden, twijfel: x.twijfel || [], geschat: !!x.geschat, adem: s.maten === x.maten ? s.adem : undefined }); }) });
+  var bl = m.blad && m.blad.join('\n'), kan = bl && (namen === bl || n.blad && n.blad.join('\n') === bl); if (!zelfde && !kan) return n;
+  function bij(x, i){   // welk deel van de Studio is dit? Delen kunnen verplaatst, herhaald of weg zijn
+    var l = n.secties, k = l[i] && l[i].naam === x.naam && (l[i].bron == null || x.bron == null || l[i].bron === x.bron) ? i : l.findIndex(function(s){ return s.naam === x.naam && s.bron === x.bron; });
+    return k >= 0 ? k : zelfde ? i : l[x.bron] && l[x.bron].naam === (m.blad || [])[x.bron] ? x.bron : 0;
+  }
+  return Object.assign({}, n, { eigenMaten: true, secties: m.secties.map(function(x, i){ var k = bij(x, i), s = n.secties[k]; return Object.assign({}, s, { van: k, naam: x.naam, bron: x.bron == null ? s.bron : x.bron, maat_van: x.maat_van, maten: x.maten, akkoorden: x.akkoorden || s.akkoorden, twijfel: x.twijfel || [], geschat: !!x.geschat, adem: s.maten === x.maten ? s.adem : undefined }); }) });
+}
+function kStroom(n){   // een blokje per deel
+  var v = kamer.v; v.stroom.innerHTML = '';
+  v.blokken = n.secties.map(function(s, i){
+    var b = el('button', { type: 'button', klasse: 'k-blok n' + s.niveau, title: s.naam + ', ' + kKomma(s.maten) + ' maten', onclick: function(){ kGa(i); } }, [el('i'), el('span', { tekst: s.naam }), el('small', { tekst: kKomma(s.maten) + (s.geschat ? '?' : '') })]);
+    b.style.flexGrow = Math.max(3, Math.min(16, s.maten)); v.stroom.appendChild(b); return b;
+  });
 }
 function kSchrijfMaten(id, n, secties){   // en meteen bewaren
   var s = db.songs[id], voor = !!kOud(id), oud = s.maten || {};
   s.maten = { tijd: Math.max(Date.now(), (n.tijd || 0) + 1, (oud.tijd || 0) + 1), afdruk: n.afdruk, blad: n.blad || oud.blad,
-              secties: secties.map(function(x){ return { naam: x.naam, bron: x.bron, maten: x.maten, akkoorden: x.akkoorden, twijfel: x.twijfel || [], geschat: !!x.geschat }; }) };
+              secties: secties.map(function(x){ return { naam: x.naam, bron: x.bron, maat_van: x.maat_van, maten: x.maten, akkoorden: x.akkoorden, twijfel: x.twijfel || [], geschat: !!x.geschat }; }) };
   s.updated = stempel(s.updated); if (!voor) s.maten.bij = s.updated;
   gewijzigd();
 }
@@ -7914,6 +7981,7 @@ function kVerbeter(d){
     l.push(z.n.secties); if (l.length > 30) l.shift(); ook = r.ook; kSchrijfMaten(id, kamerNummer(id), r.secties);
   }
   var n = kMet(id), w = z.klaar && z.band.wissel(n, true);      // de band speelt door en neemt het over op de volgende maat
+  if (n.secties.length !== z.n.secties.length) kStroom(n);
   z.n = n; z.vorig = {};
   n.secties.forEach(function(s, i){ var b = z.v.blokken[i]; if (!b) return; b.lastChild.textContent = kKomma(s.maten) + (s.geschat ? '?' : ''); b.style.flexGrow = Math.max(3, Math.min(16, s.maten)); });
   if (z.mb) z.mb.toon(kToonbaar(n));
