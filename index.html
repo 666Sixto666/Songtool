@@ -3367,7 +3367,13 @@ function muzeHouding(soort){
     '- Herschrijf het nummer niet. Stel hooguit een regel of beeld voor, als mogelijkheid, en verwijs naar de regel waarover het gaat.\n' +
     '- Mijn smaak, als achtergrond en niet als maatstaf. Mijn top 7, in volgorde, met de eerste twee als belangrijkste: ' + MUZE_TOP.map(function(n, i){ return (i + 1) + '. ' + n + (i === 0 ? ' (doorheen zijn hele carrière)' : ''); }).join(', ') +
     '. Daarnaast onder meer ' + MUZE_SCHRIJVERS.slice(MUZE_TOP.length).join(', ') + '. Verwijs naar hun manier van schrijven, niet naar lange citaten.\n' +
-    '- Antwoord in het Nederlands, kort en concreet. Voorstellen voor tekstregels in de taal van het nummer.';
+    '- Antwoord in het Nederlands, concreet en zonder omhaal. Voorstellen voor tekstregels in de taal van het nummer.\n\n' +
+    'OPBOUW VAN JE ANTWOORD\n' +
+    '- Begin met VOORAL LATEN STAAN: de twee of drie regels of beelden die het sterkst zijn, en waarom.\n' +
+    '- Daarna wat ik vraag, in dezelfde volgorde en genummerd. Sla niets stil over: valt er niets te zeggen, zeg dat dan.\n' +
+    '- Elk punt begint met één kernzin, daarna zoveel uitleg als nodig. Noem de sectie en haal de regel kort aan.\n' +
+    '- Zeg waar je twijfelt of gokt, vooral bij interpretatie en melodie.\n' +
+    '- Sluit af met een of twee vragen aan mij, zodat ik zelf kan beslissen hoe ik het wil zeggen.';
 }
 function museTekst(s){
   var kop = 'Titel: ' + (s.title || '(naamloos)') + (s.key ? '\nToonaard: ' + s.key : '') + (s.bpm ? '\nTempo: ' + s.bpm + ' bpm' : '');
@@ -3414,9 +3420,12 @@ function toonMuze(){
     s.muze = nieuw; m = nieuw; s.updated = stempel(s.updated); gewijzigd();
   }
   var wacht; [vraag, notities].forEach(function(t){ t.addEventListener('input', function(){ clearTimeout(wacht); wacht = setTimeout(bewaar, 800); }); t.addEventListener('change', bewaar); });
+  var mee = el('input', { type: 'checkbox', style: 'width:20px;height:20px;flex:none;margin:0' });
   function verstuur(open){
     bewaar();
-    var ok = kopieerNu((frag ? muzeFragVraag : muzeVraag)(s, { focus: keuze.focus, schrijver: keuze.schrijver, eigen: vraag.value }));
+    var tekst = (frag ? muzeFragVraag : muzeVraag)(s, { focus: keuze.focus, schrijver: keuze.schrijver, eigen: vraag.value });
+    if (mee.checked && notities.value.trim()) tekst += '\n\nWAT JE VORIGE KEER ZEI (bouw hierop verder en herhaal het niet; de tekst hierboven is de nieuwste)\n' + notities.value.trim();
+    var ok = kopieerNu(tekst);
     if (open) window.open(muzeLink(), '_blank');
     toast(ok ? (open ? 'Gekopieerd: plak het in Claude' : 'Gekopieerd') : 'Kopiëren lukt niet');
   }
@@ -3424,6 +3433,7 @@ function toonMuze(){
     el('p', { klasse: 'zacht klein', tekst: frag ? 'Voor een ruw idee: de muze denkt mee, met Dylan en Jesse Welles voorop in het achterhoofd. Jij beslist.' : 'Voor als de tekst grotendeels staat. De muze leest mee en doet suggesties; jij beslist.' }),
     el('div', { klasse: 'veld' }, [el('span', { tekst: 'Waar kijkt de muze naar?' }), focusRij, brilRij]),
     el('label', { klasse: 'veld' }, [el('span', { tekst: 'Jouw vraag' }), vraag]),
+    m.notities ? el('label', { klasse: 'zacht klein muze-mee', style: 'display:flex;align-items:center;gap:10px;min-height:40px' }, [mee, el('span', { tekst: 'Stuur mee wat de muze vorige keer zei' })]) : null,
     el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Kopieer en open Claude', onclick: function(){ verstuur(true); } }),
       el('button', { tekst: 'Alleen kopiëren', onclick: function(){ verstuur(false); } })]),
     el('label', { klasse: 'veld muze-notities' }, [el('span', { tekst: 'Wat de muze zei' + (m.notitiesTijd ? ' · ' + wanneer(m.notitiesTijd) : '') }), notities]),
