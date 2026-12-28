@@ -8175,7 +8175,7 @@ var Vorm = (function(){
     intro: ['Kortere intro', 'De helft volstaat om de toon te zetten. Je stem komt sneller.'],
     vers: ['Tweede couplet korter', 'Het verhaal is al begonnen, dus de helft kan genoeg zijn. Welke regels blijven, kies jij.'],
     minder: ['Eén keer minder instrumentaal', 'Het middelste stuk valt weg. Wat overblijft, telt meer.'] };
-  var SMAAK = { martin: ['begin', 'wending', 'vroeger'], lanois: ['wending', 'vers', 'slot'], mills: ['intro', 'vers', 'minder'], johns: ['vers', 'intro', 'slot'], rubin: ['minder', 'vroeger', 'intro', 'vers'], spector: ['begin', 'slot', 'vroeger'], lynne: ['vroeger', 'slot', 'wending'], waits: ['wending', 'minder', 'intro'] };
+  var SMAAK = { martin: ['begin', 'wending', 'vroeger'], lanois: ['wending', 'vers', 'slot'], mills: ['intro', 'vers', 'minder'], johns: ['vers', 'intro', 'slot'], rubin: ['minder', 'vroeger', 'intro', 'vers'], spector: ['begin', 'slot', 'vroeger'], lynne: ['vroeger', 'slot', 'wending'], waits: ['wending', 'minder', 'intro'], watt: ['vroeger', 'slot', 'minder'] };
   function ingrepen(m, wie){   // geeft [{ id, naam, waarom, vorm, sec }]: de nieuwe vorm, en vanaf welk deel je het hoort
     var T = m.rij.map(function(p){ return m.pool[p].t; }), S = T.map(function(t){ return soort(naam(t)); }), uit = [], eerst = S.indexOf('Refrein'), laatst = S.lastIndexOf('Refrein'), vers = []; S.forEach(function(x, i){ if (x === 'Couplet') vers.push(i); });
     function eersteVan(u, plek){ var p = u.rij[Math.max(0, plek)], i = u.secties.findIndex(function(s){ return s.blok === p; }); return Math.max(0, i); }
