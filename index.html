@@ -1943,6 +1943,7 @@ button.mb-maat{ cursor:pointer; }
 .k-tabs{ display:flex; align-items:end; justify-content:space-between; gap:8px; } .k-tabs .k-kijk{ margin-left:auto; } .k-schrijf{ min-height:36px; margin:0; padding:0 14px; border:0; border-radius:10px 10px 0 0; background:none; box-shadow:none; color:var(--oc-dim); font-size:15px; font-weight:600; white-space:nowrap; }
 .k-deel{ padding:4px 0 6px 12px; margin:0 0 10px -12px; border-left:3px solid transparent; opacity:.62; } .k-deel.nu{ opacity:1; border-left-color:var(--oc-papier-koper); } .k-scherm button.k-deelkop{ display:flex; align-items:baseline; gap:10px; width:100%; min-height:36px; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; color:var(--oc-papier-ink); text-align:left; font-family:var(--oc-sans); font-size:15px; } .k-deelkop small{ color:var(--oc-papier-dim); }
 .k-blad{ position:relative; }
+@media (max-width:430px){ .kop #kModus:not(.aan){ display:none; } }
 </style>\n</head>
 <body>
 <div id="app">
@@ -2018,7 +2019,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '28 dec, veiliger opnemen';
+var SONGTOOL_VERSIE = '29 dec, namen en gids';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2402,6 +2403,7 @@ $('kMenu').addEventListener('click', function(){
   var s = hoofd === 'song' ? huidig() : null, sv = s ? studioVersies(s) : [];
   openVel('Menu', [
     s ? menuItem('⧖', 'Terug in de tijd', 'Eerdere versies en herstelpunten van dit nummer', toonTijd) : null,
+    s && modus === 'bewerk' && window.matchMedia('(max-width: 430px)').matches ? menuItem('▤', 'Blad', 'Tekst en akkoorden om te lezen en mee te spelen', function(){ sluitVel(); $('kModus').click(); }) : null,
     s ? menuItem('✎', 'Songinfo', 'Titel, toonaard, BPM, album', toonSonginfo) : null,
     s ? menuItem('☰', 'Op een setlist', setsVan(s.id).map(function(l){ return l.name; }).join(', ') || 'Nog op geen enkele setlist', function(){ songOpSet(s.id); }) : null,
     menuItem('◉', 'Opnames', s ? (sv.length ? sv.length + ' opname' + (sv.length > 1 ? 's' : '') + ' van dit nummer' : 'Mix, drums en akkoorden uit de opname') : 'Overzicht van je opnames', s && sv.length ? toonStudio : toonStudioOverzicht),
@@ -2424,7 +2426,7 @@ function toonHulp(){
     '<p><b>Notitie:</b> <code>{c: zacht, fingerpicked}</code> verschijnt cursief.</p>' +
     '<p><b>Op de iPhone:</b> tik in de tekst waar het akkoord moet komen, en dan op een akkoord in de balk (of typ het in "+ akkoord" en tik op Gereed). "{ } Sectie" zet een sectie aan het begin van de regel.</p>' +
     '<p><b>Op de laptop:</b> rechtsklik in de tekst om een akkoord op die plek te zetten.</p>' +
-    '<p><b>Weergave:</b> één knop rechtsboven wisselt tussen bewerken en weergave. In de weergave kun je transponeren, de letters groter maken en laten scrollen om mee te spelen.</p>' +
+    '<p><b>Weergave:</b> de knop Blad rechtsboven (op een smalle telefoon onder ⋯) wisselt tussen bewerken en weergave. In de weergave kun je transponeren, de letters groter maken en laten scrollen om mee te spelen.</p>' +
     '<p><b>Live:</b> tegel "Live" op het startscherm. Daar maak je setlists met nummers uit al je albums (je albums veranderen niet), of je speelt een heel album. Met <b>Repeteren</b> speelt de band mee met die setlist. Tijdens het spelen: veeg of tik ‹ › (of gebruik een bladomslagpedaal: past het blad niet op het scherm, dan bladert het eerst naar beneden), het scherm blijft aan. Onderaan het blad staat wat er volgt. Tik op de titel voor de lijst, transponeren en de duur van de set.</p>' +
     '<p><b>Covers:</b> tegel "Covers" op het startscherm. Plak de tekst met akkoorden zoals je ze op een site vindt; de app zet ze om. Met een capo speelt Repetitie in de juiste toon mee. Covers staan apart van je eigen nummers.</p>' +
     '<p><b>Schrijven in vier stappen:</b> Tekst · Vorm en akkoorden · Melodie (eerst het idee van begin tot einde, per sectie als je wil) · Klaar (tempo, feel, toonaard en vastzetten).</p>' +
@@ -4167,7 +4169,11 @@ function toonSignaal(){
 // ---------- Fragments ----------
 function fragTitel(x){
   var r = x.memo ? (memoResultaat(x) || {}) : {};
-  return (x.text || r.tekst || 'Voice memo').split('\n')[0].slice(0, 80);
+  return (x.naam || x.text || r.tekst || memoKenmerk(r)).split('\n')[0].slice(0, 80);
+}
+function memoKenmerk(r){   // een opname zonder woorden: noem ze naar wat de analyse hoorde
+  if (r.status !== 'klaar' || !r.toonaard) return 'Voice memo';
+  return [r.instrument ? '' : 'Neurie', r.toonaard, r.tempo ? r.tempo + ' BPM' : ''].filter(Boolean).join(' · ');
 }
 function fragMeta(x){
   var d = [x.created ? wanneer(x.created) : null];
@@ -4188,7 +4194,7 @@ function tekenFragments(vak, voet){
       if (fragSoort === 'audio' && !x.memo) return false;
       if (fragSoort === 'tekst' && x.memo) return false;
       var r = x.memo ? (memoResultaat(x) || {}) : {};
-      return !q || norm(x.text).indexOf(q) >= 0 || norm(r.tekst).indexOf(q) >= 0;
+      return !q || norm(fragTitel(x)).indexOf(q) >= 0 || norm(x.text).indexOf(q) >= 0 || norm(r.tekst).indexOf(q) >= 0;
     });
     if (!zicht.length) lijst.appendChild(el('p', { klasse: 'zacht d-leeg', tekst: db.fragments.length ? 'Niets gevonden.' : 'Nog geen fragmenten. Neem iets op, of schrijf een regel op.' }));
     zicht.forEach(function(x){
@@ -4215,6 +4221,12 @@ function tekenFragment(vak, voet){
   if (!x) { hoofd = 'fragments'; return tekenHoofd(); }
   if (x.text) vak.appendChild(el('div', { klasse: 'd-kader d-tekst', tekst: x.text }));
   if (x.memo) {
+    var naam = el('input', { type: 'text', value: x.naam || '', placeholder: fragTitel(x), maxlength: '60', 'aria-label': 'Naam van dit idee' });
+    naam.addEventListener('change', function(){
+      var f = db.fragments.filter(function(y){ return y.id === x.id; })[0]; if (!f) return;
+      f.naam = naam.value.trim(); f.updated = stempel(f.updated); gewijzigd(); toast('Naam bewaard');
+    });
+    vak.appendChild(el('label', { klasse: 'veld' }, [el('span', { tekst: 'Naam' }), naam]));
     if (analyseOpen[x.id]) vak.appendChild(memoBlok(x));
     else {
       var speler = el('div');
@@ -4231,7 +4243,7 @@ function tekenFragment(vak, voet){
     el('button', { klasse: 'plat zacht', tekst: '✎ Bewerk', onclick: function(){ fragmentVel(x); } })]));
   var inhoud = fragInhoud(x);
   voet.appendChild(el('button', { klasse: 'primair', tekst: 'Maak er een nummer van', onclick: function(){
-    var titel = x.text ? x.text.split('\n')[0].slice(0, 40) : 'Nieuw nummer';
+    var titel = x.naam || (x.text ? x.text.split('\n')[0].slice(0, 40) : 'Nieuw nummer');
     nieuwSong(null, { title: titel, lyrics: inhoud ? inhoud + '\n' : '' });
     bewaarLink(huidig(), x); toast('Nummer gemaakt. Het fragment blijft ook staan.');
   } }));
