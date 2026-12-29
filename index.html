@@ -1954,6 +1954,14 @@ button.mb-maat{ cursor:pointer; }
 .vorm-lijst.sleept .d-rij{ transition:transform .12s; }
 .vorm-lijst.sleept .d-rij.vast{ transition:none; position:relative; z-index:2; background:var(--bg,#14150f); box-shadow:0 6px 18px rgba(0,0,0,.5); border-radius:10px; }
 .vorm-lijst.sleept .vorm-tussen{ visibility:hidden; }
+.k-wierij{ display:flex; align-items:stretch; gap:6px; }
+.k-wierij .d-rijknop{ flex:1; min-width:0; }
+.k-wieknop{ flex:none; width:44px; padding:0; align-self:center; min-height:44px; }
+.k-wie{ padding:4px 0 12px; font-size:14px; line-height:1.45; border-bottom:1px solid var(--line); }
+.k-wie.verborgen{ display:none; }
+.k-wie dl{ display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:8px 0; }
+.k-wie dt{ color:var(--dim); }
+.k-wie dd{ margin:0; }
 </style>\n</head>
 <body>
 <div id="app">
@@ -2029,7 +2037,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '29 dec, vorm verslepen';
+var SONGTOOL_VERSIE = '29 dec, ken je producers';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -7834,8 +7842,16 @@ function kProducer(){   // wie zit er aan de knoppen? de band speelt door en wis
   var nu = kWie(kamer.id);
   if (kamer.opn) return toast('Stop eerst je opname');
   openVel('Wie zit er aan de knoppen?', [el('p', { klasse: 'zacht', tekst: ROL === 'band' ? 'Elke producer laat de band anders spelen, ook de baslijn. De akkoorden en de vorm blijven.' : 'De producer bepaalt hoe de band dit nummer speelt. De akkoorden en de vorm blijven.' }), kBasKeuze()].filter(Boolean).concat(kProducers().map(function(p){
-    return el('button', { klasse: 'd-rijknop k-prodkeuze' + (p.id === nu ? ' nu' : ''), 'aria-pressed': p.id === nu, onclick: function(){ sluitVel(); kKiesProducer(p.id); } }, [el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: p.naam }), p.kort ? el('span', { klasse: 'zacht klein', tekst: p.kort }) : null, p.id === nu && p.rollen && p.rollen.Versterker ? el('span', { klasse: 'zacht klein', tekst: 'Gitaar: ' + p.rollen.Versterker }) : null])]);
+    var keuze = el('button', { klasse: 'd-rijknop k-prodkeuze' + (p.id === nu ? ' nu' : ''), 'aria-pressed': p.id === nu, onclick: function(){ sluitVel(); kKiesProducer(p.id); } }, [el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: p.naam }), p.kort ? el('span', { klasse: 'zacht klein', tekst: p.kort }) : null, p.id === nu && p.rollen && p.rollen.Versterker ? el('span', { klasse: 'zacht klein', tekst: 'Gitaar: ' + p.rollen.Versterker }) : null])]);
+    return p.bekend ? wieIsDit(p, keuze) : keuze;
   })));
+}
+function wieIsDit(p, keuze){   // ⓘ: waar ken je hem van, wat doet de band, en zijn tip
+  var vak = el('div', { klasse: 'k-wie verborgen' }, [el('p', {}, [el('b', { tekst: 'Bekend van: ' }), p.bekend]),
+    el('dl', {}, ['Drums', 'Bas', 'Keys', 'Gitaar 2', 'Lap steel', 'Versterker'].reduce(function(u, k){ return p.rollen && p.rollen[k] ? u.concat([el('dt', { tekst: k === 'Versterker' ? 'Gitaar' : k }), el('dd', { tekst: p.rollen[k] })]) : u; }, [])),
+    el('p', {}, [el('b', { tekst: 'Zijn tip: ' }), p.tip]), el('p', { klasse: 'zacht klein', tekst: p.bron })]);
+  var knop = el('button', { klasse: 'k-wieknop', tekst: 'ⓘ', 'aria-label': 'Wie is ' + p.naam + '?', 'aria-expanded': 'false', onclick: function(){ var dicht = vak.classList.toggle('verborgen'); knop.setAttribute('aria-expanded', String(!dicht)); if (!dicht) vak.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
+  return el('div', {}, [el('div', { klasse: 'k-wierij' }, [keuze, knop]), vak]);
 }
 function kBasNaam(n){ return ROL === 'band' ? 'Mijn eigen bas' : n.echte_bas.wie; }
 function kBasKeuze(){   // de bas van de producer, of de echte van de opname; blijft staan bij elke producer
