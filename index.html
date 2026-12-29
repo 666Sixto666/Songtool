@@ -2037,7 +2037,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '29 dec, ken je producers';
+var SONGTOOL_VERSIE = '29 dec, stem en bas';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -6101,7 +6101,10 @@ function bandSync(){
     var groep = this.groep = c.createGain(), laagst = filter(c, 'lowshelf', 180, 0), hoogst = filter(c, 'highshelf', 4200, 0);
     groep.connect(laagst); laagst.connect(hoogst); hoogst.connect(this.uit); this.tint = { laag: laagst, hoog: hoogst };
     this.kanaal.drums.connect(this.lijm); this.lijm.connect(groep);
-    var laag = filter(c, 'peaking', 90, 2, 0.8); this.kanaal.bas.connect(laag); laag.connect(groep);
+    var laag = filter(c, 'peaking', 90, 2, 0.8); this.kanaal.bas.connect(laag);
+    // de bas door de handen van de producer: warmte, midden, een beetje scheuren en hoe helder ze is
+    var bm = this.basMid = filter(c, 'peaking', 700, 0, 0.8), bl = this.basLaag = filter(c, 'lowshelf', 110, 0), bt = this.basToon = filter(c, 'lowpass', 20000);
+    this.basDrive = c.createWaveShaper(); laag.connect(bm); bm.connect(bl); bl.connect(this.basDrive); this.basDrive.connect(bt); bt.connect(groep);
     var hp = filter(c, 'highpass', 130), dip = filter(c, 'peaking', 2500, -2, 0.8);
     this.kanaal.keys.connect(hp); hp.connect(dip); dip.connect(groep);
     var gh = filter(c, 'highpass', 130); this.kanaal.gitaar.connect(gh);
@@ -6115,13 +6118,20 @@ function bandSync(){
     var dof = filter(c, 'lowpass', 2400); this.echoIn.connect(this.echo); this.echo.connect(dof); dof.connect(this.echoTerug); this.echoTerug.connect(this.echo); dof.connect(this.uit); dof.connect(plaat);
     // de kasten: alle noten van één instrument gaan er samen door
     this.kanaal.steel = c.createGain(); this.kast = { lapsteel: steelkast(c, this.kanaal.steel), rhodes: tremolo(c, this.kanaal.keys) };
-    this.kanaal.zang.connect(this.uit);
+    // je zang: eigen toon, een tweede stem ernaast en een echo, naar de smaak van de producer
+    var zm = this.zangMid = filter(c, 'peaking', 900, 0, 0.8), zt = this.zangToon = filter(c, 'highshelf', 3500, 0);
+    this.kanaal.zang.connect(zm); zm.connect(zt); zt.connect(this.uit);
+    var zd = c.createDelay(0.1), zwaai = c.createOscillator(), diep = c.createGain(); zd.delayTime.value = 0.025; zwaai.frequency.value = 0.31; diep.gain.value = 0.0045; zwaai.connect(diep); diep.connect(zd.delayTime); zwaai.start();
+    this.zangDubbel = c.createGain(); this.zangDubbel.gain.value = 0; zt.connect(zd); zd.connect(this.zangDubbel); this.zangDubbel.connect(this.uit);
+    var ze = this.zangEcho = c.createDelay(1), zf = filter(c, 'lowpass', 2800), ztr = c.createGain(); ztr.gain.value = 0.3; this.zangEchoIn = c.createGain(); this.zangEchoIn.gain.value = 0;
+    zt.connect(this.zangEchoIn); this.zangEchoIn.connect(ze); ze.connect(zf); zf.connect(ztr); ztr.connect(ze); zf.connect(this.uit);
+    var basZaal = this.basZaal = c.createGain(); basZaal.gain.value = 0; this.basToon.connect(basZaal); basZaal.connect(zaal);
     var veer = c.createConvolver(), veerIn = c.createGain(); veer.buffer = veerIr(c); veerIn.gain.value = 0.3; this.kanaal.steel.connect(veerIn); veerIn.connect(veer); veer.connect(groep);
     this.gitaarVeer = c.createGain(); this.gitaarVeer.gain.value = 0; gh.connect(this.gitaarVeer); this.gitaarVeer.connect(veer); this.oudeSteel = this.kast.lapsteel; this.amps = {};
     if (c.createStereoPanner) { var sp = c.createStereoPanner(); sp.pan.value = -0.2; this.kanaal.steel.connect(sp); sp.connect(groep); } else this.kanaal.steel.connect(groep);
     this.kanaal.steel.connect(this.echoIn); gh.connect(this.echoIn);
     this.zend = {};
-    [['drums', this.lijm, 0.03, 0], ['keys', dip, 0.07, 0.09], ['gitaar', gh, 0.22, 0.04], ['steel', this.kanaal.steel, 0.06, 0.13], ['zang', this.kanaal.zang, 0.16, 0]].forEach(function (x) {
+    [['drums', this.lijm, 0.03, 0], ['keys', dip, 0.07, 0.09], ['gitaar', gh, 0.22, 0.04], ['steel', this.kanaal.steel, 0.06, 0.13], ['zang', this.zangToon, 0.16, 0]].forEach(function (x) {
       var k = c.createGain(), l = c.createGain(); k.gain.value = x[2]; l.gain.value = x[3]; x[1].connect(k); k.connect(zaal); x[1].connect(l); l.connect(plaat); self.zend[x[0]] = { kamer: k, plaat: l, k: x[2], p: x[3] };
     });
     this.uit.connect(this.rem);
@@ -6159,6 +6169,15 @@ function bandSync(){
     Object.keys(this.zend).forEach(function (n) { if (n === 'zang') return; var z = self.zend[n], extra = k.zaal && k.zaal[n]; zet(z.kamer.gain, extra != null ? extra : z.k * (k.kamer == null ? 1 : k.kamer)); zet(z.plaat.gain, z.p * (k.plaat == null ? 1 : k.plaat)); });
     zet(this.groep.gain, Math.pow(10, (k.luid || 0) / 20)); zet(this.tint.laag.gain, k.laag || 0); zet(this.tint.hoog.gain, k.hoog || 0); zet(this.donker.frequency, k.donker || 6500); this._zetAmps();
     zet(this.echoIn.gain, k.echo ? k.echo.sterk : 0); zet(this.echoTerug.gain, k.echo ? k.echo.terug : 0.3); this._zetEcho(); this.zetVolumes();
+    var z = k.zang || {}, Z = this.zend.zang, b = k.bas || {};
+    zet(Z.kamer.gain, z.kamer == null ? 0.16 : z.kamer); zet(Z.plaat.gain, z.plaat || 0); zet(this.zangDubbel.gain, z.dubbel || 0); zet(this.zangToon.gain, z.hoog || 0); zet(this.zangMid.gain, z.mid || 0);
+    zet(this.zangEchoIn.gain, z.echo ? z.echo[0] : 0); if (z.echo) zet(this.zangEcho.delayTime, z.echo[1]);
+    zet(this.basMid.gain, b.mid || 0); zet(this.basLaag.gain, b.laag || 0); zet(this.basToon.frequency, b.toon || 20000); zet(this.basZaal.gain, b.kamer || 0);
+    if (this.basScheur !== (b.scheur || 0)) {
+      var a = 20 * (this.basScheur = b.scheur || 0), kromme = null, ref = 0.09;
+      if (a) { kromme = new Float32Array(1025); for (var i = 0; i < 1025; i++) kromme[i] = Math.tanh(a * (i / 512 - 1)) * ref / Math.tanh(a * ref); }
+      this.basDrive.curve = kromme;
+    }
   };
   // Elke producer heeft zijn eigen versterker, voor de gitaar en voor de lap steel. Wat al klonk, sterft uit in de vorige
   P._zetAmps = function () {
@@ -6642,6 +6661,13 @@ function bandSync(){
     else if (this.vrij && !vast && niv >= 2 && this.maat % 8 === 7 && z > 0.5 && p.snare && nd === N && pt === 4 && !/brushes|dromerig/.test(s.stijl_nu)) { p.snare[N - 2] = 58; p.snare[N - 1] = 74; }
     var nieuw = !dun && (this.maat === 0 || (this.ronde > 0 && this.idee && this.idee.van === this.maat)) && this.vorigeSec !== null && (this.ronde === 0 || this.ronde % 2 === 0);
     if (nieuw && niv >= 2 && s.stijl_nu !== 'shaker' && n.crash_aan !== false && this._spel('drums') !== 'erf') { p.crash = p.crash || leeg(); p.crash[0] = s.stijl_nu === 'brushes' ? 78 : 92; if (p.hihat) p.hihat[0] = 0; if (p.hihat_open) p.hihat_open[0] = 0; }
+    // de drummer luistert naar Robbe: speelt zijn echte bas, dan gaat de kick met zijn sterkste aanslagen mee, elke producer op zijn manier
+    var rob = !vast && !fill && p.kick && !s.getikt ? this._robbe(N) : null;
+    if (rob) {
+      var sp = this._spel('drums'), dicht = /kaal|klein/.test(sp) ? [pt * 2, 2] : /recht|muur/.test(sp) ? [pt, 3] : [Math.max(1, Math.floor(pt / 2)), 4];
+      var mee = rob.map(function (v, i) { return i % dicht[0] ? null : [v, i]; }).filter(function (x) { return x && x[0]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, Math.min(dicht[1], Math.max(1, p.kick.filter(Boolean).length))).map(function (x) { return x[1]; });
+      if (mee.length) p.kick = p.kick.map(function (v, i) { return mee.indexOf(i) >= 0 ? v || (i % pt ? 74 : 88) : i ? 0 : v; });
+    }
     var frase = FRASE[this.maat % 4] * (1 + this.sterkte * 0.07) * this._adem(s), los = this.vrij ? 1 : 0;
     if (this.vrij && volgt === null && this.maat + 2 >= s.maten && !this.wacht && !this._staart() && (n.secties[this.sec + 1] || s).niveau > s.niveau) frase *= 1.04;      // twee maten lang opbouwen
     if (volgt && volgt.niveau !== s.niveau) frase *= volgt.niveau > s.niveau ? 1.06 : 0.94;
@@ -6654,6 +6680,15 @@ function bandSync(){
       });
     });
     this.kick = (p.kick || []).map(function (v, i) { return v > 40 && i < nd ? i / pt : -1; }).filter(function (x) { return x >= 0; });
+  };
+
+  // waar Robbe in deze maat aanslaat, per drumstap (0 = niet); null als hij deze maat niet speelt
+  P._robbe = function (N) {
+    var m = this.basMaat, k = this.nummer.echte_bas, l = m != null && k && k.slagen && k.slagen[m];
+    if (!l || !l.length) return null;
+    var uit = []; for (var j = 0; j < N; j++) uit.push(0);
+    l.forEach(function (x) { var j = Math.round(x[0] * N / 16) % N; uit[j] = Math.max(uit[j], x[1]); });
+    return uit;
   };
 
   P._bas = function (klasse, bij) {                      // de grondtoon tussen E1 en A2, zo dicht mogelijk bij de vorige
