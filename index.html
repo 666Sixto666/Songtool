@@ -1913,6 +1913,9 @@ button.mb-maat{ cursor:pointer; }
 .mb-kies{ display:flex; flex-wrap:wrap; gap:7px; margin:12px 0 8px; padding-top:12px; border-top:1px solid rgba(60,45,30,.16); }
 .mb-kies button[aria-pressed="true"]{ background:var(--oc-papier-koper); border-color:var(--oc-papier-koper); color:#fff; }
 .mb-knip{ margin-bottom:8px; }
+.mb-los{ margin-bottom:8px; }
+.mb-los .mb-vb{ font-weight:500; white-space:nowrap; }
+.mb-los small{ font-weight:500; opacity:.75; }
 .mb-maat.gekozen{ box-shadow:inset 0 0 0 2px var(--oc-papier-koper), inset 0 0 0 99px rgba(190,110,50,.14); }
 @media (max-width:700px){ .rep-kijk button{ min-height:36px; } .mb-kop{ margin-bottom:6px; } .mb-uitleg{ display:none; } .mb-deel{ margin-bottom:8px; } .mb-maat{ min-height:48px; font-size:16px; padding-left:6px; } .mb-maat.vol{ font-size:11px; } .mb-maat.drie{ font-size:12.5px; padding-left:4px; } .mb-naam b{ font-size:18px; } }
 /* maatbalken in de Repetitie en het meetikken met YouTube */
@@ -1971,6 +1974,18 @@ button.mb-maat{ cursor:pointer; }
 .k-wie dl{ display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:8px 0; }
 .k-wie dt{ color:var(--dim); }
 .k-wie dd{ margin:0; }
+/* status van een nummer: kleur en teken */
+.st-tekst{ --st:#b9ab95; } .st-vorm{ --st:#e79a4f; } .st-melodie{ --st:#c4a0ea; } .st-vast{ --st:#6fb6e6; } .st-klaar{ --st:#86cf8a; } .st-opname{ --st:#f07864; } .st-af{ --st:#f2cb57; }
+.st-teken{ flex:none; display:inline-flex; width:18px; height:18px; color:var(--st); } .st-teken svg{ display:block; }
+html body .d-badge.st-badge{ display:inline-flex; align-items:center; gap:6px; padding:3px 9px 3px 5px; font-size:12px; font-weight:600; color:var(--st) !important; border:1px solid var(--st) !important; background:rgba(0,0,0,.18) !important; }
+html body .d-lijst .d-rijknop.st-rij{ border-left:4px solid var(--st) !important; }
+.st-uitleg summary{ min-height:44px; display:flex; align-items:center; cursor:pointer; } .st-uitleg p{ display:grid; grid-template-columns:18px 96px 1fr; gap:10px; align-items:center; margin:0; padding:5px 0; } .st-uitleg b{ color:var(--st); }
+.nummer .tt span.st-regel{ display:flex; align-items:center; gap:7px; } .nummer .tt .st-regel .st-teken{ display:inline-flex; overflow:visible; } .nummer .tt .st-regel .st-naam{ min-width:0; }
+/* albums: volgorde en verhuizen */
+.al-kop{ display:flex; align-items:center; gap:10px; margin:6px 0 4px; } .al-kop .d-album{ flex:1; min-width:0; margin:0; overflow:hidden; text-overflow:ellipsis; } .al-knop{ flex:none; min-height:44px; padding:0 12px; font-size:14px; }
+.album-kop .al-knop{ min-height:40px; font-size:13px; }
+.al-rij{ display:flex; align-items:center; gap:4px; min-height:52px; border-bottom:1px solid var(--line); background:none; } .al-rij .plat{ flex:none; min-width:40px; min-height:44px; padding:0; } .al-rij .al-greep{ touch-action:none; cursor:grab; font-size:20px; min-width:36px; } .al-rij .al-naar{ min-width:52px; font-size:14px; } .al-rij .sl-tel{ flex:none; min-width:18px; text-align:right; } .al-rij .al-titel{ white-space:normal; line-height:1.2; } .al-rij .st-teken{ margin:0 3px 0 4px; }
+.al-bericht{ display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:8px 12px; border:1px solid var(--ok); border-radius:10px; } .al-bericht span{ flex:1; } .al-bericht button{ min-height:44px; }
 </style>\n</head>
 <body>
 <div id="app">
@@ -1995,7 +2010,7 @@ button.mb-maat{ cursor:pointer; }
 
 <div class="scherm verborgen" id="scherm-lib"></div>
 <aside class="lade links" id="lib">
-  <div class="lade-kop"><b>Bibliotheek</b><button class="plat" id="kOrden">Ordenen</button><button class="ib" id="kLibDicht" aria-label="Sluiten">✕</button></div>
+  <div class="lade-kop"><b>Bibliotheek</b><button class="plat" id="kOrden">Albums schuiven</button><button class="ib" id="kLibDicht" aria-label="Sluiten">✕</button></div>
   <div class="lade-zoek"><input type="search" id="zoek" placeholder="Zoek op titel of tekst"></div>
   <div class="lade-lijst" id="libLijst"></div>
   <div class="lade-voet"><button id="kNieuwNummer">＋ Nummer</button><button id="kNieuwAlbum">＋ Album</button><button id="kNieuwCover">＋ Cover</button></div>
@@ -2046,7 +2061,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '29 dec, stem en bas';
+var SONGTOOL_VERSIE = '30 dec, rijkere band';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2399,18 +2414,18 @@ function toonSonginfo(){
   var s = huidig(); if (!s) return;
   var t = el('input', { type: 'text', value: s.title || '' }), k = el('input', { type: 'text', value: s.key || '', placeholder: 'bv. Am' }),
       b = el('input', { type: 'number', inputmode: 'decimal', value: s.bpm || '', placeholder: 'bv. 96' });
-  var albumSel = el('select', null, db.albums.map(function(a){ var o = el('option', { value: a.id, tekst: a.name }); if (albumVan(s.id) === a) o.selected = true; return o; }));
+  var albumSel = el('select', null, db.albums.filter(function(a){ return a.id !== ZONDER; }).concat([albumMet(ZONDER) || { id: ZONDER, name: 'Zonder album' }]).map(function(a){ var o = el('option', { value: a.id, tekst: a.name }); if (albumVan(s.id) === a) o.selected = true; return o; }));
   var el1 = eersteLaatste(s.lyrics);
   function bewaar(){
     onthoud(s); s.title = t.value; s.key = k.value.trim(); s.bpm = b.value.trim(); s.updated = stempel(s.updated);
-    var oud = albumVan(s.id), nieuw = db.albums.filter(function(a){ return a.id === albumSel.value; })[0];
+    var oud = albumVan(s.id), nieuw = albumSel.value === ZONDER ? (oud && oud.id === ZONDER ? oud : zonderAlbum()) : albumMet(albumSel.value);
     if (nieuw && oud !== nieuw) { verplaatsNaarAlbum(s.id, nieuw); }
     gewijzigd(); toonKop(); renderLib(); toonWeergave(); sluitVel();
   }
   openVel('Songinfo', [
     el('label', { klasse: 'veld' }, [el('span', { tekst: 'Titel' }), t]),
     el('div', { klasse: 'rij' }, [el('label', { klasse: 'veld' }, [el('span', { tekst: 'Toonaard' }), k]), el('label', { klasse: 'veld' }, [el('span', { tekst: 'BPM' }), b])]),
-    db.albums.length > 1 ? el('label', { klasse: 'veld' }, [el('span', { tekst: 'Album' }), albumSel]) : null,
+    db.albums.length ? el('label', { klasse: 'veld' }, [el('span', { tekst: 'Album' }), albumSel]) : null,
     el('p', { klasse: 'zacht klein', tekst: 'Eerste akkoord: ' + (el1.eerste || '–') + ' · laatste akkoord: ' + (el1.laatste || '–') }),
     el('div', { klasse: 'knoppen' }, [el('button', { klasse: 'primair', tekst: 'Bewaren', onclick: bewaar }),
       (s.versies && s.versies.length) ? el('button', { tekst: 'Terug in de tijd…', onclick: toonTijd }) : null,
@@ -2477,7 +2492,7 @@ $('scherm-lib').addEventListener('click', sluitLades);
 $('kFragDicht').addEventListener('click', sluitLades);
 $('scherm-frag').addEventListener('click', sluitLades);
 $('zoek').addEventListener('input', renderLib);
-$('kOrden').addEventListener('click', function(){ ordenen = !ordenen; $('kOrden').textContent = ordenen ? 'Klaar' : 'Ordenen'; renderLib(); });
+$('kOrden').addEventListener('click', function(){ ordenen = !ordenen; $('kOrden').textContent = ordenen ? 'Klaar' : 'Albums schuiven'; renderLib(); });
 
 function renderLib(){
   var lijst = $('libLijst'); lijst.innerHTML = '';
@@ -2485,23 +2500,20 @@ function renderLib(){
   if (!db.albums.length) { lijst.appendChild(el('div', { klasse: 'leeg', tekst: 'Nog geen albums. Tik op "+ Album".' })); return; }
   db.albums.forEach(function(a, ai){
     var ids = a.songIds.filter(function(id){ var s = db.songs[id]; return s && (!q || norm(s.title).indexOf(q) >= 0 || norm(s.artiest).indexOf(q) >= 0 || norm(s.lyrics).indexOf(q) >= 0); });
-    if (q && !ids.length) return;
+    if (q && !ids.length || legeZonder(a)) return;
     var blok = el('div', { klasse: 'album' });
     blok.appendChild(el('div', { klasse: 'album-kop' }, [el('span', { klasse: 'n', tekst: a.name + ' · ' + a.songIds.length + (a.band ? ' · ♪ band' : '') }),
       ordenen ? el('span', { klasse: 'rij', style: 'flex:none;display:flex;gap:2px' }, [
         el('button', { klasse: 'plat', tekst: '↑', disabled: ai === 0 ? 'disabled' : null, onclick: function(){ schuifAlbum(ai, -1); } }),
         el('button', { klasse: 'plat', tekst: '↓', disabled: ai === db.albums.length - 1 ? 'disabled' : null, onclick: function(){ schuifAlbum(ai, 1); } })]) : null,
-      el('button', { klasse: 'plat', tekst: '⋯', onclick: function(){ albumMenu(a); } })]));
+      a.songIds.length && !q && !ordenen ? el('button', { klasse: 'al-knop', tekst: '⇅ Volgorde', 'aria-label': 'Volgorde en verhuizen: ' + a.name, onclick: function(){ albumVel(a.id); } }) : null,
+      el('button', { klasse: 'plat', tekst: '⋯', 'aria-label': 'Meer met ' + a.name, onclick: function(){ albumMenu(a); } })]));
     ids.forEach(function(id, i){
       var s = db.songs[id], m = coverMeta(s);
       var rij = el('div', { klasse: 'nummer' + (id === huidigId ? ' actief' : '') }, [
-        el('div', { klasse: 'tt', onclick: function(){ if (!ordenen) { naarSong(id); if (!document.body.classList.contains('vast-lib')) sluitLades(); } } }, [
-          el('span', null, [s.title || '(naamloos)', studioVersies(s).length ? el('span', { klasse: 'studio-teken', tekst: '🎛' }) : null]),
-          m ? el('span', { klasse: 'mm', tekst: m }) : null]),
-        ordenen && !q ? el('span', { klasse: 'ord' }, [
-          el('button', { tekst: '↑', disabled: i === 0 ? 'disabled' : null, onclick: function(){ schuifSong(a, i, -1); } }),
-          el('button', { tekst: '↓', disabled: i === a.songIds.length - 1 ? 'disabled' : null, onclick: function(){ schuifSong(a, i, 1); } }),
-          db.albums.length > 1 ? el('button', { tekst: '⇄', title: 'Naar ander album', onclick: function(){ kiesAlbumVoor(id); } }) : null]) : null]);
+        el('div', { klasse: 'tt', onclick: function(){ { naarSong(id); if (!document.body.classList.contains('vast-lib')) sluitLades(); } } }, [
+          el('span', { klasse: 'st-regel' }, [a.id === COVERS ? null : standTeken(standNu(s)), el('span', { klasse: 'st-naam', tekst: s.title || '(naamloos)' }), studioVersies(s).length ? el('span', { klasse: 'studio-teken', tekst: '🎛' }) : null]),
+          m ? el('span', { klasse: 'mm', tekst: m }) : null])]);
       blok.appendChild(rij);
     });
     lijst.appendChild(blok);
@@ -2513,11 +2525,6 @@ function renderLib(){
     return el('div', { klasse: 'nummer' }, [el('div', { klasse: 'tt', onclick: function(){ toonSetlist(l.id); } }, [el('span', { tekst: l.name }), el('span', { klasse: 'mm', tekst: setUitleg(l) })])]);
   }))));
 }
-function schuifSong(a, i, d){
-  var j = i + d; if (j < 0 || j >= a.songIds.length) return;
-  var x = a.songIds[i]; a.songIds[i] = a.songIds[j]; a.songIds[j] = x;
-  a.updated = stempel(a.updated); gewijzigd(); renderLib();
-}
 function schuifAlbum(i, d){
   var j = i + d; if (j < 0 || j >= db.albums.length) return;
   var x = db.albums[i]; db.albums[i] = db.albums[j]; db.albums[j] = x;
@@ -2527,27 +2534,112 @@ function verplaatsNaarAlbum(id, naar){
   db.albums.forEach(function(a){ var k = a.songIds.indexOf(id); if (k >= 0) { a.songIds.splice(k, 1); a.updated = stempel(a.updated); } });
   naar.songIds.push(id); naar.updated = stempel(naar.updated);
 }
-function kiesAlbumVoor(id){
-  openVel('Naar album', db.albums.map(function(a){
-    return menuItem('▸', a.name, a.songIds.length + ' nummers', function(){ verplaatsNaarAlbum(id, a); gewijzigd(); renderLib(); toonKop(); });
-  }));
+// ---------- waar staat dit nummer? één kleur en één teken per stap ----------
+var STANDEN = {
+  tekst:   ['Tekst', 'Nog woorden te schrijven', 0],
+  vorm:    ['Vorm', 'Tekst is er, nu delen en akkoorden', 0.25],
+  melodie: ['Melodie', 'Vorm staat, nu de melodie', 0.5],
+  vast:    ['Vastzetten', 'Alles is er, nog tempo en feel kiezen', 0.75],
+  klaar:   ['Opneemklaar', 'Vastgezet, je kan opnemen', 1],
+  opname:  ['In opname', 'Er is een opname, nog niet afgewerkt', 'rec'],
+  af:      ['Af', 'Opgenomen, gemixt en bewaard', 'ok'] };
+function standNu(s){
+  var v = studioVersies(s); if (v.length) return v.some(function(x){ return !studioVolgende(x); }) ? 'af' : 'opname';
+  if ((schrijfVan(s).vast || []).length) return 'klaar';
+  for (var i = 0; i < SCHRIJFSTAPPEN.length - 1; i++) if (!stapKlaar(s, SCHRIJFSTAPPEN[i][0])) return SCHRIJFSTAPPEN[i][0];
+  return 'vast';
 }
+function standTeken(k){   // het rondje loopt vol naarmate het nummer vordert
+  var h = STANDEN[k][2], x = '<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/>', e = el('span', { klasse: 'st-teken st-' + k, 'aria-hidden': 'true' });
+  if (h === 'rec') x += '<circle cx="10" cy="10" r="4.6" fill="currentColor"/>';
+  else if (h === 'ok') x = '<circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.4l2.9 2.9 5.6-6.2" fill="none" stroke="#17120a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+  else if (h === 1) x = '<circle cx="10" cy="10" r="9" fill="currentColor"/>';
+  else if (h) { var a = 2 * Math.PI * h; x += '<path d="M10 10V2A8 8 0 ' + (h > 0.5 ? 1 : 0) + ' 1 ' + (10 + 8 * Math.sin(a)).toFixed(2) + ' ' + (10 - 8 * Math.cos(a)).toFixed(2) + 'Z" fill="currentColor"/>'; }
+  e.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18">' + x + '</svg>'; return e;
+}
+function standBadge(s){ var k = standNu(s); return el('span', { klasse: 'd-badge st-badge st-' + k, title: STANDEN[k][1] }, [standTeken(k), el('span', { tekst: STANDEN[k][0] })]); }
+function standUitleg(){
+  return el('details', { klasse: 'st-uitleg' }, [el('summary', { klasse: 'zacht klein', tekst: 'Wat betekenen de kleuren?' }),
+    el('div', null, Object.keys(STANDEN).map(function(k){ return el('p', { klasse: 'klein' }, [standTeken(k), el('b', { klasse: 'st-' + k, tekst: STANDEN[k][0] }), el('span', { klasse: 'zacht', tekst: STANDEN[k][1] })]); }))]);
+}
+
+// ---------- albums: volgorde wijzigen en nummers verhuizen, op één plek ----------
+var ZONDER = 'album-zonder';
+function legeZonder(a){ return a.id === ZONDER && !a.songIds.some(function(id){ return db.songs[id]; }); }      // een leeg "Zonder album" hoef je niet te zien
+function zonderAlbum(){
+  var a = db.albums.filter(function(x){ return x.id === ZONDER; })[0];
+  if (!a) { a = { id: ZONDER, name: 'Zonder album', songIds: [], updated: Date.now() }; var cv = db.albums.indexOf(coverAlbum()); db.albums.splice(cv < 0 ? db.albums.length : cv, 0, a); db.albumsOrderAt = stempel(db.albumsOrderAt); }
+  return a;
+}
+function albumMet(aid){ return db.albums.filter(function(x){ return x.id === aid; })[0]; }
+function albumsVernieuwd(){ gewijzigd(); renderLib(); toonKop(); if (hoofd === 'writing') tekenHoofd(); }
+function albumVel(aid, plek, bericht){
+  var a = albumMet(aid); if (!a) return;
+  var ids = bestaand(a), lijst = el('div', { klasse: 'sl-lijst vorm-lijst al-lijst' });
+  function weer(b){ albumVel(aid, $('velInhoud').scrollTop, b); }
+  function zet(id, naar){
+    var x = albumMet(aid); if (!x) return; var rij = bestaand(x), i = rij.indexOf(id); if (i < 0 || naar < 0 || naar >= rij.length || naar === i) return;
+    rij.splice(i, 1); rij.splice(naar, 0, id); x.songIds = rij.concat(x.songIds.filter(function(y){ return rij.indexOf(y) < 0; })); x.updated = stempel(x.updated); albumsVernieuwd(); weer();
+  }
+  ids.forEach(function(id, i){
+    var s = db.songs[id], t = s.title || '(naamloos)', greep = el('button', { klasse: 'plat al-greep', tekst: '≡', 'aria-label': t + ' verslepen' });
+    var rij = el('div', { klasse: 'd-rij al-rij' }, [greep, el('span', { klasse: 'zacht sl-tel', tekst: String(i + 1) }), a.id === COVERS ? null : standTeken(standNu(s)),
+      el('span', { klasse: 'd-groei d-kort al-titel', tekst: t }),
+      el('button', { klasse: 'plat', tekst: '↑', 'aria-label': t + ' vroeger', disabled: i === 0 ? 'disabled' : null, onclick: function(){ zet(id, i - 1); } }),
+      el('button', { klasse: 'plat', tekst: '↓', 'aria-label': t + ' later', disabled: i === ids.length - 1 ? 'disabled' : null, onclick: function(){ zet(id, i + 1); } }),
+      el('button', { klasse: 'plat al-naar', tekst: 'Naar…', 'aria-label': t + ' naar een ander album', onclick: function(){ kiesAlbumVoor(id, aid); } })]);
+    greep.addEventListener('pointerdown', function(e){ sleepDeel(e, null, lijst, rij, i, function(van, naar){ zet(id, naar); }); });
+    lijst.appendChild(rij);
+  });
+  sluitLades();
+  openVel(a.name, [
+    bericht ? el('p', { klasse: 'al-bericht', role: 'status' }, [el('span', { tekst: bericht.tekst }), el('button', { klasse: 'plat', tekst: 'Ongedaan', onclick: bericht.terug })]) : null,
+    ids.length ? el('p', { klasse: 'zacht klein', tekst: 'Sleep aan ≡ of gebruik de pijlen voor de volgorde. Met "Naar…" verhuist een nummer naar een ander album.' }) : el('p', { klasse: 'zacht', tekst: 'Hier staan geen nummers meer.' }),
+    lijst,
+    ids.length > 2 && a.id !== ZONDER ? menuItem('⇅', 'Volgorde-tips', 'Voorstel volgens de formule', function(){ volgordeVel('album', aid); }) : null,
+    menuItem('⋯', 'Meer met dit album', 'Hernoemen, live spelen, afdrukken, delen', function(){ var x = albumMet(aid); if (x) albumMenu(x); })]);
+  if (plek) $('velInhoud').scrollTop = plek;
+}
+function kiesAlbumVoor(id, terugNaar){
+  var s = db.songs[id], nu = albumVan(id); if (!s) return;
+  function naar(maak){ return function(){
+    var x = maak(); if (!x || !db.songs[id]) return; var van = albumVan(id), plek = van ? van.songIds.indexOf(id) : -1, vanId = van && van.id;
+    if (van === x) return; verplaatsNaarAlbum(id, x); albumsVernieuwd();
+    function terug(){ var o = albumMet(vanId); if (!o || !db.songs[id]) return; verplaatsNaarAlbum(id, o); o.songIds.splice(o.songIds.indexOf(id), 1); o.songIds.splice(plek, 0, id); albumsVernieuwd(); if (terugNaar) albumVel(terugNaar); }
+    var t = '"' + (s.title || 'naamloos') + '" staat nu ' + (x.id === ZONDER ? 'zonder album' : 'in ' + x.name) + '.';
+    if (terugNaar) albumVel(terugNaar, 0, { tekst: t, terug: terug }); else toastActie(t, 'Ongedaan', terug);
+  }; }
+  openVel((s.title || 'Nummer') + ' naar…', db.albums.filter(function(a){ return a !== nu && a.id !== COVERS && a.id !== ZONDER; }).map(function(a){
+    return menuItem('▸', a.name, a.songIds.length + (a.songIds.length === 1 ? ' nummer' : ' nummers'), naar(function(){ return albumMet(a.id); }));
+  }).concat([
+    nu && nu.id === ZONDER ? null : menuItem('○', 'Zonder album', 'Het nummer blijft gewoon bestaan', naar(zonderAlbum)),
+    menuItem('＋', 'Nieuw album', null, naar(function(){ return nieuwAlbum(); })),
+    terugNaar ? menuItem('‹', 'Terug', null, function(){ albumVel(terugNaar); }) : null]));
+}
+function losAlbum(a){   // het album weg, de nummers blijven
+  var n = bestaand(a).length; if (!confirm('Album "' + a.name + '" weghalen? ' + (n === 1 ? 'Het nummer blijft' : 'De ' + n + ' nummers blijven') + ' bestaan, onder "Zonder album".')) return;
+  var ids = bestaand(a); if (ids.length) { var z = zonderAlbum(); z.songIds = z.songIds.concat(ids.filter(function(id){ return z.songIds.indexOf(id) < 0; })); z.updated = stempel(z.updated); }
+  db.albums = db.albums.filter(function(x){ return x !== a; }); db.deleted[a.id] = Date.now(); db.albumsOrderAt = stempel(db.albumsOrderAt); albumsVernieuwd();
+}
+
 function albumMenu(a){
   openVel(a.name, [
     menuItem('＋', a.id === COVERS ? 'Cover toevoegen' : 'Nummer toevoegen', null, function(){ if (a.id === COVERS) coverForm(null); else nieuwSong(a); }),
     menuItem('✎', 'Hernoemen', null, function(){ var n = prompt('Naam van het album', a.name); if (n && n.trim()) { a.name = n.trim(); a.updated = stempel(a.updated); gewijzigd(); renderLib(); toonKop(); } }),
     menuItem('▶', 'Live spelen', 'Het hele album op volgorde, scherm blijft aan', function(){ startLive(a); }),
     a.songIds.length ? menuItem('☰', 'Setlist van dit album maken', 'Je album zelf verandert niet', function(){ nieuweSetlist(a.name, a.songIds.slice()); }) : null,
+    a.songIds.length ? menuItem('≡', 'Volgorde en verhuizen', 'Nummers schuiven of naar een ander album', function(){ albumVel(a.id); }) : null,
     a.songIds.length > 2 ? menuItem('⇅', 'Volgorde-tips', 'Voorstel volgens de formule', function(){ volgordeVel('album', a.id); }) : null,
     menuItem('▤', 'Album afdrukken / PDF', 'Alle nummers in tracklistvolgorde', function(){ drukAf(a.songIds.map(function(id){ return db.songs[id]; }).filter(Boolean)); }),
     menuItem('♪', a.band ? 'Niet meer delen met de band' : 'Delen met de band', a.band ? 'Je band ziet dit album nu (alleen lezen)' : 'Tekst, akkoorden, maten en de mix voor je bandleden (alleen lezen)', function(){
       a.band = !a.band; a.updated = stempel(a.updated); gewijzigd(); renderLib(); toast(a.band ? 'Gedeeld met de band' : 'Niet meer gedeeld'); }),
-    menuItem('✕', 'Album verwijderen', a.songIds.length ? 'Met ' + a.songIds.length + ' nummer(s)' : null, function(){ verwijderAlbum(a); })]);
+    a.songIds.length && a.id !== COVERS && a.id !== ZONDER ? menuItem('○', 'Album weg, nummers houden', 'Ze komen onder "Zonder album"', function(){ losAlbum(a); }) : null,
+    a.id === ZONDER ? null : menuItem('✕', 'Album verwijderen', a.songIds.length ? 'Ook de ' + a.songIds.length + ' nummer(s) erin gaan weg' : null, function(){ verwijderAlbum(a); })]);
 }
 function nieuwAlbum(){
-  var n = prompt('Naam van het nieuwe album', ''); if (!n || !n.trim()) return;
-  var cv = db.albums.indexOf(coverAlbum()); db.albums.splice(cv < 0 ? db.albums.length : cv, 0, { id: genId('album'), name: n.trim(), songIds: [], updated: Date.now() });
-  db.albumsOrderAt = stempel(db.albumsOrderAt); gewijzigd(); renderLib();
+  var n = prompt('Naam van het nieuwe album', ''); if (!n || !n.trim()) return null;
+  var cv = db.albums.indexOf(coverAlbum()), nw = { id: genId('album'), name: n.trim(), songIds: [], updated: Date.now() }; db.albums.splice(cv < 0 ? db.albums.length : cv, 0, nw);
+  db.albumsOrderAt = stempel(db.albumsOrderAt); gewijzigd(); renderLib(); return nw;
 }
 function nieuwSong(a, velden){
   if (!a) { a = albumVan(huidigId); if (!a || a.id === COVERS) a = eigenAlbums()[0]; }
@@ -4180,7 +4272,8 @@ function tekenStart(vak){
     tegel('Repetitie', 'Spelen met een volledige band', null, function(){ if (MOBIEL) naarHoofd('repetitie'); else naarRepetitie(''); }),
     tegel('Live', 'Setlists maken en spelen', db.setlists.length ? db.setlists.length + (db.setlists.length === 1 ? ' setlist' : ' setlists') : null, kiesLive),
     tegel('Band', 'Samen spelen met ' + bandNaam(), bandNieuw() ? bandNieuw() + ' nieuw' : null, toonBand),
-    tegel('Covers', 'Nummers van anderen spelen', nc ? nc + (nc === 1 ? ' cover' : ' covers') : null, toonCovers)]));
+    tegel('Covers', 'Nummers van anderen spelen', nc ? nc + (nc === 1 ? ' cover' : ' covers') : null, toonCovers),
+    tegel('Oefenen', 'Hals, gehoor en stem', null, toonOefenen)]));
   vak.appendChild(kop('Hulp'));
   vak.appendChild(el('div', { klasse: 'd-delen' }, [
     tegel('Wegwijzer', 'Hoe je alles aansluit en gebruikt', null, toonSignaal)]));
@@ -4193,6 +4286,14 @@ function toonSignaal(){
   var vak = el('div', { style: 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:#14110e;padding-top:env(safe-area-inset-top)' }, [
     el('button', { tekst: '‹ Terug', style: 'align-self:flex-start;margin:6px 10px', onclick: function(){ vak.remove(); } }),
     el('iframe', { src: 'signaal.html', title: 'Wegwijzer', allow: 'clipboard-write', style: 'flex:1;width:100%;border:0' })]);
+  document.body.appendChild(vak);
+}
+
+// Oefenen opent over de app heen, zoals de Wegwijzer; bij Terug stopt de micro vanzelf.
+function toonOefenen(){
+  var vak = el('div', { style: 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:#1b1a17;padding-top:env(safe-area-inset-top)' }, [
+    el('button', { tekst: '‹ Terug', style: 'align-self:flex-start;margin:6px 10px', onclick: function(){ vak.remove(); } }),
+    el('iframe', { src: 'oefenen.html', title: 'Oefenen', allow: 'microphone; autoplay', style: 'flex:1;width:100%;border:0' })]);
   document.body.appendChild(vak);
 }
 
@@ -4306,12 +4407,6 @@ function stapKlaar(s, k){
   if (k === 'idee') return !!sv.idee;
   return !!(sv.vast && sv.vast.length);
 }
-function songBadge(s){
-  if (studioVersies(s).length) return ['In Opnemen', 'ok'];
-  if ((schrijfVan(s).vast || []).length) return ['Klaar om op te nemen', 'ok'];
-  for (var i = 0; i < SCHRIJFSTAPPEN.length - 1; i++) if (!stapKlaar(s, SCHRIJFSTAPPEN[i][0])) return [SCHRIJFSTAPPEN[i][1], ''];
-  return ['Klaar om vast te zetten', 'nu'];
-}
 function tekenWriting(vak, voet){
   var zoek = el('input', { type: 'search', value: writingQ, placeholder: 'Zoek op titel of tekst', 'aria-label': 'Zoek op titel of tekst' });
   var lijst = el('div');
@@ -4322,20 +4417,20 @@ function tekenWriting(vak, voet){
       var ids = a.songIds.filter(function(id){ var s = db.songs[id]; return s && (!q || norm(s.title).indexOf(q) >= 0 || norm(s.lyrics).indexOf(q) >= 0); });
       if (!ids.length) return;
       iets = true;
-      lijst.appendChild(el('h3', { klasse: 'd-album', tekst: a.name }));
+      lijst.appendChild(el('div', { klasse: 'al-kop' }, [el('h3', { klasse: 'd-album', tekst: a.name + ' · ' + ids.length }), q ? null : el('button', { klasse: 'al-knop', tekst: '⇅ Volgorde', 'aria-label': 'Volgorde en verhuizen: ' + a.name, onclick: function(){ albumVel(a.id); } })]));
       lijst.appendChild(el('div', { klasse: 'd-lijst' }, ids.map(function(id){
-        var s = db.songs[id], b = songBadge(s);
-        return el('button', { klasse: 'd-rijknop', onclick: function(){ naarSong(id); } }, [
-          el('span', { klasse: 'd-groei d-kort', tekst: s.title || '(naamloos)' }), el('span', { klasse: 'd-badge ' + b[1], tekst: b[0] }), el('span', { klasse: 'zacht', tekst: '›' })]);
+        var s = db.songs[id];
+        return el('button', { klasse: 'd-rijknop st-rij st-' + standNu(s), onclick: function(){ naarSong(id); } }, [
+          el('span', { klasse: 'd-groei d-kort', tekst: s.title || '(naamloos)' }), standBadge(s), el('span', { klasse: 'zacht', tekst: '›' })]);
       })));
     });
     if (!iets) lijst.appendChild(el('p', { klasse: 'zacht d-leeg', tekst: Object.keys(db.songs).length ? 'Niets gevonden.' : 'Nog geen nummers.' }));
   }
   zoek.addEventListener('input', function(){ writingQ = zoek.value; vul(); });
   if (Object.keys(db.songs).length > 6 || writingQ) vak.appendChild(zoek);
-  vak.appendChild(lijst); vul();
+  vak.appendChild(lijst); vul(); if (Object.keys(db.songs).length) vak.appendChild(standUitleg());
   voet.appendChild(el('button', { klasse: 'primair', tekst: '＋ Nieuw nummer', onclick: function(){ nieuwSong(null); } }));
-  voet.appendChild(el('button', { tekst: 'Albums en volgorde', onclick: function(){ openLade('lib'); } }));
+  voet.appendChild(el('button', { tekst: 'Albums', onclick: function(){ openLade('lib'); } }));
 }
 
 // ---------- Writing: stap per stap ----------
@@ -4414,7 +4509,7 @@ function verplaatsDeel(s, van, naar){
   var b = blokVan(s.lyrics); if (van === naar || naar < 0 || naar >= b.lijst.length) return;
   var k = b.lijst.splice(van, 1)[0]; b.lijst.splice(naar, 0, k); zetVorm(s, b, k.naam + ' verplaatst');
 }
-function sleepDeel(e, s, lijst, rij, i){
+function sleepDeel(e, s, lijst, rij, i, na){
   if (e.button > 0) return;
   e.preventDefault();
   var greep = e.currentTarget, y = e.clientY, start = y, naar = i, rol = lijst.parentElement, raf = 0;
@@ -4440,7 +4535,7 @@ function sleepDeel(e, s, lijst, rij, i){
     if (ev.pointerId !== e.pointerId) return;
     cancelAnimationFrame(raf); greep.removeEventListener('pointermove', beweeg); greep.removeEventListener('pointerup', klaar); greep.removeEventListener('pointercancel', klaar);
     lijst.classList.remove('sleept'); rij.classList.remove('vast'); rijen.forEach(function(r){ r.style.transform = ''; });
-    if (ev.type === 'pointerup' && lijst.isConnected) verplaatsDeel(s, i, naar);
+    if (ev.type === 'pointerup' && lijst.isConnected) (na || verplaatsDeel.bind(null, s))(i, naar);
   }
   greep.addEventListener('pointermove', beweeg); greep.addEventListener('pointerup', klaar); greep.addEventListener('pointercancel', klaar);
   raf = requestAnimationFrame(rolMee);
@@ -6432,6 +6527,7 @@ function bandSync(){
     var nieuw = this.maat === 0 && this.ronde === 0, lus = this.ronde !== this.rondes;
     if (nieuw) this.keer[s.soort] = (this.keer[s.soort] || 0) + 1;
     this.rondes = this.ronde;
+    if (this._spel('drums') && (nieuw || this.maat % 4 === 0 || this.zinZaad == null)) this.zinZaad = this.toeval();
     if (!this.idee || this.maat === 0 || lus || this.maat - this.idee.van >= 8) this._bedenk(s);
   };
   // Eén ding tegelijk, nooit twee keer na elkaar hetzelfde, en altijd binnen de vorm: de wissels en de eerste tel blijven vast
@@ -6445,6 +6541,8 @@ function bandSync(){
     if (this.spelers.drums.studio && niv >= 2 && set && set.per && set.per.ride && set.per.hihat && keer > 1) kan.push(['ride', 1.5]);
     if (keer > 1 && niv <= 2 && rest >= 6 || open) kan.push(['dun', (open ? 1.5 : 1) * (kl.dun || 1)]);
     if (this.spelers.bas.studio && niv >= 2 && heeft) kan.push(['bas', 1.2]);
+    var gril = GRIL[this._spel('drums')];
+    if (gril && heeft && !open && niv >= 2 && rest >= 6 && (keer > 1 || this.maat >= 8)) Object.keys(gril).forEach(function (k) { if (k !== 'samen' || git && self.basMaat == null && self.spelers.bas.studio) kan.push([k, gril[k] * (v > 1 ? 1 : 0.6)]); });      // stilvallen, samen één lijn, half tempo
     if (heeft && s.soort !== 'Solo') {                                                              // een solo is van Tom: daar houdt de band zich in
       if (git) kan.push(['antwoord-gitaar', (v > 1 ? 2 : 1.2) * praat]);
       if (toets) kan.push(['antwoord-keys', (v > 1 ? 2 : 1.2) * praat]);
@@ -6630,6 +6728,10 @@ function bandSync(){
     this._drums(uit, s, niv, komt, volgt, behoud);
     this._basEnKeys(uit, s, niv, volgt);
     if (this.breek) uit = uit.filter(function (x) { return x.wie === 'click' || x.p < 0.01 || (x.wie === 'drums' && x.p >= T - 1); }).map(function (x) { return x.wie === 'drums' || x.wie === 'click' ? x : Object.assign({}, x, { lang: Math.min(x.lang || 1, 1) }); });
+    if (this._gril('stop', 2, 4)) {                                             // twee maten enkel de eerste tel, en dan weer iedereen
+      var wissels = delenVan(s, this.maat, this.lengte).map(function (d) { return d.van; }), laatste = this.maat - this.idee.van === 3;
+      uit = uit.filter(function (x) { return x.wie === 'click' || wissels.some(function (w) { return Math.abs(x.p - w) < 0.01 && (x.wie !== 'drums' || !/hihat|ride|shaker|tamb/.test(x.instr)); }) || laatste && x.wie === 'drums' && x.p >= T - 1; }).map(function (x) { return x.wie === 'click' || x.wie === 'drums' ? x : Object.assign({}, x, { lang: Math.min(x.lang || 1, 0.9) }); });
+    }
     return sorteer(uit);
   };
   function sorteer(l) { return l.sort(function (a, b) { return a.p - b.p; }); }
@@ -6643,9 +6745,9 @@ function bandSync(){
     Object.keys(bas).forEach(function (k) { p[k] = bas[k].slice(); });
     var leeg = function () { return Array.apply(null, Array(N)).map(function () { return 0; }); };
     var z = this.zaad, vierde = this.maat % 4 === 3, dun = this._isDun(), wat = this.idee ? this.idee.wat : '';
-    if (wat === 'ride' && p.hihat) { p.ride = p.hihat.map(function (v, i) { return v && i % pt === 0 ? v + 6 : v; }); delete p.hihat; }      // zelfde slag, ander bekken
     var vast = this._spel('drums') === 'nacht';                                            // een drumcomputer verzint niets
-    this._drumboek(p, s, niv, nd);
+    this._drumboek(p, s, niv);
+    if (wat === 'ride' && p.hihat) { p.ride = p.hihat.map(function (v, i) { return v && i % pt === 0 ? v + 6 : v; }); delete p.hihat; }      // zelfde slag, ander bekken
     if (this._doet('drums', 'vloer') && p.kick && !s.getikt) { p.kick[0] = Math.max(p.kick[0], 100); if (n.tellen === 4 && !p.kick[N / 2]) p.kick[N / 2] = 88; }      // geen bas: de kick draagt de vloer
     if (dun) { delete p.snare; delete p.crash; delete p.tom_hoog; delete p.tom_laag; }                                                    // even ruimte: enkel kick en bekken
     // spookslagjes en een verlegde kick op de tweede maat: de groove blijft, de herhaling verdwijnt
@@ -6662,7 +6764,7 @@ function bandSync(){
     // fill naar een ander deel; bij blijven hangen enkel om de twee rondes, anders gaat hij vervelen
     var zelfde = komt === this.sec, fill = n.fills_aan !== false && volgt && volgt.niveau > 0 && (!zelfde || this.ronde % 2 === 1);
     if (fill) {
-      var f = n.fills[s.stijl_nu][Math.max(niv, Math.min(3, volgt.niveau))][this._fill(Math.floor(z * 97) % 3)], begin = N;
+      var vul = N === 16 && !n.eigen_stijl && !s.stijl && (REP.drums[this._spel('drums')] || {}).vul, f = vul ? leesGroef(vul[(Math.floor(z * 97) + (this.keer[s.soort] || 0)) % vul.length], N, pt, 4, null, niv > 1 ? 1 : 0.8) : n.fills[s.stijl_nu][Math.max(niv, Math.min(3, volgt.niveau))][this._fill(Math.floor(z * 97) % 3)], begin = N;
       Object.keys(f).forEach(function (k) { f[k].forEach(function (v, i) { if (v) begin = Math.min(begin, i); }); });
       if (this.vrij && volgt.niveau <= s.niveau && this.zaad2 < 0.4) begin = Math.max(begin, N - pt);      // niet elke overgang verdient een grote fill
       var vanaf = Math.max(0, begin - (N - nd));
@@ -6676,7 +6778,7 @@ function bandSync(){
     // de drummer luistert naar Robbe: speelt zijn echte bas, dan gaat de kick met zijn sterkste aanslagen mee, elke producer op zijn manier
     var rob = !vast && !fill && p.kick && !s.getikt ? this._robbe(N) : null;
     if (rob) {
-      var sp = this._spel('drums'), dicht = /kaal|klein/.test(sp) ? [pt * 2, 2] : /recht|muur/.test(sp) ? [pt, 3] : [Math.max(1, Math.floor(pt / 2)), 4];
+      var sp = this._spel('drums'), dicht = /kaal|klein/.test(sp) ? [pt * 2, 2] : /recht|muur|beuk/.test(sp) ? [pt, 3] : [Math.max(1, Math.floor(pt / 2)), 4];
       var mee = rob.map(function (v, i) { return i % dicht[0] ? null : [v, i]; }).filter(function (x) { return x && x[0]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, Math.min(dicht[1], Math.max(1, p.kick.filter(Boolean).length))).map(function (x) { return x[1]; });
       if (mee.length) p.kick = p.kick.map(function (v, i) { return mee.indexOf(i) >= 0 ? v || (i % pt ? 74 : 88) : i ? 0 : v; });
     }
@@ -6729,7 +6831,7 @@ function bandSync(){
         kick.forEach(function (k) { if (k > d.van + 0.2 && k < d.tot - 0.01) ev.push([k, k - d.van >= 2 && self.zaad > 0.6 ? kwint : w, 86]); });
         if (!kick.length && lang >= 4) ev.push([d.van + 2, w, 84]);
       }
-      ev = self._basboek(ev, d, w, kwint, niv);
+      var boek = !!REP.bas[self._spel('bas')], volgens = boek && (self._komtSectie() !== self.sec || self.maat % 2 === 1); ev = self._basboek(ev, d, w, kwint, niv, s, naar, self._nieuwAkkoord(s, delen, i));
       if (self._doet('bas', 'puls')) { ev = []; for (var q = d.van; q < d.tot - 0.01; q += niv >= 2 && n.noemer === 4 ? 0.5 : 1) ev.push([q, w, q === d.van ? 104 : n.tellen === 4 && q % 2 === 1 ? 98 : q % 1 ? 70 : 84, niv >= 2 ? 0.7 : 0.9]); }
       else if (self._doet('bas', 'kleur') && ev.length > 5) ev.forEach(function (e, k) { if (k % 4 === 3) e[1] = kwint; else if (k % 8 === 6) e[1] = self._bas(d.a.klassen[1], w + 3); });      // hij drijft al: dan wandelt hij
       else if (self._doet('bas', 'kleur') && lang >= 3) { var der = self._bas(d.a.klassen[1], w + 3); ev = [[d.van, w, 96], [d.van + 1, der, 74], [d.van + 2, kwint, 86]].concat(lang >= 4 && niv >= 2 ? [[d.van + 3, w + 12 <= 47 ? w + 12 : der, 80]] : []); }
@@ -6738,16 +6840,16 @@ function bandSync(){
       }
       if (dun) ev = ev.slice(0, 1);
       // aanloopnoot naar het volgende akkoord, uit de noten van het nummer zelf
-      if (naar != null && naar !== w && niv >= 2 && lang >= 2 && !rustig && !/lang|gedempt|kaal|erf/.test(self._spel('bas'))) {
+      if (naar != null && naar !== w && niv >= 2 && lang >= 2 && (boek ? volgens && !ev.some(function (e) { return e[4]; }) : !rustig) && !/lang|gedempt|kaal|erf/.test(self._spel('bas'))) {
         var kant = naar > w ? -1 : 1, stapje = [2, 1].map(function (x) { return naar + kant * x; }).filter(function (x) { return x >= 28 && self.ladder[x % 12]; })[0];
         var plek = d.tot - 0.5;
-        if (stapje) { ev = ev.filter(function (e) { return e[0] < plek - 0.01; }); ev.push([plek, stapje, 82]); }
+        if (stapje) { ev = ev.filter(function (e) { return e[0] < plek - 0.01; }); ev.push([plek, stapje, 82, 0, true]); }
       }
       ev.sort(function (a, b) { return a[0] - b[0]; });
       ev = ev.filter(function (e, k) { return !k || e[0] - ev[k - 1][0] > 0.2; });
       ev.forEach(function (e, k) {
         var eind = k + 1 < ev.length ? ev[k + 1][0] : d.tot, kort = st === 'jachtig' ? 0.6 : niv >= 3 ? 0.86 : 0.95;
-        uit.push({ wie: 'bas', p: self._stap(e[0] * n.stappen / n.tellen), noot: e[1], na: self.vrij ? 0.003 + self.toeval() * 0.005 : 0, vel: Math.min(120, (e[2] + (self.toeval() - 0.5) * 8) * adem), lang: (eind - e[0]) * (e[3] || kort) });
+        uit.push({ wie: 'bas', p: self._stap(e[0] * n.stappen / n.tellen), lad: !!e[4], noot: e[1], na: self.vrij ? 0.003 + self.toeval() * 0.005 : 0, vel: Math.min(120, (e[2] + (self.toeval() - 0.5) * 8) * adem), lang: (eind - e[0]) * (e[3] || kort) });
       });
     });
     if (delen.length) this.basNoot = voorNoot;
@@ -6758,7 +6860,7 @@ function bandSync(){
     if (stoel && delen.length && wieSolo !== 'steel' && !(dun && stoel === 'gitaar') && !this._doet('steel', 'kleur')) this._staafspel(uit, s, niv, delen, adem, stoel);
     else if (this.staaf) uit.push({ wie: 'steel', op: this.steelStoel || 'keys', p: 0, akk: null });
     var solo = !!wieSolo;
-    var slaat = niv >= 2 && /muur|gelaagd|slag/.test(this._spel('gitaar'));
+    var slaat = niv >= 2 && /muur|gelaagd|dubbelop|slag/.test(this._spel('gitaar'));
     if (this._doet('gitaar', 'puls') && slaat && wieSolo !== 'gitaar') { var g0 = uit.length; this._gitaar(uit, s, niv, delen, adem * 1.06); for (; g0 < uit.length; g0++) if (n.tellen === 4 && Math.abs(uit[g0].p % 2 - 1) < 0.05) uit[g0].vel = Math.min(118, uit[g0].vel * 1.2); }      // hij slaat al door: dan legt hij het accent waar de snare zat
     else if (this._doet('gitaar', 'puls') && wieSolo !== 'gitaar') this._puls(uit, delen, niv, adem);
     else if ((s.gitaar || this._doet('gitaar', 'kleur') && niv > 0) && delen.length && wieSolo !== 'gitaar' && !dun && stoel !== 'gitaar') this._gitaar(uit, s, niv, delen, adem);
@@ -6793,20 +6895,26 @@ function bandSync(){
     var tik = this.spelers.gitaar.studio && s.gitaar && this.stoel() !== 'gitaar', rust = niv <= 1 || /dromerig|brushes/.test(s.stijl_nu) || klank === 'rhodes' && niv < 3;
     var soort = rust || (tik && niv === 2) ? 'rustig' : niv >= 3 && !(tik && this.tempo > 120) ? 'vol' : 'gewoon';      // tokkelt de gitaar al, dan laat de piano ruimte
     if (!dun && (this._doet('keys', 'kleur') || this._doet('keys', 'puls'))) soort = soort === 'rustig' && niv >= 1 ? 'gewoon' : niv >= 2 ? 'vol' : soort;      // hij valt in voor iemand: een trap voller
-    var eigen = BOEK[this._spel('piano')] || HANDEN, boek = (eigen[n.tellen] || eigen[n.tellen % 3 ? 4 : 3])[soort], van = this.idee ? this.idee.van : 0;
+    var fig = !dun && !slot && this._figuur('piano', soort === 'rustig' ? 1 : soort === 'vol' ? 3 : 2), eigen = HANDEN, boek = (eigen[n.tellen] || eigen[n.tellen % 3 ? 4 : 3])[soort], van = this.idee ? this.idee.van : 0;
     var i = (this.sec + Math.floor(van / 8) + (this.vrij ? (this.keer[s.soort] || 0) : 0) + (this.vrij && this.maat % 4 === 3 ? 1 : 0)) % boek.length, patroon = dun || slot ? [[0, 'L', 1], [0, 'a', 0.95]] : boek[i];
     var basis = 50 + niv * 9, links = klank === 'piano';
     delen.forEach(function (d, di) {
       var rechts = self.ligging = ligging(d.a.klassen, self.ligging, 52, 71), L = 40, volgt = di + 1 < delen.length ? delen[di + 1].a : daarna, door = volgt && volgt.naam === d.a.naam ? 0.5 : 0;
       while (L % 12 !== d.a.bas) L++;
-      var slagen = patroon.filter(function (x) { return x[0] >= d.van - 0.01 && x[0] < d.tot - 0.01; });
-      if (!slagen.some(function (x) { return x[0] - d.van < 0.01 && x[1] !== 'L'; }) && (d.van > 0 || !slagen.length)) slagen.unshift([d.van, 'L', 0.9], [d.van, 'a', 0.92]);      // op elke wissel hoor je het nieuwe akkoord
+      var slagen = fig ? binnen(fig, d, self._nieuwAkkoord(s, delen, di), d.van ? 0.3 : 1.51, function () { return [{ t: d.van, w: 'L', m: '' }, { t: d.van, w: 'b', m: '' }]; }).map(function (x) {
+        return [x.t, x.w, (/[LOK]/.test(x.w) ? [0.5, 0.72, 0.86, 1] : [0.46, 0.62, 0.8, 0.98])[dosis(x) + 2], /[.-]/.test(x.m) ? 0.42 : 0]; }) : patroon.filter(function (x) { return x[0] >= d.van - 0.01 && x[0] < d.tot - 0.01; });
+      if (!fig && !slagen.some(function (x) { return x[0] - d.van < 0.01 && x[1] !== 'L'; }) && (d.van > 0 || !slagen.length)) slagen.unshift([d.van, 'L', 0.9], [d.van, 'a', 0.92]);      // op elke wissel hoor je het nieuwe akkoord
       slagen.forEach(function (x) {
-        var noten = x[1] === 'L' ? (links ? [L] : []) : x[1] === 'a' ? rechts : x[1] === 'b' ? rechts.slice(-2) : [rechts[x[1] % rechts.length]];
-        var rol = x[1] === 'a' ? (slot ? 0.045 : soort === 'rustig' && self.toeval() < 0.45 ? 0.022 : 0.005) : 0.003, los = 0.002 + self.toeval() * 0.012;
+        var wat = x[1], kwint = d.a.klassen[2], top = rechts[rechts.length - 1], K = L; if (kwint != null) { K = L - 7; while (K % 12 !== kwint) K++; if (K < 36) K += 12; }
+        if (wat === 'g') {                                 // een voorslag: van een trede eronder naar de bovenste noot
+          var voor = [2, 1].map(function (y) { return top - y; }).filter(function (y) { return self.ladder[y % 12] && d.a.klassen.indexOf(y % 12) < 0; })[0];
+          if (voor != null) uit.push({ wie: 'toets', p: self._stap(x[0] * n.stappen / n.tellen), na: 0, noot: voor, klank: klank, vel: Math.max(24, basis * x[2] * 0.8 * adem), lang: 0.14, lad: true });
+        }
+        var noten = /[LOK]/.test(wat) ? (!links ? [] : wat === 'K' ? [K] : wat === 'O' ? [L - 12 >= 28 ? L - 12 : L + 12, L].sort(function (a, b) { return a - b; }) : [L]) : wat === 'a' || wat === 'r' ? rechts : wat === 'u' ? [Math.min(91, top + 12)] : wat === 'g' ? [top] : wat === 'T' ? [rechts[0], top] : x[1] === 'b' ? rechts.slice(-2) : [rechts[x[1] % rechts.length]];
+        var rol = wat === 'r' ? 0.05 : x[1] === 'a' ? (slot ? 0.045 : soort === 'rustig' && self.toeval() < 0.45 ? 0.022 : 0.005) : 0.003, los = (wat === 'g' ? 0.055 : 0.002) + self.toeval() * 0.012;
         noten.forEach(function (nt, k) {
-          var top = k === noten.length - 1 && noten.length > 1 ? 4 : noten.length > 1 ? -3 : 0;      // de bovenste noot zingt, het midden vult
-          uit.push({ wie: 'toets', p: self._stap(x[0] * n.stappen / n.tellen), na: los + k * rol * (0.7 + self.toeval() * 0.6), noot: nt, klank: klank, vel: Math.max(24, Math.min(100, ((basis + top) * x[2] + (self.toeval() - 0.5) * 9) * adem)), lang: d.tot - x[0] + door });
+          var hoger = k === noten.length - 1 && noten.length > 1 ? 4 : noten.length > 1 ? -3 : 0;      // de bovenste noot zingt, het midden vult
+          uit.push({ wie: 'toets', p: self._stap(x[0] * n.stappen / n.tellen), na: los + k * rol * (0.7 + self.toeval() * 0.6), noot: nt, klank: klank, vel: Math.max(24, Math.min(100, ((basis + hoger) * x[2] + (self.toeval() - 0.5) * 9) * adem)), lang: x[3] || d.tot - x[0] + door });
         });
       });
     });
@@ -6826,123 +6934,410 @@ function bandSync(){
     });
   };
 
-  // ---------- de speelboeken van de producers (producers.py, LIVE: spel) ----------
-  // Zelfde akkoorden, zelfde vorm, andere partijen: wie er aan de knoppen zit, zegt hoe elk instrument zijn rol invult. Zonder producer speelt iedereen
-  // zoals hierboven. Alle noten komen uit het akkoord of uit de toonladder van het nummer, en op elke wissel hoor je het nieuwe akkoord.
-  var BOEK = {
-    // uitgeschreven: links stapt mee, boven beweegt er altijd iets; in volle delen vier stevige akkoorden per maat
-    lied: { 4: { rustig: [[[0, 'L', 1], [0, 'b', 0.8], [1, 0, 0.6], [1.5, 1, 0.58], [2, 'L', 0.66], [2, 2, 0.78], [3, 1, 0.6], [3.5, 2, 0.56]], [[0, 'L', 1], [0, 2, 0.84], [0.5, 1, 0.58], [1, 0, 0.6], [1.5, 1, 0.56], [2, 2, 0.8], [2.5, 1, 0.56], [3, 0, 0.6], [3.5, 1, 0.54]]],
-      gewoon: [[[0, 'L', 1], [0, 'a', 0.9], [1, 'a', 0.62], [2, 'L', 0.82], [2, 'a', 0.76], [3, 'a', 0.62], [3.5, 2, 0.56]], [[0, 'L', 1], [0, 'a', 0.92], [1, 'b', 0.62], [1.5, 2, 0.6], [2, 'L', 0.8], [2, 'a', 0.78], [3, 'b', 0.64]]],
-      vol: [[[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.84], [2, 'L', 0.9], [2, 'a', 0.94], [3, 'a', 0.84]], [[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.82], [2, 'L', 0.9], [2, 'a', 0.92], [3, 'a', 0.8], [3.5, 'b', 0.66]]] },
-      3: { rustig: [[[0, 'L', 1], [0, 2, 0.8], [1, 0, 0.6], [1.5, 1, 0.56], [2, 2, 0.66]]], gewoon: [[[0, 'L', 1], [0, 'b', 0.86], [1, 'a', 0.64], [2, 'a', 0.62]]], vol: [[[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.8], [2, 'a', 0.8]]] },
-      6: { rustig: [[[0, 'L', 1], [0, 2, 0.8], [1, 1, 0.56], [2, 0, 0.56], [3, 'L', 0.66], [3, 2, 0.74], [4, 1, 0.54], [5, 0, 0.54]]], gewoon: [[[0, 'L', 1], [0, 'a', 0.92], [2, 'b', 0.58], [3, 'L', 0.8], [3, 'a', 0.78], [5, 'b', 0.6]]], vol: [[[0, 'L', 1], [0, 'a', 1], [1.5, 'a', 0.7], [3, 'L', 0.9], [3, 'a', 0.94], [4.5, 'a', 0.7]]] } },
-    // hoog, los en ver uit elkaar: de echo vult de rest
-    nacht: { 4: { rustig: [[[0, 'b', 0.7], [2.5, 2, 0.5]], [[0, 2, 0.72], [1.5, 1, 0.5]]], gewoon: [[[0, 'a', 0.76], [2.5, 2, 0.56]], [[0, 'b', 0.76], [1.5, 2, 0.54], [3, 1, 0.48]]], vol: [[[0, 'L', 0.9], [0, 'a', 0.84], [2.5, 'b', 0.6]]] },
-      3: { rustig: [[[0, 'b', 0.7]], [[0, 2, 0.7], [2, 1, 0.48]]], gewoon: [[[0, 'a', 0.76], [2, 2, 0.52]]], vol: [[[0, 'L', 0.9], [0, 'a', 0.84]]] }, 6: { rustig: [[[0, 'b', 0.7], [4, 2, 0.48]]], gewoon: [[[0, 'a', 0.76], [3, 2, 0.54]]], vol: [[[0, 'L', 0.9], [0, 'a', 0.84], [3, 'b', 0.6]]] } },
-    // een paar noten, en dan durven wachten
-    klein: { 4: { rustig: [[[0, 'L', 0.8], [0, 1, 0.66]], [[0, 'b', 0.7], [3, 2, 0.46]], [[0, 'L', 0.76], [1, 'b', 0.56]]], gewoon: [[[0, 'L', 0.86], [0, 'b', 0.74], [2.5, 1, 0.52]], [[0, 'L', 0.84], [1, 'a', 0.6]]], vol: [[[0, 'L', 0.9], [0, 'a', 0.8], [2, 'b', 0.6]], [[0, 'L', 0.9], [0, 'a', 0.8], [3, 'b', 0.54]]] },
-      3: { rustig: [[[0, 'L', 0.8], [1, 'b', 0.54]], [[0, 'b', 0.68]]], gewoon: [[[0, 'L', 0.86], [1, 'b', 0.6]]], vol: [[[0, 'L', 0.9], [0, 'a', 0.8]]] }, 6: { rustig: [[[0, 'L', 0.8], [0, 1, 0.64], [4, 2, 0.46]]], gewoon: [[[0, 'L', 0.86], [0, 'b', 0.72], [3, 1, 0.54]]], vol: [[[0, 'L', 0.9], [0, 'a', 0.8], [3, 'b', 0.6]]] } },
-    // vier vaste slagen, akkoorden als blokken: niets te veel, niets ertussen
-    kaal: { 4: { rustig: [[[0, 'L', 1], [0, 'a', 0.86]], [[0, 'L', 1], [0, 'a', 0.86], [2, 'a', 0.62]]], gewoon: [[[0, 'L', 1], [0, 'a', 0.94], [2, 'L', 0.76], [2, 'a', 0.8]]], vol: [[[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.8], [2, 'L', 0.9], [2, 'a', 0.92], [3, 'a', 0.8]]] },
-      3: { rustig: [[[0, 'L', 1], [0, 'a', 0.86]]], gewoon: [[[0, 'L', 1], [0, 'a', 0.94]]], vol: [[[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.76], [2, 'a', 0.76]]] }, 6: { rustig: [[[0, 'L', 1], [0, 'a', 0.86]]], gewoon: [[[0, 'L', 1], [0, 'a', 0.94], [3, 'a', 0.76]]], vol: [[[0, 'L', 1], [0, 'a', 1], [3, 'L', 0.88], [3, 'a', 0.92]]] } },
-    // drie pianisten op dezelfde partij: achtsten zonder ophouden
-    muur: { 4: { rustig: [[[0, 'L', 1], [0, 'a', 0.9], [1, 'a', 0.66], [2, 'L', 0.76], [2, 'a', 0.74], [3, 'a', 0.66]]], gewoon: [[[0, 'L', 1], [0, 'a', 1], [0.5, 'a', 0.6], [1, 'a', 0.74], [1.5, 'a', 0.6], [2, 'L', 0.86], [2, 'a', 0.84], [2.5, 'a', 0.6], [3, 'a', 0.78], [3.5, 'a', 0.62]]], vol: [[[0, 'L', 1], [0, 'a', 1], [0.5, 'a', 0.74], [1, 'a', 0.88], [1.5, 'a', 0.74], [2, 'L', 0.95], [2, 'a', 0.95], [2.5, 'a', 0.74], [3, 'L', 0.8], [3, 'a', 0.92], [3.5, 'a', 0.76]]] },
-      3: { rustig: [[[0, 'L', 1], [0, 'a', 0.9], [1, 'a', 0.66], [2, 'a', 0.66]]], gewoon: [[[0, 'L', 1], [0, 'a', 1], [0.5, 'a', 0.6], [1, 'a', 0.76], [1.5, 'a', 0.6], [2, 'a', 0.76], [2.5, 'a', 0.6]]], vol: [[[0, 'L', 1], [0, 'a', 1], [0.5, 'a', 0.72], [1, 'a', 0.88], [1.5, 'a', 0.72], [2, 'a', 0.88], [2.5, 'a', 0.72]]] },
-      6: { rustig: [[[0, 'L', 1], [0, 'a', 0.9], [2, 'a', 0.6], [3, 'a', 0.74], [5, 'a', 0.6]]], gewoon: [[[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.62], [2, 'a', 0.66], [3, 'L', 0.84], [3, 'a', 0.86], [4, 'a', 0.62], [5, 'a', 0.66]]], vol: [[[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.76], [2, 'a', 0.8], [3, 'L', 0.92], [3, 'a', 0.95], [4, 'a', 0.76], [5, 'a', 0.8]]] } },
-    // licht hoppende akkoorden: op de tel kort, met een zingende noot bovenop
-    helder: { 4: { rustig: [[[0, 'L', 1], [0, 'b', 0.8], [1, 'b', 0.62], [2, 'b', 0.7], [3, 2, 0.6]]], gewoon: [[[0, 'L', 1], [0, 'a', 0.9], [1, 'a', 0.74], [2, 'a', 0.84], [3, 'a', 0.74], [3.5, 2, 0.6]], [[0, 'L', 1], [0, 'a', 0.9], [1, 'a', 0.74], [1.5, 2, 0.6], [2, 'a', 0.84], [3, 'a', 0.74]]], vol: [[[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.86], [1.5, 'b', 0.64], [2, 'L', 0.86], [2, 'a', 0.94], [3, 'a', 0.86], [3.5, 'b', 0.68]]] },
-      3: { rustig: [[[0, 'L', 1], [1, 'b', 0.64], [2, 'b', 0.6]]], gewoon: [[[0, 'L', 1], [0, 'b', 0.8], [1, 'a', 0.72], [2, 'a', 0.7]]], vol: [[[0, 'L', 1], [0, 'a', 1], [1, 'a', 0.82], [2, 'a', 0.8], [2.5, 2, 0.6]]] },
-      6: { rustig: [[[0, 'L', 1], [0, 'b', 0.8], [3, 'b', 0.66]]], gewoon: [[[0, 'L', 1], [0, 'a', 0.9], [2, 2, 0.58], [3, 'a', 0.78], [5, 2, 0.58]]], vol: [[[0, 'L', 1], [0, 'a', 1], [2, 'b', 0.66], [3, 'L', 0.84], [3, 'a', 0.92], [5, 'b', 0.68]]] } },
-    // een dronken orkestje: links op de tel, rechts ertegenin, en soms een noot te vroeg
-    erf: { 4: { rustig: [[[0, 'L', 0.95], [1, 'b', 0.62], [2, 'L', 0.76], [3, 'b', 0.66]], [[0, 'L', 0.95], [1, 'b', 0.62], [2, 'L', 0.76], [3.5, 0, 0.6]]], gewoon: [[[0, 'L', 1], [1, 'a', 0.76], [2, 'L', 0.86], [3, 'a', 0.8]], [[0, 'L', 1], [1, 'a', 0.76], [2, 'L', 0.86], [2.5, 0, 0.62], [3, 'b', 0.78], [3.5, 2, 0.66]]], vol: [[[0, 'L', 1], [0.5, 'b', 0.66], [1, 'a', 0.92], [2, 'L', 0.94], [3, 'a', 0.94], [3.5, 'a', 0.74]]] },
-      3: { rustig: [[[0, 'L', 0.95], [1, 'b', 0.62], [2, 'b', 0.6]]], gewoon: [[[0, 'L', 1], [1, 'a', 0.76], [2, 'a', 0.74]], [[0, 'L', 1], [1, 'a', 0.76], [2, 'b', 0.7], [2.5, 0, 0.58]]], vol: [[[0, 'L', 1], [1, 'a', 0.92], [2, 'a', 0.9]]] },
-      6: { rustig: [[[0, 'L', 0.95], [2, 'b', 0.58], [3, 'L', 0.72], [5, 'b', 0.6]]], gewoon: [[[0, 'L', 1], [1, 'b', 0.6], [2, 'a', 0.72], [3, 'L', 0.84], [4, 'b', 0.6], [5, 'a', 0.74]]], vol: [[[0, 'L', 1], [1, 'a', 0.76], [2, 'a', 0.86], [3, 'L', 0.92], [4, 'a', 0.76], [5, 'a', 0.88]]] } },
-    // twee handen die rollen: links de vloer, rechts tegen de tel in
-    kamer: { 4: { rustig: [[[0, 'L', 1], [0, 'a', 0.92], [1.5, 'b', 0.66], [2, 'L', 0.76], [2.5, 'b', 0.68], [3.5, 0, 0.56]], [[0, 'L', 1], [0, 'a', 0.92], [1, 'L', 0.6], [1.5, 'b', 0.7], [2.5, 'a', 0.72], [3, 'L', 0.62]]],
-      gewoon: [[[0, 'L', 1], [0, 'a', 1], [0.5, 'b', 0.62], [1.5, 'a', 0.8], [2, 'L', 0.84], [2.5, 'a', 0.76], [3.5, 'b', 0.7]], [[0, 'L', 1], [0, 'a', 1], [1, 'L', 0.7], [1.5, 'a', 0.82], [2, 'L', 0.84], [2.5, 'b', 0.66], [3, 'a', 0.8]]],
-      vol: [[[0, 'L', 1], [0, 'a', 1], [0.5, 'b', 0.7], [1, 'L', 0.8], [1.5, 'a', 0.9], [2, 'L', 0.92], [2.5, 'b', 0.72], [3, 'a', 0.92], [3.5, 'b', 0.74]]] },
-      3: { rustig: [[[0, 'L', 1], [0, 'a', 0.92], [1.5, 'b', 0.66], [2.5, 'b', 0.6]]], gewoon: [[[0, 'L', 1], [0, 'a', 1], [1, 'L', 0.68], [1.5, 'a', 0.78], [2.5, 'b', 0.68]]], vol: [[[0, 'L', 1], [0, 'a', 1], [0.5, 'b', 0.7], [1, 'a', 0.86], [2, 'a', 0.86], [2.5, 'b', 0.7]]] },
-      6: { rustig: [[[0, 'L', 1], [0, 'a', 0.92], [2, 'b', 0.62], [3, 'L', 0.78], [5, 'b', 0.62]]], gewoon: [[[0, 'L', 1], [0, 'a', 1], [2, 'a', 0.72], [3, 'L', 0.86], [3, 'b', 0.76], [5, 'a', 0.74]]], vol: [[[0, 'L', 1], [0, 'a', 1], [1, 'b', 0.66], [2, 'a', 0.8], [3, 'L', 0.92], [3, 'a', 0.94], [5, 'a', 0.8]]] } }
+  // ---------- het repertoire van de producers (producers.py, LIVE: spel) ----------
+  // Elke producer heeft per instrument een reeks uitgeschreven zinnen van 1 tot 4 maten. [voor welke sterkte, 'maat | maat | ...'].
+  // draai = een wending op het einde van een zin, over = op weg naar een ander deel. Wie wanneer wat kiest, staat in _figuur.
+  // Een slag is tel:wat, met erachter ! sterk  , zachter  ' heel zacht  . gedempt  - kort  _ laten klinken.
+  // gitaar: D slag neer, U terug, d kleine slag, k vier snaren samen, r traag gerold, x dode snaren, p en q dubbelgrepen, T buitenste snaren,
+  //         0-3 één snaar, 4 lage snaar, h aanloopje naar snaar 2, H naar snaar 3, t tremolo, f flageolet
+  // bas:    1 grondtoon, 3 terts, 5 kwint, 8 octaaf, n lage kwint, x dode noot, t doorgangsnoot, l stap naar het volgende akkoord
+  // piano:  L links, O links in octaven, K kwint links, a akkoord, b bovenste twee, 0-2 één noot, u hoog erboven, r gerold, g voorslag
+  // laag:   a akkoord, s open kwint, c bovenste twee, h één hoge stem, l dalende stem · steel: g glijden, z zwellen, b bovenste snaren, l lijn, e twee snaren, w weg
+  // drums:  k kick s snare r rand h hihat o open d ride t/T toms b tamboerijn S shaker + stap, of /4 /8 /16 /a (tegentel) /e (de en) /w (gezwiep)
+  var REP = { drums: {}, bas: {}, piano: {}, laag: {}, gitaar: {}, steel: {} };
+
+  REP.gitaar = {
+    // Martin: elk deel een andere kleur, van gebroken akkoorden tot korte tikken en klokjes
+    gebroken: { klinkt: 1,
+      4: [['12', '0:0! 0.5:1 1:2 1.5:3 2:2 2.5:1 3:2 3.5:1 | 0:0! 0.5:1 1:2 1.5:3 2:H 3:2 3.5:1'], ['12', '0:4! 0.5:2 1:3 1.5:2 2:0 2.5:2 3:3 3.5:1 | 0:4! 0.5:2 1:3 1.5:1 2:T 3:2,'], ['12', '0:T! 1:2, 1.5:1, 2:T 3:1, 3.5:2, | 0:T! 1:2, 2:q 3:p,'],
+        ['1', '0:4_ 1:p, 2:0_ 3:p, | 0:4_ 1:p, 2:h 3:3,'], ['1', '0:r! 2.5:3, 3:2, | 0:r 3:f,'], ['23', '0:d-! 1:k. 2:d-, 3:k.! | 0:d-! 1:k. 2.5:p- 3:k.!'], ['23', '0:D! 1.5:p- 2:p- 3:q- 3.5:p- | 0:D! 1.5:q- 2:p- 3:D-'],
+        ['23', '0:3! 0.5:2 1:1 1.5:3 2:2 2.5:1 3:3 3.5:2 | 0:3! 0.5:2 1:1 1.5:3 2:2 2.5:3 3:h 3.5:3'], ['3', '0:D! 1:k.! 1.5:p- 2:d 3:k.! | 0:D! 1:k.! 2:d- 2.5:U- 3:k.! 3.5:p-'], ['3', '0:p! 0.5:p, 1:q 1.5:p 2.5:q 3:p! | 0:p! 1:q 1.5:p 2:q 2.5:p 3:h 3.5:3']],
+      3: [['12', '0:0! 0.5:1 1:2 1.5:3 2:2 2.5:1 | 0:0! 0.5:2 1:3 2:h'], ['12', '0:4! 1:p, 2:p, | 0:4! 1:p, 2:q,'], ['1', '0:r! 2:3, | 0:r 2:f,'], ['23', '0:D! 1:k. 2:k. | 0:D! 1:k. 1.5:p- 2:k.'], ['3', '0:p! 0.5:2 1:3 1.5:2 2:p 2.5:1']],
+      6: [['12', '0:0! 1:1 2:2 3:3 4:2 5:1 | 0:0! 1:2 2:3 3:H 5:2'], ['12', '0:4! 1:2 2:3 3:T 4:2, 5:1,'], ['1', '0:r! 3:3, 4:2, | 0:r 3:f,'], ['23', '0:D! 3:k.! 5:p- | 0:D! 2:p- 3:k.!'], ['3', '0:3! 1:2 2:1 3:3! 4:2 5:1']],
+      draai: { 4: ['0:p! 1:q 2:p 3:h', '0:D! 1.5:3 2:2 2.5:1 3:0', '0:T! 1:T 2:T 3:T', '0:3! 0.5:2 1:3 1.5:2 2:r'], 3: ['0:p! 1:q 2:h', '0:T! 1:T 2:T'], 6: ['0:p! 2:q 3:p 5:h', '0:r! 3:3 4:2 5:1'] },
+      over: { 4: ['0:0! 0.5:1 1:2 1.5:3 2:p 2.5:p 3:p! 3.5:p!', '0:D! 2:4 2.5:0 3:1 3.5:2'], 3: ['0:0! 0.5:1 1:2 1.5:3 2:p! 2.5:p!'], 6: ['0:0! 1:1 2:2 3:p 4:p 5:p!'] } },
+
+    // Lanois: noten die in de echo hangen, zwellen en flageoletten, soms een motiefje dat blijft draaien
+    lang: { klinkt: 1, rust: 1,
+      4: [['12', '0:T! | 0:T 2.5:2,'], ['12', '0:4_ 1.5:3, | 2:p,_ | 0:4_ 1.5:3, | 2.5:f,'], ['12', '0:0 0.75:2, 1.5:3, | 0:0 0.75:2, 1.5:1,'], ['1', '0:f, 2:f, | 0:q,_'], ['123', '0:t, 2:3_ | 0:q_ | 0:t, 2:2_ | 0:p,_'], ['23', '0:r! 2.5:3, | 0:T! 1.5:2, 3:3,'], ['23', '0:4! 0.75:2, 1.5:3 2.25:2, 3:3, | 0:4! 0.75:2, 1.5:H 3:2,'], ['3', '0:D!_ 2.5:p, | 0:T! 1.5:p, 2.5:q,'], ['3', '0:p! 1.5:p 3:q | 0:p! 1.5:q 3:H']],
+      3: [['12', '0:T! | 1:p,_'], ['12', '0:4_ 1.5:3, | 0:q_ 2:f,'], ['123', '0:r 2:3, | 0:T 1.5:2,'], ['3', '0:D!_ 2:p,']], 6: [['12', '0:T! 4:2, | 0:T'], ['12', '0:4 2:2, 4:3, | 0:q_'], ['123', '0:r 3:3, | 0:p_ 4:f,'], ['3', '0:D!_ 3:p, 5:q,']],
+      draai: { 4: ['0:f 1.5:f, 3:f,', '0:t 2:p_'], 3: ['0:f 1.5:f,'], 6: ['0:f 3:f,'] }, over: { 4: ['0:t 2:t', '0:T! 1.5:q 3:p'], 3: ['0:t 2:p'], 6: ['0:t 3:p'] } },
+
+    // Mills: duim en twee vingers, een kerkelijk akkoordje, en ruimte
+    vingers: { klinkt: 1, rust: 2,
+      4: [['12', '0:0 1.5:2, 3:1, | 0:0 1.5:3, | 0:0 1.5:2, 3:1, | 0:0 2:h'], ['12', '0:4 1:p, 2:0, 3:2, | 0:4 1:p,'], ['12', "0:q 2:p, | 0:q 3:3' | 0:q 2:p, | 0:r,_"], ['1', "0:4_ 2.5:3' | 1:2, 2:1, | 0:4_ 2.5:3' | 0:T,"], ['1', '0:r_ | 2:2, 3:3, | 0:r_ | 2:h'], ['12', '0:4 0.5:2, 1:3, 2:0 2.5:1, 3:2, | 0:4 0.5:2, 1:3, 2:T,'], ['23', '0:4! 1:3, 1.5:2, 2:0 3:3, 3.5:1, | 0:4! 1:3, 1.5:1, 2:0 2.5:h'], ['23', '0:T! 1.5:2, 2:1 3:p, | 0:T! 1.5:2, 2:q'], ['3', '0:d! 1.5:2 2:0 3:d, | 0:d! 1.5:3 2:0 2.5:2, 3:p'], ['3', '0:4! 0.5:3, 1:2 1.5:3, 2:0! 2.5:3, 3:1 | 0:4! 0.5:3, 1:2 2:r']],
+      3: [['12', '0:4 1:2, 2:3, | 0:4 1:p,'], ['12', "0:q 2:p, | 0:r,_"], ['1', '0:4_ | 1:2, 2:1,'], ['23', '0:4! 1:p, 2:p, | 0:4! 1:p, 1.5:2, 2:h'], ['3', '0:d! 1:2 1.5:3, 2:p']],
+      6: [['12', '0:4 2:2, 3:3, 5:1, | 0:4 2:2, 3:h'], ['12', '0:0 1:1, 2:2, 3:3, | 0:q 3:p,'], ['1', '0:r_ | 3:3, 5:2,'], ['23', '0:4! 1:2, 2:3, 3:0 4:2, 5:1, | 0:4! 2:p, 3:0 5:p,'], ['3', '0:d! 2:3, 3:0 5:p']],
+      draai: { 4: ['0:4 1:2, 2:h 3:1,', '0:r,_', '0:q 1:p, 2:q'], 3: ['0:4 1:h', '0:r,_'], 6: ['0:4 3:h', '0:r,_'] }, over: { 4: ['0:4 1:0, 2:1 3:2', '0:r_'], 3: ['0:4 1:0, 2:1', '0:r_'], 6: ['0:4 2:0, 3:1 5:2', '0:r_'] } },
+
+    // Johns: een bandgitarist, van moeraslick en boom-chick tot open slagen met een hamertje erin
+    slag: {
+      4: [['1', '0:4! 1:d-, 2:0 3:d-, | 0:4! 1:d-, 2:0 2.5:h 3:d-,'], ['1', '0:0! 0.5:2 1:3 1.5:1 2:2 3:3 | 0:0! 0.5:2 1:H 2:2 2.5:1 3:0'], ['12', '0:4.! 0.5:4., 1:p- 1.5:4., 2.5:h 3:p- | 0:4.! 0.5:4., 1:p- 2:4. 2.5:q- 3.5:h'], ['2', '0:D! 1.5:U 2:D 3:D 3.5:U, | 0:D! 1.5:U 2:D 2.5:h 3:p'],
+        ['2', '0:4! 1:D- 2:4 3:D- 3.5:U-, | 0:4! 1:D- 2:0 2.5:1 3:D-'], ['2', '0:x, 1:k-! 1.5:x, 2.5:x, 3:k-! 3.5:U-, | 0:d- 1:k-! 2:x, 2.5:U- 3:k-!'], ['23', '0:D! 0.5:h 1:p- 1.5:D 2.5:U 3:D! | 0:D! 0.5:h 1:p- 2:D 2.5:U- 3:H 3.5:p-'], ['23', '0:D-! 0.75:U- 1.5:D- 2:x. 2.5:D- 3:D-! 3.5:U- | 0:D-! 0.75:U- 1.5:D! 3:h 3.5:p-'],
+        ['3', '0:D! 1:D 1.5:U 2.5:U 3:D! 3.5:U | 0:D! 1:D 1.5:U 2:D! 3:D 3.5:U'], ['3', '0:D!_ 1.5:D! 2.5:U 3:D- 3.5:D-! | 0:D! 1.5:D! 2:h 3:p! 3.5:q'], ['3', '0:D! 0.5:x. 1:D! 1.5:U 2:x. 2.5:U 3:D! 3.5:U | 0:D! 1:D! 1.5:U 2.5:D-! 3.5:D-!']],
+      3: [['12', '0:4! 1:d-, 2:d-, | 0:4! 1:d-, 1.5:h 2:d-,'], ['1', '0:0! 0.5:2 1:3 2:H | 0:0! 1:2 1.5:3 2:1'], ['23', '0:D! 1:D 1.5:U 2:D | 0:D! 1:h 1.5:p 2:D'], ['23', '0:4! 1:k-! 2:k- 2.5:U- | 0:4! 1:k-! 2:D!'], ['3', '0:D! 1.5:U 2:D! 2.5:U | 0:D! 1:D! 2:D']],
+      6: [['12', '0:4! 2:d-, 3:0 5:d-, | 0:4! 2:d-, 3:h 5:p-'], ['1', '0:0! 1:1 2:2 3:3 4:2 5:1 | 0:0! 2:2 3:H 5:2'], ['23', '0:D! 2:U 3:D 5:U | 0:D! 2:h 3:p 4:U 5:D'], ['23', '0:x, 2:U-, 3:k-! 5:U- | 0:d- 3:k-! 4:x, 5:D-'], ['3', '0:D! 1:x. 2:U 3:D! 4:U 5:D | 0:D! 3:D! 5:D!']],
+      draai: { 4: ['0:D! 1:h 1.5:p 2:q 3:0', '0:D-! 1.5:D-! 3:D-!', '0:4! 1:0 2:1 2.5:h 3:p'], 3: ['0:D! 1:h 2:p', '0:4! 1:0 2:1'], 6: ['0:D! 3:h 4:p 5:q', '0:4! 2:0 3:1 5:2'] },
+      over: { 4: ['0:D! 2:4 2.5:0 3:1 3.5:2', '0:D! 2:D 2.5:D 3:D! 3.5:D!', '0:D!_ 3.5:U!'], 3: ['0:D! 1.5:D 2:D! 2.5:D!', '0:4! 1:0 2:1'], 6: ['0:D! 3:D 4:D 5:D!', '0:4! 2:0 3:1 5:2'] } },
+
+    // Rubin: één idee per deel en dat volhouden: laten klinken, boom-chick, gedempt pompen
+    open: { klinkt: 1, rust: 2,
+      4: [['12', '0:D!_'], ['1', '0:4_ 2:D,_'], ['12', '0:4! 1:d- 2:4 3:d- | 0:4! 1:d- 2:0 3:d-'], ['12', '0:4! 0.5:2 1:3 1.5:2 2:0 2.5:2 3:3 3.5:2'], ['2', '0:D! 2:D'], ['2', '0:4.! 0.5:4., 1:4. 1.5:4., 2:4. 2.5:4., 3:4. 3.5:4.,'], ['23', '0:D! 2:D 3:D 3.5:U'], ['23', '0:D! 1.5:D 3:D'], ['3', '0:D! 1:D 2:D! 3:D'], ['3', '0:D! 1:D! 2:D! 3:D! 3.5:D'], ['3', '0:D!_ 2.5:D! 3:D!']],
+      3: [['12', '0:D!_'], ['12', '0:4! 1:d- 2:d-'], ['23', '0:D! 2:D'], ['3', '0:D! 1:D 2:D']], 6: [['12', '0:D!_'], ['12', '0:4! 1:2 2:3 3:0 4:2 5:3'], ['23', '0:D! 3:D'], ['3', '0:D! 3:D! 5:D']],
+      draai: { 4: ['0:D!_', '0:D! 3:D-!'], 3: ['0:D!_'], 6: ['0:D!_'] }, over: { 4: ['0:D!-', '0:D! 1:D! 2:D! 3:D!', '0:D!_'], 3: ['0:D!-', '0:D! 1:D! 2:D!'], 6: ['0:D!-', '0:D! 3:D! 4:D! 5:D!'] } },
+
+    // Spector: iedereen slaat mee, maar het accent verhuist: castagnetten, triolen van halve maten, gerolde tutti
+    muur: {
+      4: [['1', '0:D 1:d, 2:D, 3:d, | 0:D 1:d, 2:D, 2.5:d, 3:d,'], ['1', '0:r! 1:p, 2:r, 3:p,'], ['12', '0:0! 0.5:2 1:3 1.5:2 2:1 2.5:2 3:3 3.5:2'], ['2', '0:D! 0.5:D, 1:D 1.5:D, 2:D 2.5:D, 3:D 3.5:D,'], ['2', '0:D! 1.5:D 2:D 3:D! 3.5:D,'], ['23', '0:D! 0.5:D, 1:D! 1.5:D, 2:D, 2.5:D 3:D! 3.5:D'], ['23', '0:D! 0.75:D 1.5:D 2:D! 3:D!'], ['3', '0:D! 0.5:D 1:D! 1.5:D 2:D! 2.5:D 3:D! 3.5:D'], ['3', '0:D! 1.5:D! 2:D 2.5:D 3:D! 3.25:D 3.5:D 3.75:D'], ['3', '0:D! 1:D! 1.5:D! 2:D! 3:D! 3.5:D!']],
+      3: [['1', '0:D 1:d, 2:d,'], ['12', '0:D! 1:D 2:D | 0:D! 1:D 1.5:D, 2:D'], ['23', '0:D! 0.5:D, 1:D 1.5:D, 2:D 2.5:D,'], ['3', '0:D! 1:D! 1.5:D 2:D! 2.5:D']], 6: [['1', '0:D 3:d, | 0:D 2:d, 3:d,'], ['12', '0:D! 2:D, 3:D 5:D,'], ['23', '0:D! 1:D, 2:D, 3:D! 4:D, 5:D,'], ['3', '0:D! 1:D 2:D 3:D! 3.5:D 4:D 5:D!']],
+      draai: { 4: ['0:D! 1:D! 2:D! 2.5:D 3:D! 3.5:D', '0:r! 2:r! 3:D'], 3: ['0:D! 1:D! 2:D! 2.5:D'], 6: ['0:D! 2:D 3:D! 4:D 5:D!'] }, over: { 4: ['0:D! 1:D! 2:D! 2.5:D! 3:D! 3.25:D 3.5:D! 3.75:D!', '0:D! 1.5:D! 3:D!'], 3: ['0:D! 1:D! 1.5:D! 2:D! 2.5:D!'], 6: ['0:D! 1:D 2:D! 3:D! 4:D! 5:D!'] } },
+
+    // Lynne: een muurtje van akoestische gitaren, altijd in beweging, met rinkelende bovenstemmen
+    gelaagd: { dubbel: 1,
+      4: [['1', '0:D 1:d, 2:D, 2.5:U, 3:d, | 0:D 1:d, 2:D, 3:d, 3.5:U,'], ['1', '0:4! 0.5:3 1:2 1.5:3 2:1 2.5:3 3:2 3.5:3'], ['12', '0:D! 1:x, 1.5:U, 2.5:U, 3:x, 3.5:U,'], ['12', '0:D! 1:D 1.5:U 2.5:U 3:D, 3.5:U,'], ['2', '0:D! 1:D 1.5:U 2.5:U 3:D 3.5:U | 0:D! 1:D 1.5:U 2:D 2.5:U 3:D 3.5:U'], ['2', '0:D! 0.5:U, 1:D! 1.5:U 2:D, 2.5:U 3:D! 3.5:U'], ['23', '0:D! 1.5:D 2:U 3:D! 3.5:U | 0:D! 1.5:D 2:U 2.5:D 3:D 3.5:U'], ['23', '0:3! 0.5:2 1:3 1.5:1 2:3! 2.5:2 3:p 3.5:2 | 0:3! 0.5:2 1:3 1.5:1 2:H 3:p'], ['3', '0:D! 1:D! 1.5:U 2:D 2.5:U 3:D! 3.5:U'], ['3', '0:D! 0.75:U 1:D! 1.5:U 2.25:U 2.5:D 3:D! 3.5:U'], ['3', '0:D! 0.5:D 1:D! 1.5:D 2:D 2.5:D 3:D! 3.5:U']],
+      3: [['12', '0:D 1:d, 1.5:U, 2:d, | 0:D 1:d, 2:d, 2.5:U,'], ['1', '0:4! 0.5:3 1:2 1.5:3 2:1 2.5:3'], ['23', '0:D! 1:D 1.5:U 2:D 2.5:U'], ['23', '0:D! 0.5:U, 1:D! 2:D! 2.5:U'], ['3', '0:D! 1:D! 1.5:U 2:D! 2.5:U']],
+      6: [['12', '0:D 2:U, 3:d, 5:U,'], ['1', '0:4! 1:2 2:3 3:1 4:2 5:3'], ['23', '0:D! 1:U, 2:U 3:D! 4:U, 5:U'], ['23', '0:D! 2:D 3:D! 5:D'], ['3', '0:D! 1:D 2:U 3:D! 4:D 5:U']],
+      draai: { 4: ['0:D! 1:D! 2:D! 3:D! 3.5:U', '0:D! 1.5:p 2:q 2.5:p 3:h', '0:D-! 1:D-! 2:D! 3.5:U'], 3: ['0:D! 1:p 2:h', '0:D! 1:D! 2:D!'], 6: ['0:D! 3:p 4:q 5:h', '0:D! 3:D! 5:D!'] }, over: { 4: ['0:D! 1:D! 2:D! 2.5:D! 3:D! 3.5:D!', '0:D! 2:p 2.5:q 3:p 3.5:H'], 3: ['0:D! 1:D! 2:D! 2.5:D!'], 6: ['0:D! 3:D! 4:D! 5:D!'] } },
+
+    // Waits: hoekig en nooit twee keer dezelfde hoek: tango, rumba, kapotte banjo, een lage slinger, een bibberende snaar
+    erf: {
+      4: [['12', '0:0.! 0.5:2., 1.5:3. 2.5:1. 3:2. | 0:0.! 1.5:q- 3:3.!'], ['12', '0:4! 1.5:k- 2:4 3:k-! | 0:4! 1.5:k- 2:4 3:k- 3.5:p-,'], ['12', '0:0. 0.5:2. 1:3.! 1.5:1. 2:0. 2.5:2. 3:3.! 3.5:2. | 0:0. 0.5:3. 1:2.! 1.5:1. 2:0. 3:3.!'], ['1', '0:4!_ 2.5:0 3:h | 0:4_ 3.5:0, | 0:4!_ 1.5:0 2:h | 0:4_'], ['1', '0:t 3:2., | 2:T_ | 0:t | 1.5:q_'], ['12', '0:4.! 1:k-, 2:0. 3:k- | 0:4.! 1:k-, 2:h 3:x. 3.5:3.'],
+        ['23', '0.5:k-! 1.5:k- 2.5:k-! 3.5:x. | 0.5:k- 1.5:k-! 3:p- 3.5:p-!'], ['23', '0:4! 0.5:p-, 1:p- 1.5:4 2.5:p-! 3:4 3.5:p-, | 0:4! 0.5:p-, 1:p- 1.5:4 2.5:H 3.5:x.'], ['23', '0:4! 0.5:h 1:0. 2:4 2.5:h 3:p-! | 0:4! 0.5:h 1:0. 2.5:q- 3.5:4'], ['23', '0:0.! 0.75:1. 1.5:2. 2.25:3.! 3:2. | 0:3.! 0.75:2. 1.5:1. 2.25:0. 3:k-!'], ['3', '0:D-! 1:x. 1.5:D- 2.5:D-! 3.5:x. | 0:D-! 0.75:U-, 1.5:D- 3:D-!'], ['3', '0:k-! 0.5:x. 1:k- 1.5:4! 2.5:k-! 3:x. 3.5:4 | 0:k-! 1:k- 1.5:4! 2:t'], ['3', '0:4! 0.5:0 1:4 1.5:h 2:4! 2.5:0 3:p-! 3.5:p- | 0:4! 0.5:0 1:4 1.5:h 2:k-! 3:k-!']],
+      3: [['12', '0:4! 1:k-, 2:k- | 0:4 1:k- 2:p-, 2.5:h'], ['12', '0:0.! 1.5:2. 2:3. | 0:0. 1:q- 2.5:1.'], ['1', '0:t | 1:T_'], ['23', '0:4! 1:D- 2:D- | 0:4! 1:D- 2.5:x.'], ['23', '0:4! 0.5:p- 1.5:p-! 2:4 2.5:p- | 0:4! 1:h 2:k-!'], ['3', '0.5:k-! 1:x. 1.5:k- 2.5:k-! | 0:D-! 1.5:D-! 2.5:x.']],
+      6: [['12', '0:0.! 2:2. 3:3. 5:1. | 0:4! 2:q- 5:h'], ['12', '0:4! 2:k- 3:4 5:k- | 0:4! 2:k- 3:t'], ['1', '0:t 3:0_ | 2:T_'], ['23', '0:4! 1:p- 2:p- 3:4 4:p- 5:p-! | 0:4! 1:p- 2:h 4:p- 5:x.'], ['3', '0:D-! 2:x. 3:D-! 5:D- | 0:k-! 1.5:k- 3:4! 4.5:k-!']],
+      draai: { 4: ['0:k-! 2.5:h 3:0. 3.5:1.', '0:4! 1:0 2:1 3:2', '0:t 2:x. 3:k-!', '0:D-!', '0:3.! 0.5:2. 1:1. 1.5:0. 2:4!'], 3: ['0:k-! 1.5:h 2.5:1.', '0:t', '0:D-!'], 6: ['0:k-! 3:h 5:1.', '0:t', '0:D-! 5:x.'] },
+      over: { 4: ['0:0.! 1:1. 2:2. 3:3.!', '0:k-! 3.5:D-!', '0:4! 2:4 2.5:0 3:1 3.5:2', '0:D-! 1:x. 2:x. 3:D-!'], 3: ['0:0.! 1:1. 2:3.!', '0:k-! 2.5:D-!'], 6: ['0:0.! 2:1. 3:2. 5:3.!', '0:k-! 5:D-!'] } },
+
+    // Watt: rock vanuit de heup: rechte slagen naar beneden, een riff met gaten, gierend open of gedempt duwen
+    dubbelop: { dubbel: 1,
+      4: [['1', '0:4.! 0.5:4., 1:4. 1.5:4., 2:4. 2.5:4., 3:4. 3.5:4., | 0:4.! 0.5:4., 1:4. 1.5:4., 2:4. 2.5:4., 3:q- 3.5:p-'], ['1', '0:0! 0.5:2 1:3 1.5:2 2:1 2.5:2 3:3 3.5:2 | 0:0! 0.5:2 1:3 1.5:2 2:H 3:q'], ['12', '0:D!_ 3:x. 3.5:U-, | 0:D!_ 2.5:p 3:q'], ['2', '0:D! 0.5:D, 1:D 1.5:D, 2:D 2.5:D, 3:D 3.5:D,'], ['2', '0:D-! 0.5:D- 1.5:D-! 2.5:D- 3:D- | 0:D-! 0.5:D- 1.5:D-! 2:h 3:p 3.5:q'], ['23', '0:D! 1.5:D! 3:D | 0:D! 1.5:D! 2.5:D- 3:D-! 3.5:D-'], ['23', '0:D! 0.75:x. 1:x. 1.5:D- 2:D! 2.75:x. 3:x. 3.5:D-'], ['3', '0:D! 0.5:D 1:D! 1.5:D 2:D! 2.5:D 3:D! 3.5:D'], ['3', '0:D! 1:D! 1.5:U 2.5:U! 3:D! 3.5:U | 0:D! 1:D! 1.5:U 2:D-! 3:D-! 3.5:D-'], ['3', '0:D!_ 2.5:D! 3.5:D! | 0:D!_ 2:D-! 2.5:D-! 3:D!'], ['3', '0:D-! 0.75:D- 1.5:D-! 2:x. 2.5:h 3:p! | 0:D-! 0.75:D- 1.5:D-! 2.5:D! 3.5:D']],
+      3: [['12', '0:4.! 0.5:4., 1:4. 1.5:4., 2:4. 2.5:4.,'], ['12', '0:D!_ 2:p | 0:D!_ 2:q 2.5:h'], ['23', '0:D! 1:D 2:D 2.5:D'], ['3', '0:D! 0.5:D 1:D! 1.5:D 2:D! 2.5:D'], ['3', '0:D! 1.5:D! 2:D']], 6: [['12', '0:4.! 1:4., 2:4., 3:4. 4:4., 5:4.,'], ['12', '0:D!_ 3:p 5:q'], ['23', '0:D! 2:D 3:D! 5:D'], ['3', '0:D! 1:D 2:D 3:D! 4:D 5:D'], ['3', '0:D-! 2:D-! 3:D! 5:D-']],
+      draai: { 4: ['0:D-! 1:D-! 2:D-! 3:D-!', '0:D!_ 2:h 2.5:p 3:q 3.5:0', '0:D-! 1.5:D-! 3:x. 3.5:x.'], 3: ['0:D-! 1:D-! 2:D-!', '0:D! 1.5:h 2:p'], 6: ['0:D-! 3:D-! 5:D-!', '0:D! 3:h 4:p 5:q'] }, over: { 4: ['0:D-! 1.5:D-! 3:D-! 3.5:D-!', '0:D! 2:D! 2.5:D! 3:D! 3.5:D!', '0:D-!'], 3: ['0:D-! 1.5:D-! 2.5:D-!', '0:D-!'], 6: ['0:D-! 2:D-! 4:D-! 5:D-!', '0:D-!'] } }
   };
+
+  REP.bas = {
+    // Martin (McCartney): zingt, klimt, en laat soms bewust vallen
+    zingend: {
+      4: [['1', '0:1 2:5, 3:3, | 0:1 2:3, 3:5,'], ['1', '0:1 1:x 2:8, | 0:1 2.5:5, 3:3,'], ['1', '0:1! 3:n, | 0:1 2:1, 3:t,'], ['12', '0:1! 1.5:5 2:8 3:5 | 0:1! 1:3 2:5 2.5:8'], ['2', '0:1! 1:5 2:8 3:5 3.5:3, | 0:1! 1:5 2:3 3:t 3.5:l'], ['2', '0:1! 1.5:1, 2:5 3:5- 3.5:8- | 0:1! 1.5:1, 2:8 2.5:5 3:3 3.5:l'], ['23', '0:1! 0.75:1, 1.5:8 2:5 3:3 3.5:5 | 0:1! 0.75:1, 1.5:8 2:5 2.5:3 3:t 3.5:l'], ['3', '0:1! 0.5:8- 1:5 1.5:8- 2:3 2.5:5 3:8 3.5:5'], ['3', '0:1! 1:8! 1.5:5 2:1 2.5:3 3:5 3.5:8 | 0:1! 1:8! 1.5:5 2:3 3:n 3.5:l'], ['3', '0:1! 0.5:1 1:1- 1.5:5 2:8! 3:5 3.5:3']],
+      3: [['1', '0:1 2:5, | 0:1 1:3, 2:5,'], ['12', '0:1! 1:5 2:8 | 0:1! 1:3 2:t'], ['23', '0:1! 1:5 1.5:3 2:8 | 0:1! 1.5:8 2:5 2.5:l'], ['3', '0:1! 0.5:3 1:5 1.5:8 2:5 2.5:3']], 6: [['1', '0:1 3:5, 5:3, | 0:1 3:8,'], ['12', '0:1! 2:3 3:5 5:8 | 0:1! 3:5 4:3 5:l'], ['23', '0:1! 1:3 2:5 3:8! 4:5 5:3 | 0:1! 2:5 3:8 5:l']],
+      draai: { 4: ['0:1! 1:8 1.5:5 2:3 2.5:t 3:1', '0:8! 1:5 2:3 3:t', '0:1! 2:1 2.5:3 3:5 3.5:8'], 3: ['0:8! 1:5 2:3', '0:1! 1:3 2:5 2.5:8'], 6: ['0:8! 2:5 3:3 5:t'] }, over: { 4: ['0:1! 1:3 2:5 3:8 3.5:l', '0:1! 2:1 2.5:t 3:3 3.5:l'], 3: ['0:1! 1:3 2:5 2.5:l'], 6: ['0:1! 2:3 3:5 5:l'] } },
+    // Lanois: een onderstroom
+    lang: { rust: 1, 4: [['12', '0:1_ | 0:1_'], ['12', '0:1_ | 0:1_ 3:5,_'], ['12', "0:1_ 2.5:1,_"], ['12', '0:1 1.5:1, 2.5:5,_ | 0:1_'], ['123', '0:1_ 3:n,_ | 0:1_'], ['23', '0:1! 0.75:1, 2.5:1,_ | 0:1! 0.75:1, 2.5:8,_'], ['3', '0:1! 1.5:5, 2:1_ | 0:1! 1.5:8, 2.5:5,_'], ['3', '0:1! 2:1 3:5, | 0:1! 2:1 3.5:l']],
+      3: [['12', '0:1_'], ['123', '0:1_ | 0:1_ 2:5,_'], ['3', '0:1! 1.5:1, 2:5,']], 6: [['12', '0:1_'], ['123', '0:1_ 4:5,_ | 0:1_'], ['3', '0:1! 2:1, 3:5,_']], draai: { 4: ['0:1_ 2:5,_', '0:8,_'], 3: ['0:1_ 2:n,'], 6: ['0:1_ 3:n,'] }, over: { 4: ['0:1_ 3:l,'], 3: ['0:1_ 2:l,'], 6: ['0:1_ 5:l,'] } },
+    // Mills: kort en rond, als een contrabas in de hoek
+    gedempt: { rust: 2, 4: [['1', '0:1- | 0:1- 2.5:1,. | 0:1- | 0:1- 3:n,.'], ['12', '0:1- 2:5,- | 0:1- 2:n,-'], ['12', '0:1- 2.5:1,. | 0:1- 2.5:5,.'], ['1', '0:1_ 3:5,. | 0:1_'], ['12', '0:1- 3:1,. 3.5:l,. | 0:1-'], ['23', '0:1- 1.5:1,. 2:5- 3:3,. | 0:1- 1.5:1,. 2:n-'], ['23', '0:1- 1:5,. 2:1- 3:5,. | 0:1- 1:5,. 2:3- 3:t,.'], ['3', '0:1! 1.5:5. 2:1- 3:3- 3.5:l. | 0:1! 1.5:5. 2:8-']],
+      3: [['1', '0:1- | 0:1- 2:5,.'], ['12', '0:1- 2:n,. | 0:1- 1:5,. 2:3,.'], ['23', '0:1- 1:5,. 2:5,. | 0:1- 2:t.']], 6: [['1', '0:1- 5:1,. | 0:1-'], ['12', '0:1- 3:5,- | 0:1- 3:n,- 5:t,.'], ['23', '0:1- 2:5,. 3:1- 5:3,.']], draai: { 4: ['0:1- 1:3,. 2:5- 3:3,.', '0:1_'], 3: ['0:1_', '0:1- 1:3,. 2:5,.'], 6: ['0:1_', '0:1- 2:3,. 3:5-'] }, over: { 4: ['0:1- 2:3- 3:l-', '0:1_'], 3: ['0:1- 2:l-'], 6: ['0:1- 3:3- 5:l-'] } },
+    // Johns: achtsten met schouders, of juist achterover leunen op de kick
+    drijvend: {
+      4: [['1', '0:1! 2:1 3.5:5, | 0:1! 2:1 3:n,'], ['1', '0:1! 1:5, 2:1 3:5, | 0:1! 1:5, 2:3 3:t'], ['12', '0:1! 1.5:1 2:1 3:5- 3.5:l, | 0:1! 1.5:1 2:5 3.5:8-'], ['2', '0:1! 0.5:1 1:1 1.5:1 2:1 2.5:1 3:1 3.5:8 | 0:1! 0.5:1 1:1 1.5:1 2:1 2.5:5 3:t 3.5:l'], ['2', '0:1! 0.5:x 1.5:1 2:1 2.5:x 3:5- 3.5:8- | 0:1! 0.5:x 1.5:8 2:5 3:1 3.5:l'], ['2', '0:1! 1.75:1 2.5:1 3:5 | 0:1! 1.75:1 2.5:8 3.5:l'], ['23', '0:1! 0.5:1 1:8- 1.5:1 2:1 2.5:1 3:8- 3.5:5'], ['23', '0:1! 0.75:1 1.5:5 2:8 2.75:5 3.5:3 | 0:1! 0.75:1 1.5:5 2:1 3:t 3.5:l'], ['3', '0:1! 0.5:1 1:1 1.5:8! 2:1 2.5:1 3:5 3.5:8!'], ['3', '0:1! 0.5:1 1:3 1.5:3 2:5 2.5:5 3:8 3.5:5 | 0:1! 0.5:1 1:8 1.5:8 2:5 2.5:5 3:3 3.5:l'], ['3', '0:1! 1.5:1! 2.5:1 3:1 3.5:5 | 0:1! 1.5:1! 2:8 2.5:5 3:3 3.5:l']],
+      3: [['12', '0:1! 1:5, 2:1 | 0:1! 1:5, 2:t'], ['23', '0:1! 0.5:1 1:1 1.5:5 2:8 2.5:5 | 0:1! 0.5:1 1:1 2:3 2.5:l'], ['3', '0:1! 1:8 1.5:8 2:5 2.5:l']], 6: [['12', '0:1! 2:1, 3:5 5:1, | 0:1! 2:1, 3:8 5:l'], ['23', '0:1! 1:1 2:1 3:5 4:5 5:8 | 0:1! 1:1 2:5 3:8 5:l']],
+      draai: { 4: ['0:1! 1:3 2:5 2.5:t 3:3 3.5:5', '0:8! 0.5:8 1:5 1.5:5 2:3 2.5:3 3:1 3.5:1', '0:1-! 1.5:1-! 3:1-!'], 3: ['0:8! 1:5 2:3', '0:1! 1:t 2:3 2.5:5'], 6: ['0:8! 2:5 3:3 5:t'] }, over: { 4: ['0:1! 0.5:1 1:1 1.5:1 2:3 2.5:t 3:5 3.5:l', '0:1! 2:8 2.5:5 3:3 3.5:l'], 3: ['0:1! 1:3 2:5 2.5:l'], 6: ['0:1! 2:3 3:5 4:t 5:l'] } },
+    // Rubin: grond, en soms bijna niets
+    kaal: { rust: 2, 4: [['1', '0:1_'], ['1', '0:1_ | '], ['12', '0:1_ 2:1,_'], ['12', '0:1! 1.5:1, 2:1'], ['2', '0:1! 2:1 3.5:1,'], ['2', '0:1! 2:5 | 0:1! 2:1'], ['23', '0:1! 1:1 2:1 3:1'], ['3', '0:1! 0.5:1 1:1 1.5:1 2:1 2.5:1 3:1 3.5:1'], ['3', '0:1! 0.75:1 2.5:1 | 0:1! 0.75:1 2.5:1 3.5:l'], ['3', '0:1! 1:1 2:1! 3:1 3.5:5']], 3: [['12', '0:1_'], ['2', '0:1! 2:1,'], ['3', '0:1! 1:1 2:1']], 6: [['12', '0:1_'], ['23', '0:1! 3:1'], ['3', '0:1! 2:1 3:1 5:1']], draai: { 4: ['0:1_', '0:1! 3:l'], 3: ['0:1_'], 6: ['0:1_'] }, over: { 4: ['0:1-!', '0:1! 1:1 2:1 3:l!'], 3: ['0:1-!', '0:1! 2:l!'], 6: ['0:1-!', '0:1! 3:1 5:l!'] } },
+    // Spector: stapt, en trekt met de pauken mee
+    muur: {
+      4: [['1', '0:1 2:5, | 0:1 2:1, 3:5,'], ['12', '0:1! 1.5:1 2:5'], ['12', '0:1! 1:1, 2:5 3:5,'], ['2', '0:1! 1:8 2:5 3:8 | 0:1! 1:8 2:5 3:3'], ['2', '0:1! 1.5:1 2:1 3:8! | 0:1! 1.5:1 2:5 3:8! 3.5:5'], ['23', '0:1! 1:3 2:5 3:8 | 0:8! 1:5 2:3 3:5'], ['3', '0:1! 0.5:1 1:8! 1.5:1 2:5 2.5:5 3:8! 3.5:5'], ['3', '0:1! 1.5:1! 2:5 3:8! 3.5:8 | 0:1! 1.5:1! 2:5 2.5:3 3:t 3.5:l'], ['3', '0:1! 1:1! 2:1! 3:1! 3.5:5!']],
+      3: [['12', '0:1! 1:5, 2:5,'], ['23', '0:1! 1:8 2:5 | 0:1! 1:5 2:3'], ['3', '0:1! 0.5:1 1:8! 1.5:8 2:5 2.5:5']], 6: [['12', '0:1! 3:5'], ['23', '0:1! 2:1 3:5 5:8'], ['3', '0:1! 1:1 2:1 3:8! 4:5 5:5']], draai: { 4: ['0:1! 1:t 2:3 3:5', '0:8! 1:5 2:3 3:1'], 3: ['0:1! 1:3 2:5'], 6: ['0:1! 3:3 5:5'] }, over: { 4: ['0:1! 1:1! 2:5! 2.5:5 3:8! 3.5:8!', '0:1! 1:3 2:5 3:l!'], 3: ['0:1! 1:5! 2:8! 2.5:l'], 6: ['0:1! 3:5! 5:l!'] } },
+    // Lynne: strak in het midden van de tel, met een vriendelijk sprongetje
+    recht: {
+      4: [['1', '0:1 2:1 | 0:1 2:5'], ['1', '0:1 1:1- 2:1 3:1-'], ['12', '0:1! 2:1 3:5- 3.5:1-'], ['2', '0:1! 0.5:1 1:1 1.5:1 2:1 2.5:1 3:1 3.5:1 | 0:1! 0.5:1 1:1 1.5:1 2:1 2.5:1 3:5 3.5:l'], ['2', '0:1! 1:8- 2:1 3:8-'], ['2', '0:1! 1.5:1 2:1 3.5:1 | 0:1! 1.5:1 2:5 3:3 3.5:l'], ['23', '0:1! 0.5:1- 1:5 1.5:1- 2:1 2.5:1- 3:5 3.5:8-'], ['3', '0:1! 0.5:8- 1:1 1.5:8- 2:1 2.5:8- 3:1 3.5:8-'], ['3', '0:1! 0.5:1 1:1! 1.5:1 2:3 2.5:3 3:5 3.5:5'], ['3', '0:1! 1:1 1.5:5 2:8! 3:5 3.5:3 | 0:1! 1:1 1.5:5 2:8! 3:t 3.5:l']],
+      3: [['12', '0:1! 1:1- 2:1-'], ['23', '0:1! 1:5- 2:8- | 0:1! 1:5- 2:3 2.5:l'], ['3', '0:1! 0.5:1 1:1 1.5:1 2:5 2.5:5']], 6: [['12', '0:1! 3:1'], ['23', '0:1! 2:1- 3:5 5:1-'], ['3', '0:1! 1:1 2:1 3:1! 4:5 5:5']], draai: { 4: ['0:1! 1:3 2:5 3:3', '0:8! 1:5 2:3 3:t', '0:1-! 1:1-! 2:1-! 3:1-!'], 3: ['0:1! 1:3 2:5'], 6: ['0:1! 3:3 5:5'] }, over: { 4: ['0:1! 0.5:1 1:1 1.5:1 2:3 2.5:3 3:5 3.5:l', '0:1! 2:5 3:3 3.5:l'], 3: ['0:1! 1:3 2:5 2.5:l'], 6: ['0:1! 3:5 4:3 5:l'] } },
+    // Waits: een staande bas met een mank been: oem-pa, tango, een slang die kruipt, en stiltes
+    erf: {
+      4: [['1', '0:1- 2:n- | 0:1- 2:n- 3.5:3,.'], ['12', '0:1! 1.5:5- 2:n- 3:5- | 0:1! 1.5:5- 2:n-'], ['12', '0:1- 1:t. 1.5:3. 2:5- | 0:1- 2:5. 2.5:3. 3:t. 3.5:l.'], ['1', '0:1_ | 0:1- 3:n- 3.5:t,.'], ['12', '0:1! 0.75:x 2:n- 2.75:x 3.5:1,.'], ['2', '0:1-! 1:5- 2:n- 3:5- | 0:1-! 1:5- 2:3- 3:t-'], ['23', '0:1-! 0.75:1. 1.5:5- 2:n- 3:1. 3.5:3. | 0:1-! 0.75:1. 1.5:5- 2:8-! 3.5:l.'], ['23', '0:1! 0.5:t. 1:3. 1.5:5. 2:3. 2.5:t. 3:1- | 0:1! 0.5:t. 1:3. 1.5:5. 2:8-! 3:5.'], ['3', '0:1-! 0.5:1. 1:8-! 1.5:x 2:n-! 2.5:n. 3:5- 3.5:x'], ['3', '0:1-! 1.5:1-! 2.5:n- 3:n-! | 0:1-! 1.5:1-! 2.5:3- 3:5-! 3.5:l.']],
+      3: [['12', '0:1- | 0:1- 2.5:n,.'], ['12', '0:1! 2:5,. | 0:n! 2:3,.'], ['23', '0:1-! 1.5:5. 2:3. | 0:1-! 1:x 2:n-'], ['3', '0:1-! 1:5. 2:5. | 0:n-! 1:3. 2:t.']], 6: [['12', '0:1- 3:n- | 0:1- 3:n- 5:3,.'], ['23', '0:1-! 2:5. 3:n- 5:3. | 0:1-! 2:t. 3:3- 5:l.'], ['3', '0:1-! 1.5:1. 3:n-! 4.5:5.']],
+      draai: { 4: ['0:1-! 2:t- 2.5:3- 3:5-', '0:1-!', '0:8-! 1:5- 2:3- 3:t-', '0:n-! 1.5:3. 2:5- 3.5:x'], 3: ['0:1-!', '0:8-! 1:5- 2:3-'], 6: ['0:1-!', '0:8-! 2:5- 3:3- 5:t-'] }, over: { 4: ['0:1-! 1:t- 2:3- 3:l-!', '0:1-! 3.5:l.!', '0:1-! 2:n- 3:t- 3.5:l-'], 3: ['0:1-! 1:3- 2:l-!'], 6: ['0:1-! 3:3- 5:l-!'] } },
+    // Watt: rockbas met plectrum, ver vooraan
+    stuwt: {
+      4: [['1', '0:1!_ | 0:1! 3:5 3.5:l'], ['1', '0:1. 0.5:1. 1:1. 1.5:1. 2:1. 2.5:1. 3:1. 3.5:1.'], ['12', '0:1! 1.5:1 2:1 3.5:8- | 0:1! 1.5:1 2:5 3:3 3.5:l'], ['2', '0:1! 0.5:1 1:1 1.5:1 2:1 2.5:1 3:1 3.5:1'], ['2', '0:1! 0.5:1- 1.5:1! 2.5:1- 3:1 | 0:1! 0.5:1- 1.5:1! 2.5:5 3:8 3.5:5'], ['23', '0:1! 0.75:x 1:8- 1.5:1 2:1! 2.75:x 3:8- 3.5:5'], ['23', '0:1! 1.5:1! 3:1 3.5:1 | 0:1! 1.5:1! 2.5:3 3:5 3.5:l'], ['3', '0:1! 0.5:1 1:1! 1.5:1 2:1! 2.5:1 3:1! 3.5:1 | 0:1! 0.5:1 1:1! 1.5:1 2:3 2.5:3 3:5 3.5:l'], ['3', '0:1! 0.5:8- 1:8- 1.5:1 2:1! 2.5:8- 3:5 3.5:8-'], ['3', '0:1!_ 2:1! 2.5:1 3:3 3.5:5 | 0:1!_ 2:8! 2.5:5 3:3 3.5:l'], ['3', '0:1! 0.75:1 1.5:1! 2.5:8 3:5 3.25:3 3.5:t']],
+      3: [['12', '0:1! 1:1 2:1 | 0:1! 1:1 2:5 2.5:l'], ['23', '0:1! 0.5:1 1:1 1.5:1 2:1 2.5:8-'], ['3', '0:1! 1:8 1.5:5 2:3 2.5:l']], 6: [['12', '0:1! 3:1 5:1,'], ['23', '0:1! 1:1 2:1 3:1! 4:1 5:8-'], ['3', '0:1! 2:8 3:5! 5:l']], draai: { 4: ['0:1-! 1:1-! 2:1-! 3:1-!', '0:8! 1:5 1.5:3 2:1! 3:3 3.5:5', '0:1-! 1.5:1-!'], 3: ['0:1-! 1:1-! 2:1-!', '0:8! 1:5 2:3'], 6: ['0:1-! 3:1-! 5:1-!'] }, over: { 4: ['0:1-! 1.5:1-! 3:1-! 3.5:l!', '0:1! 0.5:1 1:3 1.5:3 2:5 2.5:5 3:8 3.5:l', '0:1-!'], 3: ['0:1-! 1.5:1-! 2.5:l!', '0:1-!'], 6: ['0:1-! 2:1-! 4:1-! 5:l!', '0:1-!'] } }
+  };
+
+  REP.piano = {
+    // Martin: van kamerstuk tot muziektheater
+    lied: {
+      4: [['1', '0:L! 0:b 1:0 1.5:1 2:L 2:2 3:1 3.5:2 | 0:L! 0:2 0.5:1 1:0 1.5:1 2:2! 2.5:1 3:0 3.5:1'], ['1', '0:L! 0:r 2:K, 3:u, | 0:L! 0:r 2:2 2.5:u, 3:2,'], ['1', '0:L! 0.5:0 1:1 1.5:2 2:u 2.5:2 3:1 3.5:0'], ['12', '0:L! 1:b- 2:K 3:b- | 0:L! 1:b- 2:K 3:b- 3.5:g'], ['2', '0:L! 0:a 1:a, 2:L 2:a 3:a, 3.5:2, | 0:L! 0:a 1:b, 1.5:2 2:L 2:a 3:b'], ['2', '0:O! 0:a- 0.5:b-, 1:a-! 2:L 2:a- 2.5:b-, 3:a-!'], ['23', '0:L! 0:T 0.5:1 1:2 1.5:1 2:K 2:T 2.5:1 3:g 3.5:1'], ['3', '0:O! 0:a! 1:a 2:O 2:a! 3:a | 0:O! 0:a! 1:a 2:O 2:a! 3:a 3.5:u'], ['3', '0:O! 0:a! 1:a- 1.5:a- 2:K 2:a! 3:a- 3.5:u'], ['3', '0:O! 0:u! 0.5:a, 1:a 1.5:a, 2:O 2:u! 2.5:a, 3:a 3.5:a,']],
+      3: [['1', '0:L! 0:2 1:0 1.5:1 2:2 | 0:L! 0:r 2:u,'], ['12', '0:L! 1:b- 2:b- | 0:L! 1:b- 2:g'], ['23', '0:L! 0:b! 1:a 2:a | 0:L! 0:b! 1:a 1.5:2 2:u'], ['3', '0:O! 0:a! 1:a 2:a | 0:O! 0:a! 1:a 2:a 2.5:u']], 6: [['1', '0:L! 0:2 1:1 2:0 3:K 3:2 4:1 5:0 | 0:L! 0:r 3:K 3:u, 5:2,'], ['12', '0:L! 2:b- 3:K 5:b-'], ['23', '0:L! 0:a 2:b 3:L 3:a 5:b | 0:L! 0:a 3:L 3:u 4:2 5:1'], ['3', '0:O! 0:a! 1.5:a, 3:O 3:a! 4.5:a,']],
+      draai: { 4: ['0:L! 0:u 1:2 2:1 3:0', '0:L! 0:r! 2:r!', '0:O! 1:K 2:L 3:K 3:b'], 3: ['0:L! 0:u 1:2 2:1', '0:r! 0:L!'], 6: ['0:L! 0:u 2:2 3:1 5:0'] }, over: { 4: ['0:O! 0:a 1:a 2:a! 2.5:a 3:a! 3.5:a!', '0:L! 0:0 0.5:1 1:2 1.5:u 2:a! 3:a!'], 3: ['0:O! 0:a 1:a! 2:a! 2.5:a!'], 6: ['0:O! 0:a 2:a 3:a! 4:a! 5:a!'] } },
+    // Lanois: druppels
+    nacht: { rust: 1, 4: [['12', '0:b, 2.5:2, | 0:2, 1.5:1,'], ['12', "0:u, 1.5:2' 3:u' | 0:b,"], ['1', "0:r, | 2:u, 2.75:u'"], ['12', '0:L, 0:2, 0.75:1, 1.5:2, 2.25:1, | 0:L, 0:b,'], ['23', '0:a 2.5:2, | 0:b 1.5:2, 3:1,'], ['23', "0:L 0:r 1.5:u, 3:u' | 0:L 0:r"], ['3', '0:L! 0:a 2.5:b | 0:L! 0:a 1.5:u, 3:2,']], 3: [['12', '0:b, | 0:2, 2:1,'], ['12', "0:r, 2:u'"], ['3', '0:L! 0:a | 0:L! 0:a 2:u,']], 6: [['12', '0:b, 4:2,'], ['12', "0:r, 3:u,"], ['3', '0:L! 0:a 3:b,']], draai: { 4: ["0:u 0.75:2, 1.5:1, 2.25:0'"], 3: ['0:u 1:2,'], 6: ['0:u 2:2,'] }, over: { 4: ['0:r,', '0:b, 2:b, 3:u,'], 3: ['0:r,'], 6: ['0:r,'] } },
+    // Mills: iemand zit even aan de piano en staat weer op
+    klein: { rust: 2, 4: [['1', '0:L, 0:1, | 0:b, 3:2, | 0:L, 1:b, | 0:L,'], ['12', '0:L 0:b, 2.5:1, | 0:L 1:a,'], ['1', '0:L, 0.5:0, 1:1, 1.5:2, | 0:L, 0:r,'], ['12', '0:L 1:2, 2:1, 3:0, | 0:L 0:b,'], ['12', '0:L 0:g | 0:L 2:b,'], ['23', '0:L 0:a 2:b, | 0:L 0:a 3:b,'], ['23', '0:L 0:r 2:K, 3:u, | 0:L 0:r'], ['3', '0:L! 0:a 1.5:2, 2:K 3:b | 0:L! 0:a 2:r']], 3: [['1', '0:L, 1:b, | 0:b,'], ['12', '0:L 1:2, 2:1, | 0:L 0:r,'], ['23', '0:L 0:b 1:b, 2:b, | 0:L! 0:a']], 6: [['1', '0:L, 0:1, 4:2, | 0:L, 3:b,'], ['12', '0:L 1:0, 2:1, 3:2, | 0:L 0:r,'], ['3', '0:L! 0:a 3:b | 0:L! 0:a 3:K 5:u,']], draai: { 4: ['0:L 0:r', '0:u, 1:2, 2:1,'], 3: ['0:L 0:r,'], 6: ['0:L 0:r,'] }, over: { 4: ['0:L 0:r', '0:L 1:0, 2:1, 3:2,'], 3: ['0:L 0:r,'], 6: ['0:L 0:r,'] } },
+    // Rubin: blokken, elk deel één vorm
+    kaal: { rust: 2, 4: [['1', '0:L! 0:a'], ['1', '0:L! 0:a 2:a,'], ['12', '0:L! 0:b 1:b, 2:b, 3:b,'], ['1', '0:O! 0:r'], ['2', '0:L! 0:a 2:L 2:a'], ['2', '0:O! 0:a 1.5:a, 3:a,'], ['23', '0:O! 0:a 1:a 2:a 3:a'], ['3', '0:O! 0:a! 1:a 2:O 2:a! 3:a'], ['3', '0:O! 0:a! 2.5:a 3:a! | 0:O! 0:a!'], ['3', '0:O! 0:a! 0.5:a, 1:a 1.5:a, 2:O 2:a! 2.5:a, 3:a 3.5:a,']], 3: [['1', '0:L! 0:a'], ['12', '0:L! 0:b 1:b, 2:b,'], ['3', '0:O! 0:a! 1:a 2:a']], 6: [['1', '0:L! 0:a'], ['12', '0:L! 0:a 3:a,'], ['3', '0:O! 0:a! 3:L 3:a!']], draai: { 4: ['0:O! 0:a!'], 3: ['0:O! 0:a!'], 6: ['0:O! 0:a!'] }, over: { 4: ['0:O! 0:a! 1:a! 2:a! 3:a!', '0:O!- 0:a!-'], 3: ['0:O! 0:a! 1:a! 2:a!'], 6: ['0:O! 0:a! 3:a! 5:a!'] } },
+    // Spector: drie vleugels die hameren, elke keer op een andere plek
+    muur: {
+      4: [['1', '0:L! 0:a 1:a, 2:L 2:a, 3:a,'], ['1', '0:L! 0:r! 1:u, 2:K 2:r 3:u,'], ['12', '0:L! 0:a 1:a, 1.5:a, 2:L 2:a 3:a, 3.5:a,'], ['2', '0:O! 0:a 0.5:a, 1:a 1.5:a, 2:O 2:a 2.5:a, 3:a 3.5:a,'], ['2', '0:O! 0:a! 1.5:O 1.5:a 2:O 2:a, 3:a! 3.5:a,'], ['23', '0:O! 0:u! 0.5:a, 1:a 1.5:a, 2:K 2:u 2.5:a, 3:a 3.5:a,'], ['3', '0:O! 0:a! 0.5:a 1:a! 1.5:a 2:O 2:a! 2.5:a 3:O 3:a! 3.5:a'], ['3', '0:O! 0:a! 0.75:a 1.5:a! 2:O 2:a 2.5:a 3:a! 3.5:a'], ['3', '0:O! 0:u! 0.5:a 1:u 1.5:a 2:O 2:u! 2.5:a 3:u 3.5:a']],
+      3: [['1', '0:L! 0:a 1:a, 2:a,'], ['2', '0:O! 0:a 0.5:a, 1:a 1.5:a, 2:a 2.5:a,'], ['3', '0:O! 0:a! 0.5:a 1:a! 1.5:a 2:u! 2.5:a']], 6: [['1', '0:L! 0:a 2:a, 3:a 5:a,'], ['2', '0:O! 0:a 1:a, 2:a, 3:L 3:a 4:a, 5:a,'], ['3', '0:O! 0:a! 1:a 2:a 3:O 3:u! 4:a 5:a']], draai: { 4: ['0:O! 0:r! 1:r 2:K 2:r! 3:r', '0:O! 0:a! 1:a! 2:O 2:a! 3:a!'], 3: ['0:O! 0:r! 1:r 2:r'], 6: ['0:O! 0:r! 3:K 3:r!'] }, over: { 4: ['0:O! 0:a! 1:a! 2:O 2:a! 2.5:a! 3:u! 3.5:u!'], 3: ['0:O! 0:a! 1:a! 2:u! 2.5:u!'], 6: ['0:O! 0:a! 2:a 3:u! 4:u 5:u!'] } },
+    // Lynne: de huppel van een zondagse pianist, met een zingende noot erboven
+    helder: {
+      4: [['1', '0:L! 0:b- 1:b-, 2:K 2:b-, 3:2, | 0:L! 0:b- 1:b-, 2:K 2:u, 3:2,'], ['1', '0:L! 0.5:1 1:2 1.5:1 2:K 2.5:1 3:u 3.5:2'], ['12', '0:L! 0:a- 1:a-, 2:K 2:a- 3:a-, 3.5:g'], ['2', '0:L! 0:a- 1:a- 2:a- 3:a- 3.5:2 | 0:L! 0:a- 1:a- 1.5:2 2:a- 3:a-'], ['2', '0:L! 0.5:a- 1:K 1.5:a- 2:L 2.5:a- 3:K 3.5:a-'], ['23', '0:L! 0:u! 1:a- 1.5:2 2:K 2:u 3:a-'], ['3', '0:O! 0:a! 1:a 1.5:b, 2:L 2:a! 3:a 3.5:b,'], ['3', '0:O! 0:a-! 0.5:a-, 1:a-! 1.5:u 2:O 2:a-! 2.5:a-, 3:a-!'], ['3', '0:O! 0:u! 0.5:2 1:a 2:K 2:u! 2.5:2 3:a 3.5:u']],
+      3: [['1', '0:L! 1:b-, 2:b-, | 0:L! 1:b-, 2:u,'], ['2', '0:L! 0:b- 1:a- 2:a- | 0:L! 0:b- 1:a- 2:g'], ['3', '0:O! 0:a! 1:a 2:a 2.5:u']], 6: [['1', '0:L! 0:b- 3:K 3:b-, | 0:L! 1:1 2:2 3:u'], ['2', '0:L! 0:a- 2:2, 3:K 3:a- 5:2,'], ['3', '0:O! 0:a! 2:b 3:L 3:a! 5:u']], draai: { 4: ['0:L! 0:u! 1:2 2:u 3:2', '0:L! 0:a- 1:a- 2:g 3:u'], 3: ['0:L! 0:u! 1:2 2:1'], 6: ['0:L! 0:u! 3:2 5:1'] }, over: { 4: ['0:O! 0:a-! 1:a-! 2:a-! 2.5:a-! 3:a-! 3.5:a-!', '0:L! 0:0 0.5:1 1:2 1.5:u 2:a! 3:a-!'], 3: ['0:O! 0:a-! 1:a-! 2:a-!'], 6: ['0:O! 0:a-! 3:a-! 5:a-!'] } },
+    // Waits: een kroegpiano waar een paar hamers ontbreken: stride, tango, wals, trillertjes, een vloek op het lage klavier
+    erf: {
+      4: [['1', '0:L! 1:b-, 2:K 3:b- | 0:L! 1:b-, 2:K 3.5:0,'], ['12', '0:L! 1.5:a-, 2:K 3:a- | 0:L! 1.5:a-, 2:K 3:g'], ['1', '0:O! | 1:u, 1.5:2, 2.5:u, | 0:O | 2:r,'], ['12', "0:L! 0.5:2- 1:u- 1.5:2- 2:K 2.5:2- 3:u- | 0:L! 0.5:2- 1:u- 2:g"], ['2', '0:L! 1:a- 2:K 3:a- | 0:L! 1:a- 2:K 2.5:0 3:b- 3.5:2'], ['2', '0:O! 0.75:a- 1.5:a-! 2:K 3:a- 3.5:g | 0:O! 0.75:a- 1.5:a-! 2.5:0 3:1 3.5:2'], ['23', '0:L! 0.5:a- 1:K 1.5:a-! 2:L 2.5:a- 3:K 3.5:u'], ['3', '0:O! 0.5:b- 1:a-! 2:O 3:a-! 3.5:a-'], ['3', '0:O!- 0.5:O- 1:a-! 1.5:O- 2:K 2.5:g 3:a-! | 0:O!- 1:a-! 1.5:u 2:2 2.5:1 3:0'], ['3', '0:O! 0:a-! 1.5:O 1.5:a-! 3:O 3:a-!']],
+      3: [['1', '0:L! 1:b-, 2:b-, | 0:K 1:b-, 2:g'], ['12', '0:O! | 0:K 1:u, 2:2,'], ['2', '0:L! 1:a- 2:a- | 0:K 1:a- 2:b- 2.5:0'], ['3', '0:O! 1:a-! 2:a-! | 0:K! 1:a-! 1.5:u 2:2']], 6: [['1', '0:L! 2:b-, 3:K 5:b-,'], ['2', '0:L! 1:b- 2:a- 3:K 4:b- 5:a- | 0:L! 2:a- 3:K 4:g'], ['3', '0:O! 1:a- 2:a-! 3:O 4:a- 5:a-!']], draai: { 4: ['0:O! 1:g 2:g 3:g', '0:L! 0:u 0.5:2 1:1 1.5:0 2:O!', '0:O!-'], 3: ['0:O!-', '0:L! 0:u 1:1 2:0'], 6: ['0:O!-', '0:L! 0:u 2:1 3:0'] }, over: { 4: ['0:O! 1:K 2:O 3:K 3:a-!', '0:O!- 3.5:a-!', '0:0 0:L! 0.5:1 1:2 1.5:0 2:1 2.5:2 3:u!'], 3: ['0:O! 1:K 2:a-!'], 6: ['0:O! 3:K 5:a-!'] } },
+    // Johns: gospelhanden
+    kamer: {
+      4: [['1', '0:L! 0:a 1.5:b, 2:K 2.5:b, 3.5:0, | 0:L! 0:a 1:K, 1.5:b, 2.5:a, 3:K,'], ['1', '0:L! 0:r 2:K 2:g 3:b,'], ['12', '0:L! 0:b 1:g 2:L 2:b 3:1 3.5:2'], ['2', '0:L! 0:a 0.5:b, 1.5:a 2:L 2.5:a 3.5:b | 0:L! 0:a 1:K 1.5:a 2:L 2.5:b, 3:a'], ['2', '0:O! 0:a- 1:a-! 1.5:K 2:L 2.5:a- 3:a-! 3.5:g'], ['23', '0:O! 0:a 1:g 1.5:a- 2:K 2.5:u 3:2 3.5:1'], ['3', '0:O! 0:a! 0.5:b 1:K 1.5:a! 2:O 2.5:b 3:a! 3.5:b'], ['3', '0:O! 0:a! 0.75:a- 1.5:a! 2:O 2:u 2.5:a- 3:a! 3.5:u'], ['3', '0:O! 0:u! 0.5:a- 1:u 1.5:a- 2:K 2:u! 3:g 3.5:a-']],
+      3: [['1', '0:L! 0:a 1.5:b, 2.5:b,'], ['2', '0:L! 0:a 1:K 1.5:a 2.5:b | 0:L! 0:a 1:g 2:a'], ['3', '0:O! 0:a! 0.5:b 1:a 2:a! 2.5:u']], 6: [['1', '0:L! 0:a 2:b, 3:K 5:b,'], ['2', '0:L! 0:a 2:a, 3:L 3:b 5:a | 0:L! 0:a 2:g 3:L 3:a 5:u'], ['3', '0:O! 0:a! 1:b 2:a 3:O 3:a! 5:a']], draai: { 4: ['0:L! 0:u 0.5:2 1:1 1.5:2 2:g 3:a', '0:O! 1:K 2:L 2:a! 3:a!'], 3: ['0:L! 0:u 1:g 2:a'], 6: ['0:L! 0:u 2:2 3:g 5:a'] }, over: { 4: ['0:O! 0:a 1:a 2:O 2:a! 2.5:a 3:a! 3.5:a!', '0:O! 0:a! 2:L 2.5:K 3:u! 3.5:u!'], 3: ['0:O! 0:a 1:a! 2:a! 2.5:a!'], 6: ['0:O! 0:a 3:a! 4:a! 5:a!'] } },
+    // Watt: hameren als het mag
+    stamp: {
+      4: [['1', '0:O! 0:a | 0:O! 0:a 2:u, 3:2,'], ['12', '0:L! 0.5:b, 1:b 1.5:b, 2:K 2.5:b, 3:b 3.5:b,'], ['2', '0:O! 0:a 1:a 2:O 2:a 3:a'], ['2', '0:O! 0:a-! 1.5:a-! 2.5:a- 3:a-! | 0:O! 0:a-! 1.5:a-! 2:g 3:u'], ['3', '0:O! 0:a! 0.5:a 1:a! 1.5:a 2:O 2:a! 2.5:a 3:a! 3.5:a'], ['3', '0:O! 0:u! 0.5:2 1:a 1.5:u 2:O 2:2 2.5:a 3:u! 3.5:2'], ['3', '0:O! 0:a! 1:g 1.5:a- 2:O 2:a! 3:g 3.5:a-']],
+      3: [['12', '0:O! 0:a 1:b, 2:b,'], ['3', '0:O! 0:a! 0.5:a 1:a! 1.5:a 2:a! 2.5:u']], 6: [['12', '0:O! 0:a 3:b,'], ['3', '0:O! 0:a! 1:a 2:a 3:O 3:u! 4:a 5:a']], draai: { 4: ['0:O! 0:u! 0.5:2 1:1 1.5:2 2:g 3:a-! 3.5:a-!', '0:O! 0:a-! 1:a-! 2:a-! 3:a-!'], 3: ['0:O! 0:a-! 1:a-! 2:a-!'], 6: ['0:O! 0:a-! 3:a-! 5:a-!'] }, over: { 4: ['0:O! 0:a-! 1.5:a-! 3:a-! 3.5:a-!', '0:O! 0:u! 0.25:u 0.5:u 0.75:u 1:u 1.25:u 1.5:u 1.75:u 2:u! 3:a-!'], 3: ['0:O! 0:a-! 1.5:a-! 2.5:a-!'], 6: ['0:O! 0:a-! 2:a-! 4:a-!'] } }
+  };
+
+  // klanken die blijven duren: strijkers, pad, orgel, harmonium
+  REP.laag = {
+    kwartet: { 4: [['1', '0:s_ 0:l | 0:s_'], ['1', '0:h_ | 0:c_'], ['12', '0:a_ 0:l | 0:a_ 0:l'], ['12', '0:c. 1:c. 2:c. 3:c., | 0:a_'], ['2', '0:s_ 1.5:h | 0:a_ 0:l'], ['23', '0:a.! 1:a. 1.5:a., 2:a. 3:a. | 0:a.! 1:a. 2:a. 2.5:a., 3:a.'], ['3', '0:a.! 1:a. 2:a.! 3:a.'], ['3', '0:a.! 0.5:a., 1:a. 1.5:a., 2:a.! 2.5:a., 3:a. 3.5:a.,'], ['3', '0:a! 0:l 2:a! | 0:a_! 0:h']], 3: [['12', '0:s_ 0:l | 0:a_'], ['12', '0:c. 1:c. 2:c.'], ['3', '0:a.! 1:a. 2:a.'], ['3', '0:a_! 0:l']], 6: [['12', '0:s_ 0:l | 0:a_'], ['3', '0:a.! 1.5:a. 3:a.! 4.5:a.'], ['3', '0:a_! 0:l']], draai: { 4: ['0:a_ 0:h 2:h', '0:a-'], 3: ['0:a_ 0:h', '0:a-'], 6: ['0:a_ 0:h', '0:a-'] }, over: { 4: ['0:a. 0.5:a. 1:a. 1.5:a. 2:a.! 2.5:a.! 3:a.! 3.5:a.!', '0:a_! 0:l'], 3: ['0:a. 1:a. 1.5:a. 2:a.! 2.5:a.!'], 6: ['0:a. 2:a. 3:a.! 4:a.! 5:a.!'] } },
+    mist: { rust: 1, 4: [['12', '0:s,_ | 0:s_ | 0:a_ 1:h, | 0:a,_'], ['12', '0:a,_ | 0:a_ | 0:c_ | 0:s,_'], ['12', '0:c_ | 0:a_ 2:h, | 0:c,_ | 0:a_'], ['23', '0:a_ | 0:a!_ 1:h, | 0:c_ | 0:a_ 2:h,'], ['3', '0:a!_ 0:h | 0:a_ | 0:a!_ 2:h | 0:a_ 0:l,']], 3: [['12', '0:s,_ | 0:a_ | 0:a_ 1:h, | 0:s,_'], ['3', '0:a!_ | 0:a_ 0:h']], 6: [['12', '0:s,_ | 0:a_ | 0:a_ 2:h, | 0:s,_'], ['3', '0:a!_ | 0:a_ 0:h']], draai: { 4: ['0:a,_'] }, over: { 4: ['0:a!_', '0:c,_ 2:h'], 3: ['0:a!_'], 6: ['0:a!_'] } },
+    bourdon: { rust: 2, 4: [['12', '0:s!^ | 0:s-'], ['12', '0:s_ | 0:s_ | 0:c_ | 0:s-'], ['12', '0:h,_ 0:s | 0:s_ | 0:s_ 2:h, | 0:s-'], ['3', '0:a!^ | 0:a-'], ['3', '0:a_ 0:l | 0:a-']], 3: [['12', '0:s!^ | 0:s-'], ['123', '0:s_ | 0:a_ 0:h, | 0:s_ | 0:s-']], 6: [['12', '0:s!^ | 0:s-'], ['123', '0:s_ | 0:a_ 0:h, | 0:s_ | 0:s-']], over: { 4: ['0:a-', '0:s_'], 3: ['0:a-'], 6: ['0:a-'] } },
+    muur: { 4: [['1', '0:a_ | 0:a_ 0:h'], ['12', '0:a_! 0:l'], ['23', '0:a_! 0:h | 0:a_! 0:h 2:h'], ['23', '0:a! 2:a^ 0:h'], ['3', '0:a!^ 1:a.! 2:a^ 3:a.!'], ['3', '0:a_! 0:l | 0:a!^ 2:a!^']], 3: [['12', '0:a_ 0:h'], ['23', '0:a_! 0:l | 0:a_! 0:h']], 6: [['12', '0:a_ 0:h'], ['23', '0:a_! 0:h 3:h | 0:a!^ 3:a!^']], over: { 4: ['0:a.! 1:a.! 2:a.! 2.5:a.! 3:a.! 3.5:a.!', '0:a_! 0:l'], 3: ['0:a.! 1:a.! 2:a.! 2.5:a.!'], 6: ['0:a.! 2:a.! 3:a.! 4:a.! 5:a.!'] } },
+    // het harmonium van Waits: pompen, hijgen, een valse kermis, of één lange kreun
+    pomp: { 4: [['1', '0:s. 1:a., 3:a. | 0:s. 1:a., 2:s., 3:a.'], ['12', '0:s.! 1.5:a. 2:s. 3:a. | 0:s.! 1.5:a. 3:a. 3.5:c.,'], ['1', '0:s_ | 0:s_ 2:h, | 0:c_ | 0:s-'], ['12', '0:s_ 0:l | 0:s-'], ['2', '0:s.! 1:a.! 2:s. 3:a.!'], ['23', '0:s.! 0.5:c., 1:a.! 1.5:c., 2:s. 2.5:c., 3:a.!'], ['23', '0:s.! 0.75:a. 1.5:a.! 2.5:c. 3:a. | 0:s.! 0.75:a. 1.5:a.! 2:a_'], ['3', '0:a.! 1:a.! 1.5:a. 2:a.! 3:a.! 3.5:a.'], ['3', '0:a!^ 2.5:a.! 3:a.! | 0:a!^ 0:l']],
+      3: [['12', '0:s. 1:a., 2:a., | 0:s. 1:a., 2:c.'], ['1', '0:s_ | 0:s- 1:h,'], ['23', '0:s.! 1:a.! 2:a. | 0:s.! 1:a.! 1.5:c. 2:a.'], ['3', '0:a!^ | 0:a.! 1:a.! 2:a.!']], 6: [['12', '0:s. 2:a., 3:s. 5:a.,'], ['1', '0:s_ | 0:s- 3:h,'], ['23', '0:s.! 1:c. 2:a.! 3:s. 4:c. 5:a.!'], ['3', '0:a!^ 3:a.! 5:a.!']], draai: { 4: ['0:a-', '0:s.! 1:a. 2:a_ 2:h', '0:s.! 0.5:a. 1:s. 1.5:a. 2:s. 2.5:a. 3:a.!'], 3: ['0:a-', '0:s_ 0:h'], 6: ['0:a-', '0:s_ 0:h'] }, over: { 4: ['0:a.! 1:a.! 2:a.! 3:a.!', '0:a-', '0:s.! 3:a.! 3.5:a.!'], 3: ['0:a.! 1:a.! 2:a.!', '0:a-'], 6: ['0:a.! 3:a.! 5:a.!', '0:a-'] } },
+    // het orgel van Johns: een vloer, een duw, een kreet
+    duwen: { 4: [['1', '0:s_ | 0:c_'], ['1', '0:h, 0:s_ | 0:s_ 2:h,'], ['12', '0:s_ 2.5:a.! | 0:a_'], ['12', '1:a., 3:a., 0:s. | 1:a., 2.5:a., 3:a., 0:s.'], ['2', '0:a^ 2.5:a.! | 0:a_'], ['2', '0:a^ 0:l | 0:a_ 0:l'], ['23', '0:a.! 0.5:a., 1.5:a. 2.5:a., 3:a.! | 0:a.! 0.5:a., 1.5:a. 2:a_'], ['3', '0:a!^ 1.5:a.! 3:a.! | 0:a!^ 1.5:a.! 2:h 3:a.!'], ['3', '0:a!_ 0:h | 0:a!^ 2:a.! 2.5:a.! 3.5:a.!'], ['3', '0:a.! 1:a.! 1.5:a. 2:a.! 3:a.! 3.5:a.']],
+      3: [['12', '0:s_ | 0:c_ 0:h,'], ['12', '0:s. 1:a., 2:a.,'], ['23', '0:a^ 2:a.! | 0:a_ 0:l'], ['3', '0:a!^ 1.5:a.! 2:a.!']], 6: [['12', '0:s_ | 0:c_ 0:h,'], ['23', '0:a^ 3:a.! | 0:a_ 0:l'], ['3', '0:a!^ 2:a.! 3:a.! 5:a.!']], draai: { 4: ['0:a_ 0:h 1:h 2:h 3:h', '0:a.! 3:a.! 3.5:a.!'], 3: ['0:a_ 0:h 1:h 2:h'], 6: ['0:a_ 0:h 3:h'] }, over: { 4: ['0:a!_ 0:l', '0:a.! 1:a.! 2:a.! 2.5:a.! 3:a.! 3.5:a.!'], 3: ['0:a!_ 0:l'], 6: ['0:a!_ 0:l'] } }
+  };
+
+  REP.steel = {
+    lijn: { 4: [['123', '0:l | 0:l'], ['123', '0:z | 0:l'], ['123', '0:l | 0:g 2:b'], ['123', '0:e_ | 0:l | 0:z_ | 0:l']] },
+    nacht: { rust: 1, 4: [['123', '0:z_ | . | 0:z_ | 2:b,'], ['123', '0:z_ | 2:b, | 0:l | 0:z_'], ['123', '0:g_ | 0:z,_ | 2:l | 0:z_'], ['123', '0:z_ 3:b, | . | 0:e_ | 0:z_'], ['123', '0:l | 0:l | 0:z_ | .'], ['23', '0:g! 1.5:b, 3:b, | 0:z_ | 0:g 2:b | 0:z_']] },
+    enkel: { rust: 2, 4: [['123', '0:e_ | . | 0:e_ | .'], ['123', '0:z,_ | . | 2:b, | .'], ['123', '0:l | . | 0:e_ | .']] },
+    slide: { 4: [['123', '0:g | 0:l | 0:g | 0:l'], ['123', '0:l | 0:l | 0:g_ | 2:b'], ['123', '0:g! 2.5:b | 0:l | 0:g 1.5:b 3:b | 0:l'], ['23', '0:z_ | 0:l | 0:g! 2:b | 2:l'], ['23', '0:b! 1:b 2:g | 0:l | 0:b! 1.5:b 3:b | 0:g_']] },
+    licks: { 4: [['123', '0:g- 3:b- 3.5:b- | 0:g 2.5:b,'], ['123', '0:g- 1:b- 1.5:b- 2:g- | 0:l'], ['12', '0:z_ | 0:g- 3:b- 3.5:b-'], ['123', '0:l | 0:g- 2:b- 2.5:b- 3:b'], ['23', '0:g! 1.5:b- 2:b- 3:g- | 0:g! 2.5:b- 3:b- 3.5:b-'], ['12', '0:e_ | 1:b, 2.5:b, | 0:z_ | 0:l'], ['3', '0:g-! 0.75:b- 1.5:b-! 2.5:g- 3.5:b- | 0:g! 2:l']] }
+  };
+
+  REP.drums = {
+    // Ringo's linkerhand: tikkende hoge hoed, theedoeken op de toms, tamboerijn waar het opent
+    lied: {
+      4: [['1', 'k0 k8, r4 r12 h/4 | k0 k8, k10, r4 r12 h/4'], ['1', 'k0 t8, b/a, S/8,'], ['1', 'k0 r4, r12, d/4,'], ['12', "k0 k7, k8 s4 s12 h/8, | k0 k8 s4 s12 h/8, o14,"], ['2', 'k0 k6 k8 s4 s12 h/8 | k0 k6 k10 s4 s12 h/8 o14'], ['2', 'k0 k8 s4 s12 t/8, | k0 k8 k10 s4 s12 t/8, T14'], ['23', "k0 k3, k8 k11, s4 s12 h/8 b/a | k0 k3, k8 s4 s12 s15' h/8 b/a"], ['23', 'k0 k10 s4! s12! d/8 b/8, | k0 k8 k10 s4! s12! d/8 b/8,'], ['3', 'k0! k6 k8 k14, s4! s12! o/4 b/8 | k0! k6 k8 s4! s12! s14, o/4 b/8'], ['3', 'k0! k8 k10 s4! s12! h/8 b/16, | k0! k8 k10 s4! s12! h/8 b/16, o14']],
+      3: [['1', 'k0 r4, r8, h/4 | k0 r8 h/4'], ['12', 'k0 s4, s8 h/8, | k0 k10, s4, s8 h/8,'], ['23', 'k0 s8 d/8 b/a | k0 k6 s8 d/8 b/a'], ['3', 'k0! k10, s4 s8! o/4 b/8']], 6: [['1', 'k0 r6 h/8, | k0 k10, r6 h/8,'], ['12', 'k0 s6 h/8 | k0 k4, s6 h/8 o10,'], ['23', 'k0 k4, s6 d/8 b/a | k0 k8 s6 d/8 b/a'], ['3', 'k0! k4 k8 s6! o/4 b/8']],
+      vul: ['s12 s13 s14 s15', 'T8 T9, T11 t12 t14', 's10 s12 T13 t14 t15', 's14! o12', 's12, s13 T14 t15', 'T12 T13 t14 t15 b12 b14'] },
+    // een drumcomputer in de verte: per deel één patroon dat blijft draaien
+    nacht: { rust: 1, strak: 1,
+      4: [['1', 'k0 S/8,'], ['1', "k0 k10' r12, S/16,"], ['12', 'k0 k10, r12 S/8,'], ['12', "k0 k3, r8, S/16, t14'"], ['12', 'k0 k8, t6, t14, S/8,'], ['23', 'k0 k10, s12, r4, S/16,'], ['23', "k0 k3, k10, s8, t13' S/16, b12,"], ['3', 'k0 k6, k10 s12 r4, S/16 t14,'], ['3', 'k0 k8 t/a s12, S/16 h/e,']], 3: [['12', 'k0 r8, S/8,'], ['12', 'k0 k10, t4, S/16,'], ['3', 'k0 s8, t6, S/16,']], 6: [['12', 'k0 r6, S/8,'], ['12', 'k0 k8, t6, S/16,'], ['3', 'k0 k8, s6 S/16,']] },
+    // borstels, en durven zwijgen
+    klein: { rust: 2,
+      4: [['1', "s/w k0, | s/w | s/w k0, k8' | s/w k0,"], ['1', "k0, r12' | k0, | k0, r12' | r4'"], ['1', "k0, d/4, r12' | k0, d/4,"], ['12', "s/w k0, s12, | s/w k0, s4' s12, | s/w k0, k10' s12, | s/w k0,"], ['2', "k0, k8' s4, s12, h/4, | k0, s4, s12, h/4, | k0, k8' s4, s12, h/4, | k0, h/4,"], ['23', "s/w k0, k8, s4, s12 d/4, | s/w k0, k10, s12 d/4,"], ['3', "s/w k0 k8, s4 s12 d/4 d7' d15'"], ['3', 's/w k0 s4, s12 h/a, | s/w k0 k7, s4, s12 h/a,']], 3: [['1', "s/w k0, | s/w k0, s8'"], ['12', 's/w k0, s8, | s/w k0, s4, s8,'], ['3', "s/w k0 s4, s8 d/4,"]], 6: [['1', 's/w k0, | s/w k0, s6,'], ['12', "s/w k0, s6, | s/w k0, k10' s6,"], ['3', 's/w k0 s6 d/4,']],
+      over: { 4: ['s/w', "k0, s12, s14, s15,"], 3: ['s/w'], 6: ['s/w'] } },
+    // een grote kamer, spookslagjes en een kick die mee praat
+    kamer: {
+      4: [['1', 'k0 k8, r4 r12 h/4 | k0 k7, r4 r12 h/4'], ['1', "k0 k10, s4, s7' s12, h/8,"], ['1', "k0 k8, t/8, r12 | k0 k8, t/8, r12 r15'"], ['2', "k0 k8 s4 s7' s9' s12 h/8 | k0 k7, k10 s4 s9' s12 s15' h/8"], ['2', "k0 k6, k8 s4 s12 s15' d/8 | k0 k8 k11, s4 s7' s12 d/8"], ['2', 'k/4, s/w s4 s6, s12 s14, h/a'], ['23', "k0 k3 k8 k11 s4 s12 t/8, | k0 k3 k8 s4 s12 s15' t/8, T14"], ['23', "k0! k3 k6 s8! s15' d/4 | k0! k10 s8! s14, d/4 o14"], ['3', "k0! k7 k10! s4! s9' s12! o/4 | k0! k2 k8 k10 s4! s12! s15' o/4"], ['3', "k0! k3 k10 s4! s7' s12! d/8 | k0! k3 k10 k11 s4! s12! s14 d/8"], ['3', "k0! k8! k10 s4! s12! h/8 o6 o14 s7' s9'"]],
+      3: [['1', 'k0 r4, r8 h/4'], ['2', "k0 k6, s4, s8 s7' d/8 | k0 k10, s4, s8 d/8"], ['3', "k0! k6 s4 s8! s11' o/4 | k0! k10 s8! d/8"]], 6: [['1', 'k0 r6 h/8,'], ['2', "k0 k4, s6 s9' h/8 | k0 k8 s6 s11' h/8"], ['3', "k0! k4 k10 s6! s9' d/8 | k0! k8 k10 s6! o/4"]],
+      vul: ['s8 s9 s10 T11 T12 t13 t14 t15', 's12 s13, s14 s15!', 'k12 s13 k14 s15!', 'T10 T12 t14! k15', 's10! s12! s14!', 't8! t9 t10! t11 s12! s13 s14! s15!'] },
+    // kick, slag en stilte
+    kaal: { rust: 2, strak: 1,
+      4: [['1', 'k0'], ['1', 'k0 k8,'], ['12', 'k/4,'], ['12', 'k0 k8 r12,'], ['2', 'k0 k8 s4 s12 h/4'], ['2', 'k0 k10 s4 s12'], ['2', 'k0 s8 | k0 k6, s8'], ['3', 'k0! k8! s4! s12! h/4'], ['3', 'k0! k3 k10 s4! s12! h/8,'], ['3', 'k/4! s4! s12!'], ['3', 'k0! k6 k8! s4! s12! h/4']], 3: [['12', 'k0'], ['2', 'k0 s8 h/4'], ['3', 'k0! s4 s8! h/4']], 6: [['12', 'k0'], ['2', 'k0 s6 h/4'], ['3', 'k0! k8 s6! h/8,']],
+      over: { 4: ['k0! s12', 'k0! k4 k8 k12', 'k0!'], 3: ['k0!'], 6: ['k0!'] } },
+    // het grote orkest: toms en tamboerijn, geen bekkens
+    muur: {
+      4: [['1', 'k0 t12, b/a, S/8,'], ['1', 'k0 k6, t12 S/8, b12,'], ['12', 'k0 k6 k8 r12 t4, b/8,'], ['2', 'k0! k6 k8 s12! t4, t12 b/8'], ['2', 'k0 k8 s4 s12 t/8, b/8'], ['23', 'k0 k3, k8 k11, s4, s12! t/a b/16,'], ['3', 'k0! k6 k8! s4! s12! t/a b/8'], ['3', 'k0! k6 k8! s12! t12 T14 t15 b/8 | k0! k6 k8! s4! s12! t/a b/8'], ['3', 'k/4 s4! s12! t/8 b/16,']], 3: [['1', 'k0 t4, t8, b/a,'], ['2', 'k0! s8 t4 b/8'], ['3', 'k0! k10 s4! s8! t/a b/8']], 6: [['1', 'k0 t6 b/a,'], ['2', 'k0! k4 s6 t6 b/8'], ['3', 'k0! k4 k10 s6! t6 T9 b/8']],
+      vul: ['s12 s13 s14 s15 t12 t14', 't8 t10 T12 T14 s12 s13 s14 s15', 't12! T13 t14! T15', 's8 s10 s12 s13 s14! s15!', 's8! s9 s10! s11 s12! s13 s14! s15!'] },
+    // strak, droog, met een vriendelijke tamboerijn
+    recht: { strak: 1,
+      4: [['1', 'k0 k8 r4 r12 h/4'], ['1', 'k/4, b/a,'], ['1', 'k0 k8 r12 S/8,'], ['2', 'k0 k8 s4 s12 h/8'], ['2', 'k0 k8 k10, s4 s12 h/4 b/a'], ['2', 'k/4 s4 s12 h/e'], ['23', 'k0 k6, k8 s4 s12 h/8 | k0 k6, k8 k10 s4 s12 h/8'], ['3', 'k0! k8! k10 s4! s12! h/8 b/a'], ['3', 'k/4! s4! s12! o/e'], ['3', 'k0! k8! s4! s12! t4 t12 h/4 b/8'], ['3', 'k0! k6 k8! k14, s4! s12! h/8 b/a']], 3: [['1', 'k0 r4 r8 h/4'], ['2', 'k0 s4 s8 h/8'], ['3', 'k0! s4! s8! h/8 b/a | k0! k10 s4! s8! h/8 b/a']], 6: [['1', 'k0 r6 h/8,'], ['2', 'k0 s6 h/8'], ['3', 'k0! k4 s6! h/8 b/a']],
+      over: { 4: ['k0! k8 s4! s12! s14 s15 h/4', 'k0! s4! s8! s12! t14', 'k0! k8 s4! t12! t14!'], 3: ['k0! s8! s10'], 6: ['k0! s6! s8 s10'] } },
+    // wat er op het erf ligt: vaten, planken, kettingen, en iemand die strompelt
+    erf: {
+      4: [['1', "k0 r4 r12' | k0 k10, r4 | k0 r4 r12' | k0 t14,"], ['1', 'k0 t6, r10, t12,'], ['1', "k0 S/8, r15' | k0 S/8, t10,"], ['12', 't0 t3, t6, t8 r12 | t0 t3, t6, r8, r12'], ['12', 'k0 k10, r4 r12 t6, | k0 k8, r4 r12 t14,'], ['2', 'k0! t6 k8 r4, r12 | k0! t6 k10 r12 t14,'], ['2', 'k0! k6 k8 r/a r15, t3,'], ['2', 'r0 r3 r6 r10 r12 k0 k8 t14, | r0 r3 r6 r10 r12 k0 k8 k11,'], ['23', 'k0! t4, k8 t12 b/a, S/16,'], ['3', 'k0! t3 t6 k8 r4 r12! s12 t14'], ['3', 'k0! k3 k6 s12! r/8, t10'], ['3', 'r0! r3 r6! r10 r12! k0! k8 s12, t7 t15'], ['3', 'k/4 t/e r/a! | k/4 t/e r/a! s15']], 3: [['1', 'k0 r4, r8 | k0 r4, t10,'], ['2', 'k0! r4 r8 t6, | k0! r4 r8 t10'], ['3', 'k0! r4! r8! t2, t10 | k0! s8! t4 t6 r10']], 6: [['1', 'k0 r6 | k0 r6 t10,'], ['2', 'k0! r4, r6 t8 | k0! t4 r6 r10'], ['3', 'k0! t4 s6! r2 r8 t10']],
+      draai: { 4: ['k0! t8 t11 t14', 'k0! r12! r14 r15', 'k0!', 't0! r3 t6 r9 t12'], 3: ['k0!', 'k0! t6 t8 t10'], 6: ['k0!', 'k0! t6 r8 t10'] }, over: { 4: ['k0! t12! r13 t14 r15', 'k0! k4 k8 k12 t14 t15', 'k0! r15!', 't0! t4! t8! t12!'], 3: ['k0! t8! t10!'], 6: ['k0! t6! t8 t10!'] } },
+    // Watt: met de hele arm
+    beuk: {
+      4: [['1', 'k0 k8 s4, s12, h/8,'], ['1', 'k0 k10, r4 r12 h/4'], ['1', 'k0 k8 t/8,'], ['2', "k0 k8 k10 s4 s12 s15' h/8"], ['2', 'k0 k3, k10 s4 s12 h/8 | k0 k3, k10 k14, s4 s12 h/8'], ['2', 'k0 k8 s4 s12 o/4'], ['2', 'k/4 s4 s12 h/8'], ['3', 'k0! k2 k8! k10 s4! s12! o/4'], ['3', 'k0! k6 k10! s4! s12! o/4 | k0! k6 k10! k14 s4! s12! o/4'], ['3', 'k0! k8! k10 s4! s12! d/8'], ['3', 'k/8, k0! k8! s4! s12! o/4'], ['3', 'k0! k3 k10 s8! o/4 | k0! k3 k6 k10 s8! s15 o/4'], ['3', 'k0! k6 k8 k11 s4! s12! t/8, | k0! k6 k8 k11 s4! s12! t/8, T14']], 3: [['1', 'k0 s8, h/8,'], ['2', 'k0 k6 s8 h/8'], ['3', 'k0! k2 s4! s8! o/4 | k0! k6 s8! k10 o/4']], 6: [['1', 'k0 s6, h/8,'], ['2', 'k0 k4 s6 h/8'], ['3', 'k0! k2 k4 s6! k10 o/4 | k0! k8 k10 s6! d/8']],
+      vul: ['s12! s13 s14! s15 k12 k14', 'T8 T9 T10 t11 t12 t13 t14 k15', 's10! s11 k12 s13! k14 s15!', 'k12! s14!', 's8 s9 s10 s11 s12! s13 s14! s15!', 'T12! t13! k14 k15', 's8! T10! t12! s14!'] }
+  };
+
   P._spel = function (wie) { return (this.nummer.spel || {})[wie] || ''; };
   // een akkoord met enkel deze plaatsen eruit (0 = grondtoon, 2 = kwint); heeft het er te weinig, dan blijft het heel
   function dunner(a, wie) { var k = wie.map(function (i) { return a.klassen[i]; }).filter(function (x) { return x != null; }); return k.length < 2 ? a : Object.assign({}, a, { naam: a.naam + ' ' + wie.join(''), klassen: k }); }
 
-  P._drumboek = function (p, s, niv, nd) {
-    var sp = this._spel('drums'), n = this.nummer, N = n.stappen, pt = N / n.tellen, set = this.sets['drums-' + s.kit_nu] || {}, per = set.per || {}, rond = n.tellen === 4 && pt === 4 && nd === N, i;
-    if (!sp || !niv) return;
-    function weg(k, plek) { if (p[k] && p[k][plek]) p[k][plek] = 0; }
-    function zet(k, plek, v) { if (per[k] && p[k] && !p[k][plek]) p[k][plek] = v; }
-    if (sp === 'lied' && !s.getikt && /Brug|Pre-refrein/.test(s.soort) && niv >= 2 && p.hihat && per.tom_laag) {                    // de drummer verhuist naar zijn toms: het deel krijgt een eigen kleur
-      p.tom_laag = p.hihat.map(function (v, k) { return v && k % pt === 0 ? v + 8 : v ? v * 0.7 : 0; }); delete p.hihat;
-    } else if (sp === 'lied' && rond && niv >= 2 && this.maat % 2 === 1 && p.hihat && p.hihat[14]) { p.hihat[14] = 0; p.hihat_open = p.hihat_open || p.hihat.map(function () { return 0; }); p.hihat_open[14] = 62; }
-    if (sp === 'nacht' && rond && !s.getikt) { weg('snare', 4); weg('rim', 4); weg('kick', 8); zet('kick', 10, 62); }                     // half zo veel, en elke maat gelijk
-    if (sp === 'klein') {
-      if (p.hihat && niv <= 1) delete p.hihat;
-      if (rond && !s.getikt && this.maat % 4 === 3) { weg('snare', 4); weg('kick', 8); }                                                 // een gat waar je het niet verwacht
+  // ---------- wie speelt wat, wanneer: van het hele nummer tot één maat ----------
+  // Het nummer: elk soort deel krijgt per instrument zijn eigen zin, en die komt terug als het deel terugkomt (het couplet blijft het couplet).
+  // Het deel: om de vier maten mag er één speler iets anders doen, de anderen houden vast. Op het einde van een zin een wending, naar een ander deel
+  // een overgang. De maat: af en toe een noot minder of een andere snaar. Alles hangt aan het nummer en aan het toeval van deze maat, niet aan wanneer
+  // er gerekend wordt: herschrijven midden in de maat geeft dezelfde partij.
+  var SPELERS = ['gitaar', 'drums', 'bas', 'piano', 'laag', 'steel'], DEEL = { Couplet: 0, Intro: 0, Outro: 0, Refrein: 1, 'Pre-refrein': 2, Brug: 3, Tussenspel: 2, Instrumentaal: 1, Solo: 4 }, GELEZEN = {};
+  function hak(t) { var h = 7; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 2147483647; h ^= h >>> 15; h = (h % 46337) * 46327 + (h >>> 9); return (h ^ h >>> 11) >>> 0; }
+  function leesZin(t) {
+    return GELEZEN[t] = GELEZEN[t] || t.split('|').map(function (m) {
+      return m.trim().split(/\s+/).map(function (x) { var y = /^([\d.]+):(\w)(.*)$/.exec(x); return y && { t: +y[1], w: y[2], m: y[3] }; }).filter(Boolean).sort(function (a, b) { return a.t - b.t; });
+    });
+  }
+  function heeft(x, teken) { return x.m.indexOf(teken) >= 0; }
+  function dosis(x) { return heeft(x, '!') ? 1 : heeft(x, ',') ? -1 : heeft(x, "'") ? -2 : 0; }
+  // ---------- wat vraagt dit nummer? ----------
+  // De zinnen meten zichzelf: hoe druk, hoe lang laten ze klinken, hoe verspringt de tel. Het nummer zegt wat het verdraagt: een snel tempo, veel
+  // akkoordwissels of veel tekst vragen een rustige partij; traag en open, of een stuk zonder zang, laat plaats om te vertellen.
+  var GEMETEN = {};
+  function meet(wat, f) {
+    var k = wat + f; if (GEMETEN[k]) return GEMETEN[k];
+    var maten = f.split('|'), druk = 0, lang = 0, zestien = 0, n = 0;
+    maten.forEach(function (m) { m.trim().split(/\s+/).forEach(function (x) {
+      var y = wat === 'drums' ? /^[a-zA-Z](\/?)(\w+)/.exec(x) : /^([\d.]+):(\w)/.exec(x); if (!y) return;
+      n++; if (/_/.test(x)) lang++;
+      if (wat === 'drums') { druk += y[1] ? ({ 4: 2, 8: 4, 16: 7, w: 2 }[y[2]] || 2) : 1; if (y[2] === '16' || !y[1] && +y[2] % 2) zestien++; }
+      else { druk += y[2] === 't' && wat === 'gitaar' ? 4 : /[xf]/.test(y[2]) ? 0.5 : 1; if (+y[1] * 4 % 2) zestien++; }
+    }); });
+    return GEMETEN[k] = { druk: druk / maten.length, lang: lang / Math.max(1, n), zestien: zestien / Math.max(1, n) };
+  }
+  P._vraagt = function (s) {
+    var n = this.nummer, akk = s.akkoorden || [], maten = Math.max(1, s.maten), wissels = akk.reduce(function (q, m) { var l = String(m).split(/\s+/); return q + l.filter(function (x, i) { return x && x !== l[i - 1]; }).length; }, 0) / Math.max(1, akk.length);
+    var woorden = (s.regels || []).reduce(function (q, r) { return q + (String(r).replace(/\[[^\]]*\]|x\s*\d+/g, '').match(/[a-z\u00c0-\u024f']{2,}/gi) || []).length; }, 0) / maten;
+    var druk = Math.max(-0.7, Math.min(0.7, (100 - (n.voel_tempo || n.tempo)) / 50)) - Math.max(0, Math.min(0.8, (wissels - 1.6) * 0.4)) + (woorden ? -Math.min(0.7, Math.max(0, woorden - 3) * 0.2) : 0.5);
+    return { druk: Math.max(-1.3, Math.min(1.1, druk)), lang: (/m(?!aj)/.test(n.toon || '') ? 0.4 : 0) + ((n.voel_tempo || n.tempo) < 85 ? 0.4 : 0), swing: (n.swing || 0.5) > 0.56 };
+  };
+  // hetzelfde in één zin, voor het venster van de producer
+  function voelt(n) {
+    if (!n || !REP.gitaar[(n.spel || {}).gitaar] || !(n.secties || []).length) return '';
+    var b = { nummer: n }, som = 0, maten = 0, zang = 0, wis = 0, l = [], t = n.tempo;
+    n.secties.forEach(function (s) { var w = P._vraagt.call(b, s), akk = s.akkoorden || []; som += w.druk * s.maten; maten += s.maten; if (zingt(s)) zang += s.maten; wis += akk.reduce(function (q, m) { return q + String(m).split(/\s+/).filter(function (x, i, a) { return x && x !== a[i - 1]; }).length; }, 0) / Math.max(1, akk.length) * s.maten; });
+    maten = maten || 1;
+    l.push(t < 85 ? 'een traag nummer' : t > 125 ? 'een snel nummer' : 'midtempo'); if (/m(?!aj)/.test(n.toon || '')) l.push('mineur'); if ((n.swing || 0.5) > 0.56) l.push('swing');
+    if (wis / maten > 2) l.push('veel akkoordwissels'); if (zang / maten > 0.8) l.push('bijna overal zang'); else if (zang / maten < 0.4) l.push('veel plaats zonder zang');
+    som /= maten; return 'Hoort hier: ' + l.join(', ') + '. ' + (som < -0.25 ? 'De spelers houden het dus eenvoudig.' : som > 0.25 ? 'De spelers krijgen dus plaats om te vertellen.' : 'De spelers zoeken het midden.');
+  }
+  // welke zinnen passen er bij dit deel? De beste helft en een beetje, zodat er altijd te kiezen blijft
+  P._past = function (wat, s, kan, v, groep) {
+    if (kan.length < 4) return kan;
+    var w = this._vraagt(s), l = kan.map(function (x) { return meet(wat, x[1]); }), gem = l.reduce(function (q, x) { return q + x.druk; }, 0) / l.length, sp = Math.sqrt(l.reduce(function (q, x) { return q + Math.pow(x.druk - gem, 2); }, 0) / l.length) || 1;
+    var piano = wat === 'gitaar' && this.themas && this.themas.lijst['piano ' + groep + ' ' + v], wil = w.druk - (piano ? Math.max(-0.4, Math.min(0.6, piano.druk * 0.5)) : 0);      // is de piano al druk, dan hoeft de gitaar het niet te zijn
+    var beste = l.map(function (x, k) { return [Math.abs((x.druk - gem) / sp - wil) - x.lang * w.lang + (w.swing ? x.zestien * 2 : 0), k]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).slice(0, Math.max(3, Math.ceil(kan.length * 0.6)));
+    return beste.map(function (x) { return x[1]; }).sort(function (a, b) { return a - b; }).map(function (k) { return kan[k]; });
+  };
+  // de vaste zin van dit soort deel: de eerste keer gekozen, daarna onthouden, en nooit die van een ander soort deel
+  P._bezet = function (wat, groep, f) { var t = this.themas; return Object.keys(t.lijst).some(function (k) { var x = t.lijst[k]; return x.wat === wat && x.groep !== groep && x.f === f; }); };
+  P._vasteLijst = function (wat, groep, v, kan, s) {                                 // het eerste couplet beslist, de volgende coupletten volgen
+    var n = this.nummer, wie = JSON.stringify(n.spel), k = [wat, groep, v].join(' '); if (!this.themas || this.themas.n !== n || this.themas.wie !== wie) this.themas = { n: n, wie: wie, lijst: {}, past: {} };
+    return this.themas.past[k] = this.themas.past[k] || this._past(wat, s, kan, v, groep);
+  };
+  P._thema = function (wat, groep, v, kan) {
+    var n = this.nummer, sleutel = [wat, groep, v].join(' ');
+    var l = this.themas.lijst, i = (hak((n.thema || n.id || n.titel || '') + wat) + groep) % kan.length, k = 0; if (l[sleutel]) return l[sleutel].i;
+    while (k < kan.length && this._bezet(wat, groep, kan[(i + k) % kan.length][1])) k++;
+    i = (i + k) % kan.length; var dr = kan.map(function (x) { return meet(wat, x[1]).druk; }), g = dr.reduce(function (q, x) { return q + x; }, 0) / dr.length; l[sleutel] = { wat: wat, groep: groep, i: i, f: kan[i][1], druk: (dr[i] - g) / Math.max(1, g) }; return i;
+  };
+  // de tekst van de zin die deze speler nu speelt, en de hoeveelste maat ervan
+  P._keuze = function (wat, niv) {
+    var b = (REP[wat] || {})[this._spel(wat)], n = this.nummer; if (!b) return null;
+    var T = n.tellen, basis = b[T] ? T : T % 3 ? 4 : n.noemer === 8 && T % 6 === 0 ? 6 : 3, s = n.secties[this.sec]; if (!b[basis]) basis = 4;
+    var v = String(Math.max(1, Math.min(3, niv))), kan = b[basis].filter(function (x) { return x[0].indexOf(v) >= 0; }); if (!kan.length) kan = b[basis];
+    var m = this.maat + this.ronde * Math.ceil(s.maten), zin = Math.floor(m / 4), plaats = m % 4, keer = this.keer[s.soort] || 1, volg = SPELERS.indexOf(wat), vrij = this.vrij;
+    var groep = DEEL[s.soort] == null ? 5 + hak(s.soort || '') % 7 : DEEL[s.soort], z = this.zinZaad || 0, komt = this._komtSectie(), i; kan = this._vasteLijst(wat, groep, v, kan, s); i = this._thema(wat, groep, v, kan);
+    if (vrij && (zin > 0 || keer > 2) && (zin + volg + keer) % (2 + (b.rust || 0)) === 1) {                                                        // de zin van een ander deel leent hij niet
+      var vers = kan.map(function (x, k) { return k; }).filter(function (k) { return k !== i && !this._bezet(wat, groep, kan[k][1]); }, this); if (vers.length) i = vers[(vrij > 1 ? Math.floor(z * 997) : zin + keer) % vers.length];
     }
-    if (/muur|recht|erf/.test(sp)) ['kick', 'snare'].forEach(function (k) { p[k] = p[k] || p[Object.keys(p)[0]].map(function () { return 0; }); });
-    if (sp === 'kaal') { delete p.ride; delete p.hihat_open; if (niv <= 1) delete p.hihat; else if (p.hihat) p.hihat = p.hihat.map(function (v, k) { return v && k % pt === 0 ? v : 0; }); }      // kick, slag en kwarten, verder niets
-    if (sp === 'muur') {                                                                                                              // geen bekkens: toms dragen de tegentel, een tamboerijn vult elke achtste
-      delete p.ride; delete p.hihat; delete p.hihat_open;
-      if (rond && !s.getikt) { p.kick = p.kick.map(function (v, k) { return k === 0 ? 108 : k === 6 ? 84 : k === 8 ? 96 : 0; }); p.snare = p.snare.map(function (v, k) { return k === 12 || (niv >= 3 && k === 4) ? 104 : 0; }); if (p.rim) delete p.rim; }
-      if (per.tom_laag && p.snare) p.tom_laag = p.snare.map(function (v, k) { return k % pt === 0 && k / pt % 2 === 1 ? 74 + niv * 7 : 0; });
-      if (per.tamboerijn && niv >= 2) p.tamboerijn = p.kick.map(function (v, k) { return k % (pt / 2) ? 0 : k / pt % 2 === 1 ? 78 : 52; });
+    var f = kan[i][1], hoeveel = f.split('|').length, naar = this.lengte === T && komt != null && komt !== this.sec, kleurig = vrij && (vrij > 1 ? Math.floor(z * 89 + volg) % 2 : (zin + volg) % 2);
+    if (kleurig && naar && b.over && b.over[basis] && this.maat > 1) { f = b.over[basis]; f = f[(hak(s.soort + wat) + keer) % f.length]; plaats = 0; }
+    else if (kleurig && !naar && plaats === 3 && hoeveel < 4 && zin % 2 === (b.rust ? 1 : volg % 2) && b.draai && b.draai[basis]) { f = b.draai[basis]; f = f[(i + zin + keer) % f.length]; plaats = 0; }
+    return { b: b, basis: basis, f: f, k: plaats };
+  };
+  // dezelfde zin als losse slagen: [{t: tel, w: wat, m: hoe}]
+  P._figuur = function (wat, niv) {
+    var k = this._keuze(wat, niv); if (!k) return null;
+    var zin = leesZin(k.f), l = [], T = this.lengte, z = (this.zaad2 || 0) * (5.7 + SPELERS.indexOf(wat) * 2.3) % 1;
+    for (var bij = 0; bij < T - 0.01; bij += k.basis) zin[k.k % zin.length].forEach(function (x) { if (x.t + bij < T - 0.01) l.push(bij ? { t: x.t + bij, w: x.w, m: x.m } : x); });
+    if (this.vrij && !k.b.strak && l.length > 2 && !/steel|laag/.test(wat)) {
+      var j = 1 + Math.floor(z * 53) % (l.length - 1), x = l[j];
+      if (z < 0.2 && dosis(x) < 1) l.splice(j, 1);                                                                                              // een noot minder: adem
+      else if (z > 0.75 && wat === 'gitaar' && /[123]/.test(x.w)) l[j] = { t: x.t, w: String(1 + (+x.w + 1) % 3), m: x.m };                     // of net een andere snaar
+      else if (z > 0.75 && dosis(x) === 0) l[j] = { t: x.t, w: x.w, m: x.m + (z > 0.87 ? '!' : ',') };
     }
-    if (sp === 'recht') {                                                                                                             // recht en droog: geen spookslagjes, dichte hi-hat, een stevige slag
-      delete p.hihat_open; delete p.ride; if (p.snare) p.snare = p.snare.map(function (v) { return v >= 80 ? 108 : 0; }); if (p.hihat) p.hihat = p.hihat.map(function (v, k) { return k % (pt / 2) ? 0 : k % pt ? 48 : 64; });
-      if (rond && !s.getikt) p.kick = p.kick.map(function (v, k) { return k === 0 || k === 8 ? 104 : niv >= 3 && k === 10 ? 84 : 0; });
-    }
-    if (sp === 'erf') {                                                                                                               // wat er op het erf ligt: hout en vellen, geen bekkens
-      delete p.ride; delete p.hihat; delete p.hihat_open; delete p.crash;
-      if (rond && !s.getikt) { var om = this.maat % 2; p.kick = p.kick.map(function (v, k) { return k === 0 ? 104 : k === (om ? 10 : 8) ? 80 : 0; }); p.snare = p.snare.map(function (v, k) { return niv >= 2 && k === 12 ? 88 : 0; }); if (per.tom_laag) p.tom_laag = p.snare.map(function (v, k) { return k === 6 ? 78 : om && k === 14 ? 70 : 0; }); }
-      if (per.rim) p.rim = p.kick.map(function (v, k) { return k % pt === 0 && k / pt % 2 === 1 ? 66 + niv * 5 : niv >= 2 && k === N - pt / 2 ? 46 : 0; });
-    }
-    if (sp === 'kamer' && rond && niv >= 2) {
-      zet('snare', 7, 30); zet('snare', 9, 27);
-      if (!s.getikt) { if (this.maat % 2 === 1) zet('kick', 7, 72); if (niv >= 3) zet('kick', 10, 96); }
-      if (niv >= 3 && per.hihat_open && (p.ride || p.hihat)) { p.hihat_open = p.kick.map(function (v, k) { return k % 4 === 0 ? 92 : 0; }); if (this.maat % 8 < 4) { delete p.ride; delete p.hihat; } else p.hihat_open = p.hihat_open.map(function (v, k) { return k === 0 ? v : 0; }); }
-    }
+    return { l: l, b: k.b };
+  };
+  // is dit akkoord nieuw voor het oor? Dan moet je het horen
+  P._nieuwAkkoord = function (s, delen, i) {
+    if (i) return delen[i - 1].a.naam !== delen[i].a.naam;
+    if (!this.maat) return true;
+    var v = akkoordenVan(s, this.maat - 1), a = klinkt(v[v.length - 1], this.nummer.capo); return !a || a.naam !== delen[0].a.naam;
+  };
+  // de slagen die in dit akkoord vallen; ontbreekt het begin bij een nieuw akkoord, dan komt er één bij
+  function binnen(fig, d, nieuw, wacht, bij) {
+    var l = fig.l.filter(function (x) { return x.t >= d.van - 0.01 && x.t < d.tot - 0.01; });
+    if (nieuw && !l.some(function (x) { return x.t - d.van < wacht && !/[xLOK]/.test(x.w); })) l = bij(l).concat(l);
+    return l;
+  }
+  function straks(l, k, tot) { for (var j = k + 1; j < l.length; j++) if (l[j].t > l[k].t + 0.01) return l[j].t; return tot; }
+  // een gril van deze producer: enkele maten samen iets anders (_bedenk)
+  P._gril = function (wat, van, tot) { var i = this.idee, m = i && i.wat === wat ? this.maat - i.van : -1; return m >= van && m < tot; };
+  var GRIL = { lied: { stop: 0.8 }, kamer: { stop: 0.7, samen: 0.9, half: 0.4 }, beuk: { stop: 1, samen: 1.6, half: 1 }, erf: { stop: 1.1, samen: 1.6, half: 0.8 }, recht: { stop: 0.6, samen: 0.5 }, muur: { stop: 0.3 }, kaal: { stop: 0.8, half: 0.5 }, klein: { stop: 0.2 } };
+
+  // ---------- drums ----------
+  var TROM = { k: ['kick', 96], s: ['snare', 96], r: ['rim', 68], h: ['hihat', 66], o: ['hihat_open', 70], d: ['ride', 64], t: ['tom_laag', 80], T: ['tom_hoog', 84], b: ['tamboerijn', 62], S: ['shaker', 56], c: ['crash', 92] };
+  var EIGEN = { lied: 'tamboerijn', nacht: 'shaker', muur: 'tamboerijn', recht: 'tamboerijn' };
+  function leesGroef(t, N, pt, basis, per, f) {
+    var p = {}, zes = pt === 2;
+    function zet(k, i, v) { var naam = TROM[k][0]; if (per && !per[naam]) return; p[naam] = p[naam] || Array.apply(null, Array(N)).map(function () { return 0; }); if (i < N) p[naam][i] = Math.max(p[naam][i], Math.max(1, Math.min(124, v))); }
+    t.trim().split(/\s+/).forEach(function (x) {
+      var y = /^([a-zA-Z])(\/?)(\w+)([!,']?)$/.exec(x); if (!y || !TROM[y[1]]) return;
+      var k = y[1], v = y[4] === "'" ? 30 : (TROM[k][1] + (y[4] === '!' ? 13 : y[4] === ',' ? -20 : 0)) * f, i, r = y[3];
+      if (!y[2]) { for (i = +r; i < N; i += basis * pt) zet(k, i, v); return; }
+      for (i = 0; i < N; i++) {
+        var tel = i / pt, heel = i % pt === 0, op = zes ? i % 6 === 0 : heel;                                                                    // in 6/8 zijn er twee grote tellen
+        if (r === 'w') zet(k, i, op ? 44 : 35);
+        else if (r === '4' ? op : r === 'a' ? (zes ? i % 12 === 6 : heel && (basis === 3 ? tel % 3 > 0 : tel % 2 === 1)) : r === 'e' ? (zes ? i % 6 === 4 : i % pt === pt / 2) : r === '8' ? (zes ? heel : i % (pt / 2) === 0) : true) zet(k, i, op || r === 'e' ? v : r === '16' && i % 2 ? v * 0.6 : v * 0.78);
+      }
+    });
+    return p;
+  }
+  // de groove van de producer in de plaats van het gewone patroon. Tikte Tom zelf een ritme, dan blijven kick en slag van hem
+  P._groef = function (p, s, niv) {
+    var n = this.nummer, sp = this._spel('drums'), set = this.sets['drums-' + s.kit_nu] || {}, N = n.stappen, pt = N / n.tellen;
+    if (n.eigen_stijl || s.stijl || s.getekend || !set.per) return false;                                                                         // koos Tom zelf een stijl, dan geldt die
+    var k = this._keuze('drums', niv); if (!k) return false;
+    var m = k.f.split('|'), t = this._gril('half', 0, 4) && n.tellen === 4 && n.noemer === 4 && !s.getikt ? (sp === 'erf' ? 'k0! k3 r8! t14' : 'k0! k3, s8! ' + (niv > 2 ? 'o/4' : 'h/4')) : m[k.k % m.length], g = leesGroef(t, N, pt, k.basis, set.per, [0.82, 0.82, 0.94, 1.04][niv]);
+    Object.keys(p).forEach(function (x) { if (s.getikt && /kick|snare|rim/.test(x) || /shaker|tamboerijn/.test(x) && x !== EIGEN[sp] && !g[x]) return; delete p[x]; });
+    Object.keys(g).forEach(function (x) { if (!(s.getikt && /kick|snare|rim/.test(x))) p[x] = g[x]; });
+    return true;
+  };
+  P._drumboek = function (p, s, niv) {
+    if (!this._spel('drums') || !niv) return;
+    var sp = this._spel('drums'), pt = this.nummer.stappen / this.nummer.tellen;
+    if (this._groef(p, s, niv)) return;
+    // Toms eigen stijl: enkel de aard van de producer erover
+    if (/kaal|erf|muur/.test(sp)) { delete p.ride; delete p.hihat_open; if (sp !== 'kaal' || niv <= 1) delete p.hihat; }
+    if (/kaal|recht|beuk/.test(sp) && p.snare) p.snare = p.snare.map(function (v) { return v >= 50 ? v : 0; });
+    if (sp === 'klein' && niv <= 1) delete p.hihat;
+    if (sp === 'kaal' && p.hihat) p.hihat = p.hihat.map(function (v, k) { return k % pt ? 0 : v; });
   };
   // seconden achter de tel: de drumcomputer staat vast, brushes en de kamer hangen erachter
-  P._achter = function (k) { var sp = this._spel('drums'); return sp === 'nacht' ? 0 : (LUI[k] || 0) + (k !== 'snare' ? 0 : sp === 'klein' ? 0.012 : sp === 'kamer' ? 0.008 : 0); };
+  P._achter = function (k) { var sp = this._spel('drums'); return sp === 'nacht' ? 0 : (LUI[k] || 0) + (k !== 'snare' ? 0 : sp === 'klein' ? 0.012 : sp === 'kamer' ? 0.008 : 0) + (sp === 'erf' && k !== 'kick' ? 0.009 : 0); };
 
-  // de bas: [tel, noot, sterkte, hoe lang (deel van de tijd tot de volgende)]
-  P._basboek = function (ev, d, w, kwint, niv) {
-    var sp = this._spel('bas'), lang = d.tot - d.van, hoog = w + 12 <= 47 ? w + 12 : kwint, derde = this._bas(d.a.klassen[1], w + 3), uit = null, t;
-    if (sp === 'lang') uit = [[d.van, w, 90, 1]].concat(niv >= 2 && lang >= 4 && this.maat % 4 === 3 ? [[d.van + 3, kwint, 60, 1]] : []);
-    else if (sp === 'gedempt') uit = [[d.van, w, 88, 0.55]].concat(lang >= 3 && !(this.maat % 4 === 2) ? [[d.van + 2.5, niv >= 2 && this.maat % 2 ? kwint : w, 66, 0.4]] : []);
-    else if (sp === 'zingend') uit = niv <= 1 ? [[d.van, w, 90], [d.van + 2, kwint, 74], [d.van + 3, derde, 66]] : this.maat % 2 ? [[d.van, w, 100], [d.van + 1.5, kwint, 82], [d.van + 2, hoog, 92], [d.van + 3, kwint, 82]] : [[d.van, w, 100], [d.van + 1, derde, 80], [d.van + 2, kwint, 90], [d.van + 2.5, hoog, 80]];
-    else if (sp === 'drijvend' && niv >= 1) { uit = []; for (t = d.van; t < d.tot - 0.01; t += niv >= 2 ? 0.5 : 1) uit.push([t, t - d.van === 3.5 || niv >= 3 && t - d.van === 1.5 ? hoog : w, t === d.van ? 106 : t % 1 === 0 ? 92 : 80, 0.84]); }
-    else if (sp === 'kaal') uit = niv >= 3 ? [[d.van, w, 100, 0.95], [d.van + 1, w, 84, 0.95], [d.van + 2, w, 94, 0.95], [d.van + 3, w, 84, 0.95]] : [[d.van, w, 94, 1]].concat(niv >= 2 && lang >= 3 ? [[d.van + 2, w, 82, 1]] : []);
-    else if (sp === 'muur') uit = [[d.van, w, 100, 0.95], [d.van + 1, niv >= 2 ? hoog : w, 82, 0.95], [d.van + 2, kwint, 92, 0.95], [d.van + 3, niv >= 2 ? hoog : kwint, 82, 0.95]];
-    else if (sp === 'recht') { uit = []; for (t = d.van; t < d.tot - 0.01; t += niv >= 2 ? 0.5 : 2) uit.push([t, w, t === d.van ? 102 : t % 1 === 0 ? 90 : 84, 0.72]); }
-    else if (sp === 'erf') uit = [[d.van, w, 100, 0.5]].concat(lang >= 3 ? [[d.van + Math.floor(lang / 2), this._bas(d.a.klassen[2] == null ? d.a.bas : d.a.klassen[2], w - 5), 88, 0.5]] : []).concat(niv >= 2 && this.maat % 4 === 3 && lang >= 4 ? [[d.van + 3.5, derde, 74, 0.5]] : []);
-    return uit ? uit.filter(function (e) { return e[0] < d.tot - 0.4; }) : ev;
+  // ---------- bas: [tel, noot, sterkte, hoe lang (deel van de tijd tot de volgende), doorgangsnoot] ----------
+  P._basboek = function (ev, d, w, kwint, niv, s, naar, nieuw) {
+    var fig = this._figuur('bas', niv), self = this; if (!fig) return ev;
+    var hoog = w + 12 <= 47 ? w + 12 : kwint, derde = this._bas(d.a.klassen[1], w + 3), laag = this._bas(d.a.klassen[2] == null ? d.a.bas : d.a.klassen[2], w - 5);
+    var l = binnen(fig, d, nieuw, 0.3, function () { return [{ t: d.van, w: '1', m: '!' }]; });
+    return l.map(function (x, k) {
+      var wat = nieuw && !k && !/[18]/.test(x.w) ? '1' : x.w, noot = w, lad = false;
+      if (wat === '3') noot = derde; else if (wat === '5') noot = kwint; else if (wat === '8') noot = hoog; else if (wat === 'n') noot = laag;
+      else if (wat === 't') { noot = [w + 2, w + 1].filter(function (y) { return self.ladder[y % 12]; })[0]; lad = noot != null; if (!lad) noot = derde; }
+      else if (wat === 'l') {
+        var kant = naar != null && naar > w ? -1 : 1, stap = naar != null && naar !== w && d.tot - x.t < 1.51 ? [2, 1].map(function (y) { return naar + kant * y; }).filter(function (y) { return y >= 28 && self.ladder[y % 12]; })[0] : null;
+        noot = stap == null ? kwint : stap; lad = stap != null;
+      }
+      return [x.t, noot, wat === 'x' ? 40 : (wat === '1' ? 92 : 86) + [-30, -15, 0, 10][dosis(x) + 2] + (niv - 2) * 4, wat === 'x' ? 0.3 : heeft(x, '.') ? 0.42 : heeft(x, '-') ? 0.65 : heeft(x, '_') ? 1 : 0, lad];
+    });
   };
 
-  // klanken die blijven duren (strijkers, pad, orgel, harmonium)
+  // ---------- klanken die blijven duren (strijkers, pad, orgel, harmonium) ----------
   P._laag = function (uit, s, niv, delen, adem, klank) {
-    var self = this, sp = this._spel('laag'), basis = (46 + niv * 7) * adem, zes = this.nummer.tellen === 6, dun = this._isDun();
-    function leg(d, a, van, lang, f, meer) { uit.push(Object.assign({ wie: 'keys', p: van, akk: a, vel: basis * f, lang: lang, eerste: van === 0, klank: klank }, meer)); }
-    delen.forEach(function (d) {
-      var L = d.tot - d.van, stap = zes ? 1.5 : 1, t;
-      if (sp === 'kwartet' && niv >= 3 && !dun && self.maat % 8 < 6) { for (t = d.van; t < d.tot - 0.01; t += stap) leg(d, d.a, t, stap * 0.6, t === d.van ? 1.08 : 0.92, { opnieuw: true, kort: true, adem: true }); return; }      // korte streken, elke tel
-      if (sp === 'kwartet') { leg(d, niv <= 1 ? dunner(d.a, [0, 2]) : d.a, d.van, L, 0.92); if (niv && !dun && !(self.idee && self.idee.solo) && self.zaad < 0.8) self._tegenlijn(uit, s, d, 'keys', klank, 58 + niv * 5); return; }
-      if (sp === 'mist') {
-        leg(d, niv <= 1 ? dunner(d.a, [0, 2]) : d.a, d.van, L, self.maat % 4 < 2 ? 0.86 : 1.06);
-        if (self.maat % 4 === 2 && d.van === 0 && L >= 2) uit.push({ wie: 'solo', op: 'keys', p: 1, noot: dichtst(d.a.klassen, 79), glij: 0, klank: klank, lang: L, vel: 52 + niv * 4 });
-        return;
-      }
-      if (sp === 'bourdon') { leg(d, niv >= 3 ? d.a : dunner(d.a, [0, 2]), d.van, d.tot > self.lengte - 0.01 && self.maat % 2 === 1 ? Math.max(0.5, L - 0.75) : L, self.maat % 2 ? 0.9 : 1.04, { opnieuw: self.maat % 2 === 0 && d.van === 0, adem: self.maat % 2 === 1 && d.tot > self.lengte - 0.01 }); return; }      // de blaasbalg ademt om de twee maten
-      if (sp === 'muur') { leg(d, d.a, d.van, L, 1.12); if (niv >= 2 && !dun && L >= 2) uit.push({ wie: 'solo', op: 'keys', p: d.van, noot: dichtst(d.a.klassen, 74), glij: 0, klank: klank, lang: L, vel: 64 + niv * 6 }); return; }
-      if (sp === 'pomp') { leg(d, dunner(d.a, [0, 2]), d.van, zes ? 1.5 : 1, 0.9, { opnieuw: true, kort: true }); for (t = d.van + 1; t < d.tot - 0.01; t += zes ? 3 : 2) leg(d, d.a, t, 0.7, niv >= 2 ? 1.12 : 0.9, { opnieuw: true, kort: true }); return; }
-      if (sp === 'duwen' && niv >= 2 && !dun) {
-        leg(d, d.a, d.van, L, 1, { opnieuw: self.maat % 2 === 0 && d.van === 0 });
-        (niv >= 3 ? [1.5, 3] : [2.5]).forEach(function (x) { if (!zes && x > d.van + 0.4 && x < d.tot - 0.3) leg(d, d.a, x, d.tot - x, 1.12, { opnieuw: true, kort: true }); });
-        return;
-      }
-      leg(d, sp === 'duwen' ? dunner(d.a, [0, 2]) : d.a, d.van, L, 1);
+    var self = this, basis = (46 + niv * 7) * adem, dun = this._isDun(), stil = dun || this.idee && this.idee.solo, fig = dun ? null : this._figuur('laag', niv), rust = fig && fig.b.rust;
+    function leg(a, van, lang, f, meer) { uit.push(Object.assign({ wie: 'keys', p: self._stap(van * self.nummer.stappen / self.nummer.tellen), akk: a, vel: basis * f, lang: lang, eerste: van === 0, klank: klank }, meer)); }
+    delen.forEach(function (d, i) {
+      if (!fig) { leg(d.a, d.van, d.tot - d.van, 1); return; }
+      var hele = fig.l.filter(function (x) { return /[asc]/.test(x.w); }), nieuw = self._nieuwAkkoord(s, delen, i), l = hele.filter(function (x) { return x.t >= d.van - 0.01 && x.t < d.tot - 0.01; }), stem = 0;
+      if ((nieuw || !hele.length) && !l.some(function (x) { return x.t - d.van < 0.51; })) { var v = hele.filter(function (x) { return x.t < d.van; }).pop() || hele[0]; l.unshift({ t: d.van, w: v ? v.w : 's', m: v && heeft(v, '.') ? '.' : '_' }); }
+      l.forEach(function (x, k) {
+        var tot = straks(l, k, d.tot), kort = heeft(x, '.'), los = heeft(x, '-'), a = x.w === 's' ? dunner(d.a, [0, 2]) : x.w === 'c' ? dunner(d.a, [1, 2]) : d.a;
+        leg(a, x.t, kort ? Math.min(0.6, (tot - x.t) * 0.7) : los ? Math.max(0.5, tot - x.t - 0.75) : tot - x.t, 1 + dosis(x) * (rust ? 0.14 : 0.1), kort ? { opnieuw: true, kort: true, adem: true } : los ? { adem: true } : heeft(x, '^') ? { opnieuw: true } : null);
+      });
+      if (!stil) fig.l.forEach(function (x) {
+        if (x.t < d.van - 0.01 || x.t > d.tot - 0.01) return;
+        if (x.w === 'h') uit.push({ wie: 'solo', op: 'keys', p: x.t, noot: dichtst(d.a.klassen, [79, 76, 74, 77][(stem++ + self.maat) % 4]), glij: 0, klank: klank, lang: straks(fig.l.filter(function (y) { return y.w === 'h'; }).concat([{ t: d.tot }]), 0, d.tot) > x.t ? Math.max(0.5, d.tot - x.t) : 1, vel: 54 + niv * 5 + dosis(x) * 7 });
+        else if (x.w === 'l' && x.t === d.van) self._tegenlijn(uit, s, d, 'keys', klank, 57 + niv * 5 + dosis(x) * 7);
+      });
     });
   };
   function dichtst(klassen, bij) { var b = bij, m = 99; for (var x = bij - 7; x <= bij + 5; x++) if (klassen.indexOf(((x % 12) + 12) % 12) >= 0 && Math.abs(x - bij) < m) { m = Math.abs(x - bij); b = x; } return b; }
@@ -6957,82 +7352,51 @@ function bandSync(){
     });
   };
 
-  // de lap steel; false = gewoon spelen
+  // ---------- de lap steel; false = gewoon spelen ----------
   P._steelboek = function (uit, s, niv, d, vel, stoel, nieuw) {
-    var sp = this._spel('steel'), lang = d.tot - d.van, x = this.toeval(), self = this;
-    function doe(p, hoe, l, f, a) { uit.push({ wie: 'steel', op: stoel, p: p, na: 0.01 + self.toeval() * 0.02, akk: a || d.a, vel: vel * f, lang: l, eerste: true, hoe: hoe }); }
-    if (sp === 'lijn') { this._tegenlijn(uit, s, d, 'steel', 'lapsteel', vel * 1.1); return true; }
-    if (sp === 'nacht') {
-      if (nieuw || this.maat % 2 === 0) doe(d.van, 'zwel', lang * 1.7, 1.05);
-      if (lang >= 4 && this.maat % 4 === 3) doe(d.van + 2, 'boven', lang, 0.8);
-      return true;
+    var fig = this._figuur('steel', niv), self = this; if (!fig) return false;
+    var l = fig.l.filter(function (x) { return x.t >= d.van - 0.01 && x.t < d.tot - 0.01; });
+    if (nieuw && !l.some(function (x) { return x.t - d.van < 0.51; })) {
+      if (!fig.b.rust && d.van > 0) l.unshift({ t: d.van, w: 'g', m: ',' });
+      else if (this.staaf) uit.push({ wie: 'steel', op: stoel, p: d.van, akk: null });                                                              // nieuw akkoord en hij speelt niet: dan ook niet blijven hangen
     }
-    if (sp === 'enkel') {
-      if (this.maat % 2 === 0 && d.van === 0) doe(d.van, 'glij', Math.max(2, lang * 1.2), 0.84, dunner(d.a, [0, 1]));
-      else if (this.maat % 2 && nieuw && this.staaf) uit.push({ wie: 'steel', op: stoel, p: d.van, akk: null });      // nieuw akkoord en hij speelt niet: dan ook niet blijven hangen
-      return true;
-    }
-    if (sp === 'slide') {                                  // een gezongen antwoord op het einde van elke twee maten, anders een lang akkoord
-      if (this.maat % 2 === 1) { this._tegenlijn(uit, s, d, 'steel', 'lapsteel', vel * 1.2); return true; }
-      if (nieuw) doe(d.van, 'glij', lang, 0.8); return true;
-    }
-    if (sp === 'licks') {
-      doe(d.van, 'glij', Math.min(lang, 1.6), 1.05);
-      if (lang >= 2 && (this.maat % 2 === 1 || lang < 4)) { doe(d.tot - 1, 'boven', 0.5, 0.98); doe(d.tot - 0.5, 'boven', 0.5, 0.86); }
-      else if (lang >= 4 && x > 0.4) doe(d.van + 2.5, 'boven', 1.2, 0.9);
-      return true;
-    }
-    return false;
+    l.forEach(function (x, k) {
+      if (x.w === 'l') { self._tegenlijn(uit, s, x.t > d.van + 0.01 ? { van: x.t, tot: d.tot, a: d.a } : d, 'steel', 'lapsteel', vel * (1.12 + dosis(x) * 0.12)); return; }
+      var tot = straks(l, k, d.tot), lang = heeft(x, '-') ? Math.min(1.2, tot - x.t) : heeft(x, '_') ? (tot - x.t) * 1.5 : tot - x.t;
+      uit.push({ wie: 'steel', op: stoel, p: x.t, na: 0.01 + self.toeval() * 0.02, akk: x.w === 'e' ? dunner(d.a, [0, 1]) : d.a, vel: vel * (1 + dosis(x) * 0.13), lang: lang, eerste: true, hoe: x.w === 'b' ? 'boven' : x.w === 'z' ? 'zwel' : 'glij' });
+    });
+    return true;
   };
 
-  // de tweede gitaar; false = gewoon spelen
-  P._gitaarboek = function (uit, d, g, niv, plek) {
-    var sp = this._spel('gitaar'), self = this, lang = d.tot - d.van, n = this.nummer, e, i, vier = n.noemer === 4;
-    function een(t, w, v, l, kort) { if (t < d.tot - 0.01) uit.push({ wie: 'gitaar', p: plek(t), na: self.toeval() * 0.012, noot: g[w], snaar: w, vel: v + (self.toeval() - 0.5) * 8, lang: l, kort: !!kort }); }
-    if (sp === 'lang') {
-      een(d.van, 1, 66 + niv * 4, lang); een(d.van, 3, 70 + niv * 4, lang);
-      if (lang >= 4 && this.maat % 2 === 1) een(d.van + 2.5, 2, 58 + niv * 3, lang - 2.5);
-      return true;
-    }
-    if (sp === 'vingers') {
-      een(d.van, 0, 62 + niv * 4, lang); een(d.van + (vier ? 1.5 : 1), [2, 3][this.maat % 2], 52 + niv * 4, lang - 1.5);
-      if (niv >= 2 || this.maat % 2) een(d.van + (vier ? 3 : 2), 1, 48 + niv * 4, lang - 2);
-      return true;
-    }
-    if (sp === 'gebroken') {
-      if (niv >= 3 && vier && n.tellen === 4) {
-        this._slag(uit, d.van, g, 80, Math.min(lang, 0.9), false);
-        [1, 3].forEach(function (t) { if (t > d.van + 0.01 && t < d.tot - 0.01) for (i = 1; i < 4; i++) een(t, i, 82, 0.3, true); });
-      } else for (e = d.van, i = 0; e < d.tot - 0.01; e += vier ? 0.5 : 1, i++) een(e, [0, 1, 2, 3, 2, 1, 2, 1][i % 8], 58 + niv * 5 + (i ? 0 : 8), d.tot - e);
-      return true;
-    }
-    if (sp === 'open') {                                   // hele akkoorden die mogen uitklinken
-      var op = niv >= 3 && lang >= 4 && vier ? [0, 1, 2, 3] : lang >= 3 && niv >= 2 ? [0, Math.floor(lang / 2)] : [0];
-      op.forEach(function (x, k) { self._slag(uit, plek(d.van + x), g, 84 - (x % 2 ? 12 : k ? 6 : 0) + niv * 2, (k + 1 < op.length ? op[k + 1] : lang) - x, false); });
-      return true;
-    }
-    if (sp === 'muur' || sp === 'gelaagd') {                // muur: alles in achtsten naar beneden · gelaagd: het open slagpatroon van een akoestische, met een tweede gitaar er vlak achter
-      var P8 = sp === 'muur' ? [[0, 88, 0], [0.5, 60, 0], [1, 76, 0], [1.5, 60, 0], [2, 84, 0], [2.5, 60, 0], [3, 78, 0], [3.5, 62, 0]] : niv >= 2 ? [[0, 88, 0], [1, 74, 0], [1.5, 62, 1], [2.5, 66, 1], [3, 78, 0], [3.5, 62, 1]] : [[0, 80, 0], [1, 60, 0], [2, 70, 0], [2.5, 54, 1], [3, 60, 0]];
-      if (!vier) P8 = [0, 1, 2, 3, 4, 5].map(function (x) { return [x, x % 3 ? 62 : 86, 0]; });
-      var m8 = P8.filter(function (x) { return x[0] > d.van + 0.01 && x[0] < d.tot - 0.01; }); m8.unshift([d.van, 88, 0]);
-      m8.forEach(function (x, k) {
-        var eind = (k + 1 < m8.length ? m8[k + 1][0] : d.tot) - x[0]; self._slag(uit, plek(x[0]), g, x[1] - (niv <= 1 ? 16 : 0), eind, !!x[2]);
-        if (sp === 'gelaagd' && niv >= 2 && !x[2]) g.slice(1).forEach(function (nt, j) { uit.push({ wie: 'gitaar', p: plek(x[0]), na: 0.024 + j * 0.008 + self.toeval() * 0.008, noot: nt, snaar: 'b' + j, vel: x[1] - 14, lang: eind }); });
-      });
-      return true;
-    }
-    if (sp === 'erf') {                                    // hoekige stekels tegen de tel in
-      (vier ? [[0, 0, 80], [0.5, 2, 58], [1.5, 3, 78], [2.5, 1, 68], [3, 2, 74]] : [[0, 0, 80], [2, 2, 64], [3, 3, 76], [5, 1, 64]]).forEach(function (x, k) { if (x[0] >= d.van - 0.01 && (niv >= 2 || k % 2 === self.maat % 2 || !k)) een(x[0], x[1], x[2] + niv * 3, 0.4, true); });
-      if (d.van > 0) een(d.van, 0, 80, 0.4, true);
-      return true;
-    }
-    if (sp === 'slag' && niv >= 2) {
-      var l = n.tellen === 3 ? [[1, 74, 0], [1.5, 60, 1], [2, 82, 0]] : !vier ? [[2, 62, 1], [3, 84, 0], [5, 64, 1]] : niv >= 3 ? [[1, 84, 0], [1.5, 66, 1], [2.5, 76, 1], [3, 88, 0], [3.5, 66, 1]] : [[1.5, 66, 1], [2, 80, 0], [3, 72, 0], [3.5, 58, 1]];
-      l = [[d.van, 92, 0]].concat(l.filter(function (x) { return x[0] > d.van + 0.01 && x[0] < d.tot - 0.01; }));
-      l.forEach(function (x, k) { self._slag(uit, plek(x[0]), g, x[1], (k + 1 < l.length ? l[k + 1][0] : d.tot) - x[0], !!x[2]); });
-      return true;
-    }
-    return false;
+  // ---------- de tweede gitaar; false = gewoon spelen ----------
+  P._gitaarboek = function (uit, d, g, niv, plek, s, nieuw) {
+    var fig = this._figuur('gitaar', niv), self = this; if (!fig) return false;
+    var n = this.nummer, zestiende = n.noemer === 4 ? 0.25 : 0.5, eerste = fig.l.filter(function (x) { return x.w !== 'x'; })[0];
+    var l = binnen(fig, d, nieuw, d.van ? 0.3 : 1.01, function () { return [{ t: d.van, w: eerste && !/[tfhH]/.test(eerste.w) ? eerste.w : 'q', m: eerste ? eerste.m.replace(/[,']/g, '') : '' }]; });
+    function toon(t, noot, snaar, v, lang, kort, na, lad) { var x = { wie: 'gitaar', p: plek(t), na: (na || 0) + self.toeval() * 0.01, noot: noot, snaar: snaar, vel: Math.max(16, v + (self.toeval() - 0.5) * 7), lang: Math.max(0.08, lang), kort: !!kort }; if (lad) x.lad = true; uit.push(x); }
+    l.forEach(function (x, k) {
+      var kort = heeft(x, '.'), los = heeft(x, '-'), tot = straks(l, k, d.tot), v = [-24, -12, 0, 12][dosis(x) + 2], heel = /[DUdkrx]/.test(x.w), i, vanaf = uit.length;
+      var lang = kort ? 0.35 : los ? Math.min(0.42, tot - x.t) : heeft(x, '_') || (fig.b.klinkt && !heel) ? d.tot - x.t : tot - x.t; v += heel ? 71 + niv * 3 : 61 + niv * 4;
+      if (x.w === 'D' || x.w === 'U') {
+        self._slag(uit, plek(x.t), g, v, lang, x.w === 'U'); for (i = vanaf; i < uit.length; i++) if (kort) uit[i].kort = true;
+        if (fig.b.dubbel && niv >= 2 && x.w === 'D' && !kort && dosis(x) >= 0) g.slice(1).forEach(function (nt, j) { uit.push({ wie: 'gitaar', p: plek(x.t), na: 0.024 + j * 0.008 + self.toeval() * 0.008, noot: nt, snaar: 'b' + j, vel: v - 14, lang: lang }); });
+      } else if (x.w === 'x') [1, 2, 3].forEach(function (j) { toon(x.t, g[j], j, 46 + v * 0.1, 0.12, true, j * 0.006); });
+      else if (x.w === 'd') [1, 2, 3].forEach(function (j) { toon(x.t, g[j], j, v - 3, lang, kort, j * 0.011); });
+      else if (x.w === 'k') [0, 1, 2, 3].forEach(function (j) { toon(x.t, g[j], j, v - 4, lang, kort); });
+      else if (x.w === 'r') [0, 1, 2, 3].forEach(function (j) { toon(x.t, g[j], j, v - 8 + j * 2, lang, kort, j * 0.05); });
+      else if (x.w === 'p') [2, 3].forEach(function (j) { toon(x.t, g[j], j, v, lang, kort, (j - 2) * 0.006); });
+      else if (x.w === 'q') [1, 2].forEach(function (j) { toon(x.t, g[j], j, v, lang, kort, (j - 1) * 0.006); });
+      else if (x.w === 'T') [0, 3].forEach(function (j) { toon(x.t, g[j], j, v, lang, kort, j * 0.003); });
+      else if (x.w === '4') toon(x.t, g.laag || g[0], g.laag ? 4 : 0, v + 6, lang, kort);
+      else if (x.w === 'f') toon(x.t, Math.min(93, g[3] + 12), 'f', v - 16, d.tot - x.t);
+      else if (x.w === 't') for (var e = x.t, einde = Math.min(tot, x.t + 2); e < einde - 0.01; e += zestiende) toon(e, g[3], 3, v - 16 + 12 * (e - x.t) / 2, zestiende);
+      else if (x.w === 'h' || x.w === 'H') {
+        var sn = x.w === 'h' ? 2 : 3, voor = [2, 1].map(function (y) { return g[sn] - y; }).filter(function (y) { return self.ladder[y % 12] && d.a.klassen.indexOf(y % 12) < 0; })[0];
+        if (voor != null) toon(x.t, voor, sn, v, zestiende, kort, 0, true);
+        toon(voor == null ? x.t : x.t + zestiende, g[sn], sn, v - 5, Math.max(0.25, lang - zestiende), kort);
+      } else toon(x.t, g[+x.w], +x.w, v, lang, kort);
+    });
+    return true;
   };
 
   // ---------- improviseren ----------
@@ -7082,9 +7446,13 @@ function bandSync(){
     var self = this, n = this.nummer, st = s.stijl_nu, vier = n.noemer === 4, vorige = this.greepNu;
     var plek = function (e) { return self._stap(e * n.stappen / n.tellen); }, rustig = niv <= 1 || st === 'dromerig' || st === 'brushes';
     var stap = vier ? (rustig && this.tempo > 112 ? 1 : 0.5) : 1, volgorde = [[0, 1, 2, 3, 2, 3, 1, 2], [0, 2, 1, 3, 2, 1, 3, 1], [0, 3, 2, 1, 2, 3, 2, 1], [0, 2, 3, 2, 1, 2, 3, 2]][(this.sec + (this.vrij ? (this.keer[s.soort] || 0) + this.ronde : 0)) % (this.vrij ? 4 : 2)];
-    delen.forEach(function (d) {
+    if (this._gril('samen', 0, 4) && this.basMaat == null) {                     // samen één lijn: de gitaar een octaaf boven de bas
+      uit.filter(function (x) { return x.wie === 'bas'; }).forEach(function (x) { var nt = x.noot + 12; while (nt < 45) nt += 12; uit.push({ wie: 'gitaar', p: x.p, na: 0.004 + self.toeval() * 0.006, noot: nt, snaar: 'duim', vel: Math.min(108, x.vel * 0.92), lang: x.lang, lad: x.lad }); });
+      delen.forEach(function (d) { vorige = hand(d.a.klassen, vorige); }); this.greepNu = vorige; return;
+    }
+    delen.forEach(function (d, di) {
       var g = vorige = hand(d.a.klassen, vorige), lang = d.tot - d.van, e, i;
-      if (self._gitaarboek(uit, d, g, niv, plek)) return;
+      if (self._gitaarboek(uit, d, g, niv, plek, s, self._nieuwAkkoord(s, delen, di))) return;
       if (st === 'jachtig' && niv >= 2) {                  // gedempt meetikken, met één open slag per akkoord
         self._slag(uit, d.van, g, 68 + niv * 5, Math.min(lang, 1.5), false);
         for (e = Math.ceil(d.van + 1); e < d.tot - 0.01; e += vier ? 0.5 : 1) uit.push({ wie: 'gitaar', p: plek(e), noot: g[e % 1 ? 2 : 1], snaar: e % 1 ? 2 : 1, vel: e % 1 ? 56 : 68, lang: 0.4, kort: true });
@@ -7481,7 +7849,7 @@ function bandSync(){
     return { maat: m, tel: Math.min(m.lengte - 0.001, (nu - m.t) / (60 / m.tempo * (this.nummer.noemer === 4 ? 1 : 0.5))) };
   };
 
-  window.Begeleiding = { Band: Band, akkoord: akkoord, akkoordenVan: akkoordenVan, delenVan: delenVan, klinkt: klinkt, staart: staart, koppelBas: koppelBas, basDekking: basDekking, rek: rek };
+  window.Begeleiding = { Band: Band, akkoord: akkoord, akkoordenVan: akkoordenVan, delenVan: delenVan, klinkt: klinkt, staart: staart, koppelBas: koppelBas, basDekking: basDekking, rek: rek, voelt: voelt };
 })();
 
 // ---------- de maatbalken, ook letterlijk dezelfde (maatbalken.js) ----------
@@ -7524,6 +7892,10 @@ window.Maatbalken = (function () {
     }
     return v.join(' ');
   }
+  // "D7 D7 G G" is D7, G: de akkoorden van een maat na elkaar
+  function los(m) { return String(m || '').split(/\s+/).filter(function (a, i, l) { return a && a !== l[i - 1]; }); }
+  function teSplitsen(s, a, b) { var l = []; for (var k = a; k <= b; k++) if (s.maten - k >= 1 && los(maatVan(s, k)).length > 1) l.push(k); return l; }
+  function gelijkStuk(x, s, a, b) { if (x.maten !== s.maten) return false; for (var k = a; k <= b; k++) if (maatVan(x, k) !== maatVan(s, k)) return false; return true; }
   function gebruikt(n) { var g = {}, l = []; n.secties.forEach(function (s) { (s.akkoorden || []).forEach(function (m) { String(m || '').split(/\s+/).forEach(function (a) { if (a) { if (!g[a]) l.push(a); g[a] = (g[a] || 0) + 1; } }); }); }); return l.sort(function (a, b) { return g[b] - g[a]; }); }
 
   /* opties: tik(sec) = daarheen springen; verbeter(d) -> belofte op het nieuwe nummer (ontbreekt: enkel kijken); bron() = de knop "waar komt dit vandaan" */
@@ -7614,6 +7986,16 @@ window.Maatbalken = (function () {
         (heel ? n.secties.length > 1 : s.maten > M) ? el('button', { type: 'button', tekst: 'Knip', klik: function () { neem(); haalWeg('Geknipt: ' + klembord.naam + '. Tik waar het achter moet komen.'); } }) : null,
         klembord && klembord.van === n.id ? el('button', { type: 'button', klasse: 'goed', tekst: 'Plak ' + klembord.naam + (klembord.heel ? ' na ' + s.naam : ' hierna'), klik: function () { var k = klembord; stuur({ doe: 'plak', heel: k.heel, wat: k.wat, ook: false, maat: heel ? Math.ceil(s.maten) - 1 : tot }, 'Geplakt: ' + k.naam + '.'); } }) : null,
         meer && (heel ? n.secties.length > 1 : s.maten > M) ? el('button', { type: 'button', tekst: 'Weg', 'aria-label': 'Weg: ' + wat, klik: function () { haalWeg('Weg: ' + wat + '.'); } }) : null]));
+      var va = heel ? 0 : o.maat, vb = heel ? Math.ceil(s.maten) - 1 : tot, sp = teSplitsen(s, va, vb);
+      if (sp.length) {      // |A D| wordt |A| |D|
+        var vbd = los(maatVan(s, sp[0])), mee = n.secties.filter(function (x, i) { return i !== o.sec && x.naam.toLowerCase() === s.naam.toLowerCase() && gelijkStuk(x, s, va, vb); }).length;
+        if (meer && mee) { var sk = el('input', { type: 'checkbox' }); sk.checked = o.ook; sk.addEventListener('change', function () { o.ook = sk.checked; }); blad.appendChild(el('label', { klasse: 'mb-ook' }, [sk, 'Uit elkaar halen: ook in ' + (mee === 1 ? 'het andere deel ' : 'de ' + mee + ' andere delen ') + s.naam])); }
+        blad.appendChild(el('div', { klasse: 'mb-doen mb-los' }, [el('button', { type: 'button', 'aria-label': 'Haal uit elkaar: elk akkoord een eigen maat, in ' + wat, klik: function () {
+          var d = heel ? { doe: 'splits', heel: true } : M > 1 ? { doe: 'splits', tot: tot } : { doe: 'splits' }; if (!mee) d.ook = false;
+          var ookN = o.ook && mee; o.tot = null; o.wijst = false;
+          stuur(d, 'Uit elkaar: ' + (sp.length === 1 ? '1 maat' : sp.length + ' maten') + (ookN ? ', ook in ' + mee + (mee === 1 ? ' ander deel' : ' andere delen') : '') + '. Elk akkoord heeft nu zijn eigen maat.');
+        } }, ['Uit elkaar ', el('span', { klasse: 'mb-vb', tekst: '|' + vbd.join(' ') + '| → |' + vbd.join('| |') + '|' }), sp.length > 1 ? el('small', { tekst: ' ' + sp.length + ' maten' }) : null])]));
+      }
       if (!meer) blad.appendChild(el('div', { klasse: 'mb-doen' }, [vraag ? el('button', { type: 'button', klasse: 'goed', tekst: 'Klopt zo', klik: function () { stuur({ doe: 'klopt' }); } }) : null,
         v.length === T ? el('button', { type: 'button', tekst: 'Halve tellen', klik: function () { o.fijn = true; o.tel *= 2; tekenBlad(); } }) : null,
         el('button', { type: 'button', tekst: 'Maat erbij', klik: function () { stuur({ doe: 'erbij', ook: false }); } }), s.maten > 1 ? el('button', { type: 'button', tekst: 'Maat weg', klik: function () { stuur({ doe: 'weg', ook: false }); } }) : null]));
@@ -7654,12 +8036,27 @@ window.Maatbalken = (function () {
     Array.prototype.splice.apply(s.akkoorden, [k + 1, 0].concat(w.akkoorden)); Array.prototype.splice.apply(s.maat_van, [k + 1, 0].concat(w.maat_van));
     s.maten += n; s.twijfel = s.twijfel.map(function (t) { return t > k ? t + n : t; }); s.geschat = false;
   }
+  function splits(x, a, b) {
+    for (var j = b; j >= a; j--) {
+      var l = los(x.akkoorden[j]), m = l.length - 1; if (m < 1 || x.maten - j < 1) continue;
+      if (x.maten + m > 128) throw new Error('Een deel telt hoogstens 128 maten.');
+      Array.prototype.splice.apply(x.akkoorden, [j, 1].concat(l)); Array.prototype.splice.apply(x.maat_van, [j + 1, 0].concat(l.slice(1).map(function () { return null; })));
+      x.maten += m; x.twijfel = x.twijfel.filter(function (t) { return t !== j; }).map(function (t) { return t > j ? t + m : t; });
+    }
+    x.geschat = false;
+  }
   // dezelfde regels als repetitie.verbeter in de Studio, voor een toestel dat het zelf moet doen (test/pas.py vergelijkt ze)
   function pas(n, d) {
     var secties = n.secties.map(function (s) { var l = [], a = s.akkoorden || [], m = Math.ceil(s.maten); for (var k = 0; k < m; k++) l.push(a.length ? a[k % a.length] : ''); return Object.assign({}, s, { akkoorden: l, twijfel: (s.twijfel || []).slice(), maat_van: maatHerkomst(s) }); });
     var s = secties[d.sec], k = d.maat, wat = d.doe || 'zet'; if (!s || !(k >= 0 && k < s.akkoorden.length)) throw new Error('Die maat is er niet meer.');
     if (wat === 'plak' || wat === 'weg' && (d.heel || d.tot != null)) { knip(secties, d.sec, k, d); return { secties: secties, ook: 0 }; }
     var oud = s.akkoorden[k], doelen = [s];
+    if (wat === 'splits') {
+      var a = d.heel ? 0 : k, b = d.heel ? s.akkoorden.length - 1 : d.tot != null ? d.tot : k; if (!(b >= a && b < s.akkoorden.length)) throw new Error('Die maten zijn er niet meer.');
+      if (!teSplitsen(s, a, b).length) throw new Error('Daar staat al één akkoord per maat.');
+      if (d.ook) doelen = doelen.concat(secties.filter(function (x) { return x !== s && x.naam.toLowerCase() === s.naam.toLowerCase() && gelijkStuk(x, s, a, b); }));
+      doelen.forEach(function (x) { splits(x, a, b); }); return { secties: secties, ook: doelen.length - 1 };
+    }
     if (d.ook) doelen = doelen.concat(secties.filter(function (x) { return x !== s && x.naam.toLowerCase() === s.naam.toLowerCase() && k < x.akkoorden.length && x.akkoorden[k] === oud && (wat === 'zet' || wat === 'klopt' || x.maten === s.maten); }));
     doelen.forEach(function (x) {
       if (wat === 'zet' || wat === 'klopt') { if (wat === 'zet') x.akkoorden[k] = String(d.akkoorden || '').split(/\s+/).filter(Boolean).join(' '); x.twijfel = x.twijfel.filter(function (t) { return t !== k; }); }
@@ -7888,7 +8285,7 @@ function kamerLaad(id){
 function kProducer(){   // wie zit er aan de knoppen? de band speelt door en wisselt zodra de klanken er zijn
   var nu = kWie(kamer.id);
   if (kamer.opn) return toast('Stop eerst je opname');
-  openVel('Wie zit er aan de knoppen?', [el('p', { klasse: 'zacht', tekst: ROL === 'band' ? 'Elke producer laat de band anders spelen, ook de baslijn. De akkoorden en de vorm blijven.' : 'De producer bepaalt hoe de band dit nummer speelt. De akkoorden en de vorm blijven.' }), kBasKeuze()].filter(Boolean).concat(kProducers().map(function(p){
+  openVel('Wie zit er aan de knoppen?', [el('p', { klasse: 'zacht', tekst: ROL === 'band' ? 'Elke producer laat de band anders spelen, ook de baslijn. De akkoorden en de vorm blijven.' : 'De producer bepaalt hoe de band dit nummer speelt. De akkoorden en de vorm blijven.' }), Begeleiding.voelt(kMet(kamer.id)) ? el('p', { klasse: 'zacht', tekst: Begeleiding.voelt(kMet(kamer.id)) }) : null, kBasKeuze()].filter(Boolean).concat(kProducers().map(function(p){
     var keuze = el('button', { klasse: 'd-rijknop k-prodkeuze' + (p.id === nu ? ' nu' : ''), 'aria-pressed': p.id === nu, onclick: function(){ sluitVel(); kKiesProducer(p.id); } }, [el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: p.naam }), p.kort ? el('span', { klasse: 'zacht klein', tekst: p.kort }) : null, p.id === nu && p.rollen && p.rollen.Versterker ? el('span', { klasse: 'zacht klein', tekst: 'Gitaar: ' + p.rollen.Versterker }) : null])]);
     return p.bekend ? wieIsDit(p, keuze) : keuze;
   })));
