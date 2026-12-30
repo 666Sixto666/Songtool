@@ -1738,6 +1738,15 @@ body.bandmodus.blad-modus .balk{ position:static; transform:none; left:auto; rig
 .sl-rij .menu-item{ flex:1; min-width:0; border-bottom:none; }
 .sl-plus,.sl-rij > .plat,.sl-nr > .plat{ min-width:44px; min-height:44px; padding:0; flex:none; }
 .sl-lijst{ margin:8px 0 14px; }
+.vg-lijst{ margin:6px 0 14px; padding-left:22px; }
+.vg-lijst li{ margin:6px 0; }
+.vg-knop{ min-width:40px; min-height:44px; flex:none; padding:0 6px; opacity:.45; }
+.vg-knop.aan{ opacity:1; color:var(--accent); font-weight:700; }
+.vg-blok{ margin:12px 0 4px; }
+.vg-blok span{ display:block; }
+.vg-nr{ padding:3px 0 3px 8px; }
+.vg-nieuw{ color:var(--accent); font-weight:600; }
+.vg-bron summary{ min-height:44px; display:flex; align-items:center; cursor:pointer; }
 .sl-nr{ display:flex; align-items:center; gap:6px; width:100%; min-height:54px; padding:4px 6px; text-align:left; border-bottom:1px solid var(--line); }
 .sl-nr .d-groei{ flex:1; min-width:0; }
 .sl-nr .d-groei > span{ display:block; }
@@ -2445,7 +2454,7 @@ function toonHulp(){
     '<p><b>Op de iPhone:</b> tik in de tekst waar het akkoord moet komen, en dan op een akkoord in de balk (of typ het in "+ akkoord" en tik op Gereed). "{ } Sectie" zet een sectie aan het begin van de regel.</p>' +
     '<p><b>Op de laptop:</b> rechtsklik in de tekst om een akkoord op die plek te zetten.</p>' +
     '<p><b>Weergave:</b> de knop Blad rechtsboven (op een smalle telefoon onder ⋯) wisselt tussen bewerken en weergave. In de weergave kun je transponeren, de letters groter maken en laten scrollen om mee te spelen.</p>' +
-    '<p><b>Live:</b> tegel "Live" op het startscherm. Daar maak je setlists met nummers uit al je albums (je albums veranderen niet), of je speelt een heel album. Met <b>Repeteren</b> speelt de band mee met die setlist. Tijdens het spelen: veeg of tik ‹ › (of gebruik een bladomslagpedaal: past het blad niet op het scherm, dan bladert het eerst naar beneden), het scherm blijft aan. Onderaan het blad staat wat er volgt. Tik op de titel voor de lijst, transponeren en de duur van de set.</p>' +
+    '<p><b>Live:</b> tegel "Live" op het startscherm. Daar maak je setlists met nummers uit al je albums (je albums veranderen niet), of je speelt een heel album. Bij een setlist of album vind je <b>Volgorde-tips</b>. Met <b>Repeteren</b> speelt de band mee met die setlist. Tijdens het spelen: veeg of tik ‹ › (of gebruik een bladomslagpedaal: past het blad niet op het scherm, dan bladert het eerst naar beneden), het scherm blijft aan. Onderaan het blad staat wat er volgt. Tik op de titel voor de lijst, transponeren en de duur van de set.</p>' +
     '<p><b>Covers:</b> tegel "Covers" op het startscherm. Plak de tekst met akkoorden zoals je ze op een site vindt; de app zet ze om. Met een capo speelt Repetitie in de juiste toon mee. Covers staan apart van je eigen nummers.</p>' +
     '<p><b>Schrijven in vier stappen:</b> Tekst · Vorm en akkoorden · Melodie (eerst het idee van begin tot einde, per sectie als je wil) · Klaar (tempo, feel, toonaard en vastzetten).</p>' +
     '<p><b>Voice memo:</b> tik in Ideeën op 🎙 en zing, speel of spreek je idee in (of kies een bestand uit Dictafoon). De laptop zet het om: woorden, toonaard, akkoorden als er een instrument meespeelt, de melodie als je alleen zingt, en een blad met de akkoorden boven de woorden. Met − ½ / + ½ transponeer je het.</p>' +
@@ -2529,6 +2538,7 @@ function albumMenu(a){
     menuItem('✎', 'Hernoemen', null, function(){ var n = prompt('Naam van het album', a.name); if (n && n.trim()) { a.name = n.trim(); a.updated = stempel(a.updated); gewijzigd(); renderLib(); toonKop(); } }),
     menuItem('▶', 'Live spelen', 'Het hele album op volgorde, scherm blijft aan', function(){ startLive(a); }),
     a.songIds.length ? menuItem('☰', 'Setlist van dit album maken', 'Je album zelf verandert niet', function(){ nieuweSetlist(a.name, a.songIds.slice()); }) : null,
+    a.songIds.length > 2 ? menuItem('⇅', 'Volgorde-tips', 'Voorstel volgens de formule', function(){ volgordeVel('album', a.id); }) : null,
     menuItem('▤', 'Album afdrukken / PDF', 'Alle nummers in tracklistvolgorde', function(){ drukAf(a.songIds.map(function(id){ return db.songs[id]; }).filter(Boolean)); }),
     menuItem('♪', a.band ? 'Niet meer delen met de band' : 'Delen met de band', a.band ? 'Je band ziet dit album nu (alleen lezen)' : 'Tekst, akkoorden, maten en de mix voor je bandleden (alleen lezen)', function(){
       a.band = !a.band; a.updated = stempel(a.updated); gewijzigd(); renderLib(); toast(a.band ? 'Gedeeld met de band' : 'Niet meer gedeeld'); }),
@@ -3526,7 +3536,7 @@ $('bestandJson').addEventListener('change', function(e){
 // ---------- samenvoegen (zelfde nummer op twee toestellen gewijzigd) ----------
 function normaliseer(d){
   d = JSON.parse(JSON.stringify(d));
-  d.albums = (d.albums || []).map(function(a){ return { id: a.id, name: a.name, songIds: a.songIds || [], updated: a.updated || 0, band: !!a.band }; });
+  d.albums = (d.albums || []).map(function(a){ return { id: a.id, name: a.name, songIds: a.songIds || [], updated: a.updated || 0, band: !!a.band, vast: a.vast || [] }; });
   d.bandleden = d.bandleden || [];
   d.setlists = schoneSets(d.setlists);
   d.songs = d.songs || {}; Object.keys(d.songs).forEach(function(id){ d.songs[id].id = id; d.songs[id].updated = d.songs[id].updated || 0; });
@@ -3555,6 +3565,8 @@ function voegSamen(lok, ver, bewaarBeide){
         if (!(a.updated || b.updated) || bewaarBeide) kopieen.push({ id: kid, van: id, song: Object.assign({}, ander, { id: kid, title: (ander.title || 'naamloos') + ' (kopie)', updated: Date.now() }) });
       } else w = a.updated > b.updated ? a : b;
       var m2 = (w === a ? b : a).maten; if (m2 && m2.tijd > ((w.maten || {}).tijd || 0)) w = Object.assign({}, w, { maten: m2 });      // verbeterde maten gaan nooit verloren
+      var k2 = vgMerk(a.merk, b.merk);
+      if (k2 && JSON.stringify(k2) !== JSON.stringify(w.merk)) w = Object.assign({}, w, { merk: k2 });      // ★ en 'nieuw' reizen apart van de tekst
     } else w = a || b;
     if ((uit.deleted[id] || 0) >= (w.updated || 0) && uit.deleted[id]) return;
     uit.songs[id] = w;
@@ -3613,7 +3625,7 @@ function voegSamen(lok, ver, bewaarBeide){
   return uit;
 }
 function canoniek(d){
-  var songs = {}; Object.keys(d.songs).sort().forEach(function(id){ var s = d.songs[id]; songs[id] = [s.title, s.key, s.bpm, s.lyrics, s.updated]; });
+  var songs = {}; Object.keys(d.songs).sort().forEach(function(id){ var s = d.songs[id]; songs[id] = [s.title, s.key, s.bpm, s.lyrics, s.updated, (s.merk || {}).tijd || 0]; });
   return JSON.stringify([d.albums.map(function(a){ return [a.id, a.name, a.songIds, a.updated, !!a.band]; }), songs, (d.bandleden || []).map(function(l){ return [l.link, l.updated]; }),
     (d.setlists || []).map(function(l){ return [l.id, l.name, l.songIds, l.updated]; }),
     d.fragments.map(function(f){ return [f.id, f.updated]; }), Object.keys(d.deleted).sort().map(function(k){ return [k, d.deleted[k]]; })]);
@@ -9258,6 +9270,7 @@ function toonSetlist(sid, plek){
         el('button', { klasse: 'plat', tekst: '↓', 'aria-label': 'Later', disabled: i === ids.length - 1 ? 'disabled' : null, onclick: function(){ schuif(id, 1); } }),
         el('button', { klasse: 'plat', tekst: '✕', 'aria-label': 'Van de setlist halen', onclick: function(){ wisselSet(sid, id); weer(); } })]);
     })),
+    ids.length > 2 ? menuItem('⇅', 'Volgorde-tips', 'Voorstel volgens de formule', function(){ volgordeVel('set', sid); }) : null,
     menuItem('✎', 'Hernoemen', null, function(){ var x = zoekSet(sid), n = x && prompt('Naam van de setlist', x.name); if (n && n.trim()) { x.name = n.trim(); setGewijzigd(x); } if (x) toonSetlist(sid); }),
     menuItem('⧉', 'Kopie maken', 'Als begin voor een volgend optreden', function(){ var x = zoekSet(sid); if (x) nieuweSetlist(x.name + ' 2', bestaand(x)); }),
     ids.length ? menuItem('▤', 'Afdrukken / PDF', 'Alle nummers in deze volgorde', function(){ var x = zoekSet(sid); if (x) drukAf(bestaand(x).map(function(id){ return db.songs[id]; })); }) : null,
@@ -9297,6 +9310,182 @@ function songOpSet(id, plek){
     return el('button', { klasse: 'sl-nr sl-kies' + (aan ? ' aan' : ''), 'aria-pressed': String(aan), onclick: function(){ if (wisselSet(l.id, id)) songOpSet(id, $('velInhoud').scrollTop); } }, [
       el('span', { klasse: 'sl-tel', tekst: aan ? '✓' : '＋' }), el('span', { klasse: 'd-groei d-kort', tekst: l.name }), el('span', { klasse: 'zacht klein', tekst: setUitleg(l) })]);
   })), menuItem('＋', 'Nieuwe setlist met dit nummer', null, function(){ nieuweSetlist('', [id]); })]);
+  if (plek) $('velInhoud').scrollTop = plek;
+}
+// ---------- volgorde: een semi-vaste formule voor setlists en albums ----------
+var VG_TRAAG = 85, VG_VLOT = 115;
+var VG_BLOK = {
+  start: ['Start', 'Vlot en zeker. Het tweede nummer bevestigt in een ander tempo.'],
+  opbouw: ['Opbouw', 'Toon wie je bent, en stijg.'],
+  adem: ['Adempauze', 'Je stille blok. Iets nieuws komt hier, tussen twee bekende.'],
+  klim: ['Klim', 'Weer omhoog, met een sterk nummer.'],
+  slot: ['Slot', 'Aanloop, en eindig met je beste of bekendste.'],
+  bis: ['Bis', 'Eén stil, dan één dat iedereen meekrijgt.'],
+  a: ['Kant A', 'Nummer 1 grijpt, nummer 2 bewijst het. Rond 4 of 5 even ademen.'],
+  b: ['Kant B', 'Opent weer sterk. De laatste voelt als een einde en mag stil zijn.']
+};
+function vgMerk(a, b){      // ★ en 'nieuw' van twee toestellen: per vlag wint de laatste tik
+  if (!a || !b) return a || b;
+  var m = { tijd: Math.max(a.tijd || 0, b.tijd || 0) };
+  ['ster', 'nieuw'].forEach(function(v){ var w = (a[v + 'T'] || 0) >= (b[v + 'T'] || 0) ? a : b; m[v] = !!w[v]; m[v + 'T'] = w[v + 'T'] || 0; });
+  return m;
+}
+function vgBlokken(n, set, bis){
+  var uit = [], i, m;
+  if (!set) { for (i = 0; i < n; i++) uit.push(n >= 6 && i >= Math.ceil(n / 2) ? 'b' : 'a'); return uit; }
+  var hoofdset = bis && n >= 6 ? n - 2 : n, rand = hoofdset >= 6 ? 2 : 1;
+  m = Math.max(0, hoofdset - 2 * rand);
+  var o = m ? Math.max(1, Math.round(m * 0.25)) : 0, a = m > o ? Math.max(1, Math.round(m * 0.375)) : 0;
+  for (i = 0; i < n; i++) uit.push(i >= hoofdset ? 'bis' : i < rand ? 'start' : i >= hoofdset - rand ? 'slot' : i < rand + o ? 'opbouw' : i < rand + o + a ? 'adem' : 'klim');
+  return uit;
+}
+function vgInfo(id, i){
+  var s = db.songs[id], b = parseFloat(String(s.bpm || '').replace(',', '.')), m = s.merk || {};
+  return { id: id, oud: i, bpm: b > 0 ? b : 0, t: !(b > 0) ? 1 : b < VG_TRAAG ? 0 : b > VG_VLOT ? 2 : 1,
+    toon: String(s.key || '').trim().toLowerCase(), capo: s.capo || 0, ster: !!m.ster, nieuw: !!m.nieuw };
+}
+// strafpunten: hoe lager, hoe dichter bij de formule
+function vgStraf(r, blok, set){
+  var n = r.length, p = 0, i, x, v, sterren = 0, traag = 0;
+  for (i = 0; i < n; i++) { if (r[i].ster) sterren++; if (!r[i].t) traag++; }
+  var eind = n - 1; while (eind > 0 && blok[eind] === 'bis') eind--;
+  var kantB = blok.indexOf('b'), klimSter = false, klim = false;
+  for (i = 0; i < n; i++) {
+    x = r[i]; v = i ? r[i - 1] : null;
+    p += Math.abs(i - x.oud) * 0.01;
+    if (v) {
+      if (!x.t && !v.t) p += set ? 12 : 10;
+      if (i > 1 && !x.t && !v.t && !r[i - 2].t) p += set ? 40 : 30;
+      if (x.toon && x.toon === v.toon) p += set ? 4 : 5;
+    }
+    if (set) {
+      if (v && x.capo !== v.capo) p += 1;
+      if (v && x.nieuw && v.nieuw) p += 10;
+      if (blok[i] === 'bis') continue;
+      if (i === 0) p += (!x.t ? 30 : 0) + (x.nieuw ? 25 : 0) + (sterren && !x.ster ? 8 : 0);
+      else if (i === 1) p += (x.t === v.t ? 3 : 0) + (!x.t ? 10 : 0);
+      if (i === eind) p += (x.nieuw ? 25 : 0) + (!x.t ? 12 : 0) + (sterren && !x.ster ? 12 : 0);
+      if (!x.t && i && i !== eind) p += blok[i] === 'opbouw' ? 6 : blok[i] === 'klim' ? 9 : blok[i] === 'adem' ? 0 : 8;
+      if (x.nieuw && blok[i] !== 'adem') p += 8;
+      if (v && (blok[i] === 'opbouw' || blok[i] === 'klim') && x.t < v.t) p += 2;
+      if (blok[i] === 'klim') { klim = true; if (x.ster) klimSter = true; }
+    } else {
+      if (i === 0) p += (!x.t ? 15 : 0) + (sterren && !x.ster ? 10 : 0);
+      if (i === 1) p += (sterren && !x.ster ? 5 : 0) + (x.t === v.t ? 3 : 0);
+      if (i === kantB) p += (!x.t ? 8 : 0) + (sterren && !x.ster ? 3 : 0);
+      if (i === n - 1 && !x.t) p -= 4;
+      if (i > 1 && x.t === v.t && v.t === r[i - 2].t) p += 3;
+    }
+  }
+  if (set) {
+    if (klim && sterren >= 3 && !klimSter) p += 6;
+    if (n - 1 > eind) { x = r[n - 1]; p += (sterren && !x.ster ? 10 : 0) + (x.nieuw ? 25 : 0) + (!x.t ? 8 : 0) + (traag && r[n - 2].t ? 4 : 0); }
+  } else if (n >= 6 && traag && r[3].t && r[4].t) p += 8;
+  return p + 100 * vgFout(r, blok, set);
+}
+// dezelfde regels als de meldingen in vgWringt
+function vgFout(r, blok, set){
+  var n = r.length, f = 0, i, eind = n - 1;
+  while (eind > 0 && blok[eind] === 'bis') eind--;
+  if (n && !r[0].t) f++;
+  if (set && n) f += (r[0].nieuw ? 1 : 0) + (r[eind].nieuw ? 1 : 0) + (n > 1 && !r[eind].t ? 1 : 0);
+  for (i = 1; i < n; i++) f += (!r[i].t && !r[i - 1].t ? 1 : 0) + (r[i].toon && r[i].toon === r[i - 1].toon ? 1 : 0);
+  return f;
+}
+// wisselt nummers tot niets meer beter wordt, vanuit meerdere startpunten; vastgezette blijven staan
+function vgVoorstel(ids, set, bis, vast){      // herhalen tot het voorstel stilligt: na overnemen komt er niet meteen een ander
+  var r = vgZoek(ids, set, bis, vast);
+  for (var i = 0; i < (ids.length > 30 ? 0 : 6); i++) { var v = vgZoek(r, set, bis, vast); if (v.join() === r.join()) break; r = v; }
+  var blok = vgBlokken(ids.length, set, bis);
+  return vgFout(r.map(vgInfo), blok, set) > vgFout(ids.map(vgInfo), blok, set) ? ids.slice() : r;      // nooit meer meldingen dan je eigen volgorde
+}
+function vgZoek(ids, set, bis, vast){
+  var blok = vgBlokken(ids.length, set, bis), info = ids.map(vgInfo), vrij = [], zaad = 7, best = null, bestStraf = 1e9;
+  info.forEach(function(x, i){ if (vast.indexOf(x.id) < 0) vrij.push(i); });
+  function toeval(n){ zaad = (zaad * 48271) % 2147483647; return zaad % n; }
+  for (var poging = 0; poging < (ids.length > 30 ? 1 : ids.length > 20 ? 4 : 12); poging++) {
+    var r = info.slice(), i, j, x;
+    if (poging) for (i = vrij.length - 1; i > 0; i--) { j = vrij[toeval(i + 1)]; x = r[vrij[i]]; r[vrij[i]] = r[j]; r[j] = x; }
+    var straf = vgStraf(r, blok, set), verder = true;
+    while (verder) {
+      verder = false; var wi = -1, wj = -1;
+      for (i = 0; i < vrij.length; i++) for (j = i + 1; j < vrij.length; j++) {
+        var a = vrij[i], b = vrij[j]; x = r[a]; r[a] = r[b]; r[b] = x;
+        var s = vgStraf(r, blok, set);
+        if (s < straf - 0.001) { straf = s; wi = a; wj = b; }
+        x = r[a]; r[a] = r[b]; r[b] = x;
+      }
+      if (wi >= 0) { x = r[wi]; r[wi] = r[wj]; r[wj] = x; verder = true; }
+    }
+    if (straf < bestStraf - 0.001) { bestStraf = straf; best = r; }
+  }
+  return (best || info).map(function(x){ return x.id; });
+}
+function vgWringt(ids, set, bis){
+  var r = ids.map(vgInfo), blok = vgBlokken(ids.length, set, bis), t = [], n = r.length, i;
+  function naam(x){ return '“' + (db.songs[x.id].title || 'naamloos') + '”'; }
+  var eind = n - 1; while (eind > 0 && blok[eind] === 'bis') eind--;
+  if (n && !r[0].t) t.push('Je begint traag met ' + naam(r[0]) + '.');
+  if (set && n && r[0].nieuw) t.push('Je begint met iets nieuws.');
+  if (set && n && r[eind].nieuw) t.push('Je sluit af met iets nieuws.');
+  if (set && n > 1 && !r[eind].t) t.push('Je sluit de set traag af met ' + naam(r[eind]) + '.');
+  for (i = 1; i < n; i++) {
+    if (!r[i].t && !r[i - 1].t) t.push('Twee trage na elkaar: ' + naam(r[i - 1]) + ' en ' + naam(r[i]) + '.');
+    if (r[i].toon && r[i].toon === r[i - 1].toon) t.push('Zelfde toonaard na elkaar (' + db.songs[r[i].id].key + '): ' + naam(r[i - 1]) + ' en ' + naam(r[i]) + '.');
+  }
+  return t;
+}
+function volgordeVel(soort, id, vorige, plek){
+  var set = soort === 'set';
+  function zoek(){ return set ? zoekSet(id) : db.albums.filter(function(a){ return a.id === id; })[0]; }
+  var l = zoek(); if (!l) return;
+  var ids = bestaand(l), vast = (l.vast || []).filter(function(s){ return ids.indexOf(s) >= 0; }), bis = set && !!l.bis;
+  var nieuw = vgVoorstel(ids, set, bis, vast), anders = nieuw.join() !== ids.join(), blok = vgBlokken(ids.length, set, bis);
+  function weer(oud){ volgordeVel(soort, id, oud, $('velInhoud').scrollTop); }
+  function bewaar(x){ if (set) setGewijzigd(x); else { x.updated = stempel(x.updated); gewijzigd(); renderLib(); toonKop(); } }
+  function neem(rij, oud){ var x = zoek(); if (!x) return; x.songIds = rij.concat(bestaand(x).filter(function(s){ return rij.indexOf(s) < 0; })); bewaar(x); weer(oud); }
+  function merk(sid, veld){      // eigen tijdstempel, zodat een ster nooit een nieuwere tekst overschrijft
+    var s = db.songs[sid]; if (!s) return;
+    var m = Object.assign({}, s.merk); m[veld] = !m[veld]; m[veld + 'T'] = stempel(m[veld + 'T']); m.tijd = stempel(m.tijd); s.merk = m; gewijzigd(); weer(vorige);
+  }
+  function knop(tekst, aan, label, doe){ return el('button', { klasse: 'vg-knop' + (aan ? ' aan' : ''), tekst: tekst, title: label, 'aria-label': label, 'aria-pressed': String(aan), onclick: doe }); }
+  function punten(lijst){ return el('ul', { klasse: 'vg-lijst' }, lijst.map(function(t){ return el('li', { tekst: t }); })); }
+  function kop(t){ return el('h3', { klasse: 'd-album', tekst: t }); }
+  var rijen = ids.map(function(sid, i){
+    var x = vgInfo(sid, i), s = db.songs[sid], meta = [x.bpm ? ['traag', 'midden', 'vlot'][x.t] : 'geen BPM', s.key, x.bpm ? x.bpm + ' BPM' : ''].filter(Boolean).join(' · ');
+    return el('div', { klasse: 'sl-nr' }, [el('span', { klasse: 'zacht sl-tel', tekst: String(i + 1) }),
+      el('span', { klasse: 'd-groei' }, [el('span', { klasse: 'd-kort', tekst: s.title || '(naamloos)' }), el('span', { klasse: 'zacht klein d-kort', tekst: meta })]),
+      knop('★', x.ster, 'Sterk nummer', function(){ merk(sid, 'ster'); }),
+      set ? knop('nieuw', x.nieuw, 'Nieuw voor het publiek', function(){ merk(sid, 'nieuw'); }) : null,
+      knop('📌', vast.indexOf(sid) >= 0, 'Op deze plaats houden', function(){
+        var y = zoek(); if (!y) return; var v = vast.slice(), k = v.indexOf(sid); if (k >= 0) v.splice(k, 1); else v.push(sid);
+        y.vast = v; bewaar(y); weer(vorige); })]);
+  });
+  var voorstel = [];
+  nieuw.forEach(function(sid, i){
+    if (!i || blok[i] !== blok[i - 1]) voorstel.push(el('div', { klasse: 'vg-blok' }, [el('b', { tekst: VG_BLOK[blok[i]][0] }), el('span', { klasse: 'zacht klein', tekst: VG_BLOK[blok[i]][1] })]));
+    var m = db.songs[sid].merk || {};
+    voorstel.push(el('div', { klasse: 'vg-nr' + (sid === ids[i] ? '' : ' vg-nieuw'), tekst: (i + 1) + '. ' + (db.songs[sid].title || '(naamloos)') + (m.ster ? ' ★' : '') + (set && m.nieuw ? ' · nieuw' : '') }));
+  });
+  var rest = vgWringt(nieuw, set, bis), nu = vgWringt(ids, set, bis), zonder = ids.filter(function(s){ return !vgInfo(s, 0).bpm; }).length;
+  openVel('Volgorde · ' + l.name, [
+    el('p', { klasse: 'zacht klein', tekst: 'Tik ★ bij je sterke nummers' + (set ? ', “nieuw” bij wat het publiek nog niet kent' : '') + ' en 📌 om iets op zijn plaats te houden.' }),
+    zonder ? el('p', { klasse: 'zacht klein', tekst: zonder + (zonder === 1 ? ' nummer' : ' nummers') + ' zonder BPM telt als midden.' }) : null,
+    el('div', { klasse: 'sl-lijst' }, rijen),
+    set && (bis || ids.length >= 6) ? el('div', { klasse: 'knoppen' }, [knop(bis ? '✓ Met bis' : 'Met bis', bis, 'De laatste twee als bis', function(){ var y = zoek(); if (!y) return; y.bis = !bis; bewaar(y); weer(vorige); })]) : null,
+    nu.length && anders ? kop('Wat nu wringt') : null, nu.length && anders ? punten(nu) : null,
+    kop(anders ? 'Voorstel' : rest.length ? 'Beter kan niet' : 'Zo zit het goed')
+  ].concat(voorstel, [
+    rest.length ? kop('Niet op te lossen met deze nummers') : null, rest.length ? punten(rest) : null,
+    el('div', { klasse: 'knoppen' }, [
+      anders ? el('button', { klasse: 'primair', tekst: 'Voorstel overnemen', onclick: function(){ neem(nieuw, ids); } }) : null,
+      vorige ? el('button', { tekst: 'Vorige volgorde terug', onclick: function(){ neem(vorige, null); } }) : null,
+      set ? el('button', { tekst: 'Naar de setlist', onclick: function(){ toonSetlist(id); } }) : null]),
+    el('details', { klasse: 'vg-bron' }, [el('summary', { tekst: 'Waar dit op steunt' }),
+      punten(['Begin en einde lijken zwaarder te wegen in hoe mensen een lijst onthouden (Tang & Chiu 2026, afspeellijsten; niet hard bewezen).',
+        'Bekende muziek raakt sneller (Pereira 2011, labo).',
+        'De golf, de adempauze en de albumregels zijn vakmanschap van muzikanten, geen bewezen wet.',
+        'Traag = onder ' + VG_TRAAG + ' BPM, vlot = boven ' + VG_VLOT + '.'])])]));
   if (plek) $('velInhoud').scrollTop = plek;
 }
 function startLive(a, vanaf, los){
