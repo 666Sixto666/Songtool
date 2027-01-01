@@ -56,6 +56,35 @@ button.aan{background:var(--accent)}
 .balk div{flex:1}.balk span{display:block;font-size:13px;color:var(--dim)}
 .balk time{font:600 20px Fraunces,Georgia,serif}
 #balk{position:sticky;top:0;z-index:3}
+#rol{display:block;width:100%;height:min(46vh,300px);background:#201e1a;border-radius:12px;margin:10px 0}
+#rol{touch-action:pan-y}
+.snaar{display:flex;gap:10px;align-items:flex-start;text-align:left;max-width:520px;margin:10px auto}
+.snaar span{flex:0 0 84px}.snaar svg{display:block;width:100%;height:auto}
+.snaar p{flex:1;margin:10px 0 0!important;background:var(--panel2);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 14px;color:var(--ink)!important;font:500 16px/1.45 Inter,-apple-system,sans-serif}
+.snaar p b{display:block;font:600 14px Fraunces,Georgia,serif;color:var(--accent)}.snaar p i{display:block;font-style:normal;color:var(--dim);margin-top:4px}
+.snaar.kl span{flex-basis:56px}.snaar.kl p{margin-top:4px!important;font-size:15px;padding:7px 12px}
+.snaar.blij svg{animation:wip .5s ease-in-out 2}@keyframes wip{50%{transform:translateY(-5px) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){.snaar svg{animation:none!important}}
+.stem{border-collapse:collapse;margin:8px auto;text-align:left;font-size:14px}.stem td,.stem th{padding:6px 9px;border-top:1px solid var(--line);color:var(--ink)}.stem th{border:0;color:var(--dim);font-weight:500}
+.lijntjes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.lijntje{display:block;width:100%;max-width:140px}.lijntjes small{color:var(--dim)}
+.plus{color:var(--green)!important;font-weight:600}
+.tip{font:600 18px/1.4 Fraunces,Georgia,serif;color:var(--ink)!important;max-width:520px;margin:12px auto!important}
+.klein{font-size:13px}
+.groot{font-size:20px;padding:13px 38px;margin:6px 0}
+.week i.nu1{border-color:var(--accent);border-width:2px;line-height:24px}
+.vraag ol{padding:0;list-style:none}.vraag li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.vraag li b{color:var(--ink)}.vraag li span{flex:1;font-size:13px}
+.ruil{min-width:40px;min-height:36px;padding:4px 8px;color:var(--dim)}
+.klap{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--panel)}
+.klap>button{width:100%;text-align:left;border:0;background:none;padding:12px 14px;font-weight:600;display:flex;justify-content:space-between}.klap i{font-style:normal;color:var(--accent)}
+.klap>div{padding:0 14px 12px}
+input:not([type=range]),textarea{font:16px/1.4 Inter,-apple-system,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;max-width:420px;margin:5px 0}
+.klap textarea{max-width:none}
+/* tijdens een sessie enkel de oefening; tabs op één rij op een telefoon */
+body.bezig #titel,body.bezig #delen{display:none}body.bezig .balk{margin-bottom:12px}
+@media(max-width:520px){.tabs{flex-wrap:nowrap;gap:5px}.tabs button{flex:1 1 auto;font-size:15px;padding:8px 6px}}
+#boven h3{font-family:Fraunces,Georgia,serif;margin:18px 0 8px}#onder>.tip{text-align:center;max-width:none}
+.kaart small{min-height:1.2em;letter-spacing:1px}
+button{min-height:40px}.noot{min-height:0}
 input[type=range]{flex:1;max-width:260px;accent-color:var(--accent)}
 </style>
 </head>
@@ -274,7 +303,9 @@ $('toon').innerHTML=TOONS.map(t=>{const maj=spel((LET.indexOf(t[0])+2)%7,(pcVan(
 const h=new URLSearchParams(location.hash.slice(1));if(h.get('tab'))S.tab=h.get('tab');if(h.get('toon'))S.toon=h.get('toon');if(h.get('sc'))S.sc=h.get('sc');if(h.get('pos'))S.pos=+h.get('pos');if(h.get('alle'))S.alle=true;
 </script>
 <script>
-// ---------- oor: toonhoogte horen (YIN), geschikt voor gitaar en stem ----------
+// ---------- oor: toonhoogte horen, voor gitaar en stem ----------
+// toonhoogte(): één meting (YIN). maakOor(): volgt een stem door de tijd: meerdere kandidaten per meting,
+// het meest logische pad wint (geen octaafsprongen), en de ruis van de kamer telt niet mee.
 function toonhoogte(x,sr){
  let e=0;for(let i=0;i<x.length;i++)e+=x[i]*x[i];
  if(Math.sqrt(e/x.length)<.008)return null;
@@ -289,14 +320,58 @@ function toonhoogte(x,sr){
  return null;
 }
 const naarMidi=f=>69+12*Math.log2(f/440);
+function maakOor(sr,o){
+ o=o||{};
+ const F=Math.max(1,Math.round(sr/16000)),r=sr/F,LO=Math.floor(r/(o.max||1300)),HI=Math.ceil(r/(o.min||62)),d=new Float32Array(HI+2);
+ let pad=[],vloer=+o.vloer||.0008,vorig=null,stil=0,tijd=0;
+ return function(x,t){
+  // laatste stuk, zonder gelijkspanning en gerommel, vertraagd naar 16 kHz
+  const dt=t===undefined?.03:Math.min(.2,Math.max(.005,t-tijd));tijd=t===undefined?tijd+.03:t;
+  const N=Math.floor(x.length/F),y=new Float32Array(N);let g=0;
+  for(let i=0;i<N;i++){let s=0;for(let k=0;k<F;k++)s+=x[i*F+k];y[i]=s/F;g+=y[i]}
+  g/=N;const a=Math.exp(-2*Math.PI*55/r);let u=0,v=y[0]-g;
+  for(let i=0;i<N;i++){const w=y[i]-g;u=a*(u+w-v);v=w;y[i]=u}
+  let e=0;const van=N>>2;for(let i=van;i<N;i++)e+=y[i]*y[i];const rms=Math.sqrt(e/(N-van)),W=N-HI-1;
+  const db=20*Math.log10(rms+1e-7);
+  let som=0;d[0]=1;
+  for(let l=1;l<=HI+1&&l<d.length;l++){let q=0;for(let i=0;i<W;i++){const z=y[i]-y[i+l];q+=z*z}som+=q;d[l]=som>1e-12?q*l/som:1}
+  // kandidaten: elk dal, met een kost voor onzuiverheid en voor langere perioden (een veelvoud past altijd ook)
+  const K=[];let diep=1;
+  for(let l=Math.max(2,LO);l<=HI;l++)if(d[l]<=d[l-1]&&d[l]<d[l+1]&&d[l]<.5){
+   const A=d[l-1],B=d[l],C=d[l+1],n=A-2*B+C,p=l+(n?(A-C)/(2*n):0),m=naarMidi(r/p),b=Math.max(0,B-(A-C)*(A-C)/(8*(n||1)));
+   diep=Math.min(diep,b);K.push({m,b,p,k:b*6+.55*Math.log2(l/LO)*.35});
+  }
+  const stem=K.length&&diep<(o.streng||.36)&&rms>Math.max(.0005,vloer*(o.keer||1.3));
+  // ruisvloer: snel omlaag, traag omhoog, en niet omhoog terwijl er gezongen wordt
+  if(rms<vloer)vloer+=(rms-vloer)*.3;else if(!stem)vloer+=(Math.min(rms,.05)-vloer)*.02;
+  if(!stem){stil+=dt;if(stil>.12){pad=[];vorig=null}return{m:null,db,rms,zeker:0}}
+  stil=0;
+  for(const c of K){
+   let best=pad.length?1e9:0;
+   for(const q of pad){const s=Math.abs(c.m-q.m);best=Math.min(best,q.som+Math.min(2.2,s<1?s*.15:.15+s*.16))}
+   c.som=c.k+best;
+  }
+  K.sort((p,q)=>p.som-q.som);const nul=K[0].som;pad=K.slice(0,6).map(c=>({m:c.m,som:(c.som-nul)*.9}));
+  let m=K[0].m;
+  // fijn bijstellen op de volle samplerate
+  if(F>1){
+   const mid=K[0].p*F,lo=Math.max(2,Math.floor(mid-F)),hi=Math.ceil(mid+F),n2=Math.min(x.length-hi-1,Math.round(sr*.045)),z0=x.length-hi-n2-1,D=[];
+   if(z0>=0&&n2>200){for(let l=lo;l<=hi;l++){let q=0;for(let i=z0;i<z0+n2;i++){const w=x[i]-x[i+l];q+=w*w}D.push(q)}
+    let j=1;for(let i=1;i<D.length-1;i++)if(D[i]<D[j])j=i;
+    if(D[j]<=D[j-1]&&D[j]<=D[j+1]){const n=D[j-1]-2*D[j]+D[j+1],m2=naarMidi(sr/(lo+j+(n?(D[j-1]-D[j+1])/(2*n):0)));if(Math.abs(m2-m)<.35)m=m2}}
+  }
+  // één losse uitschieter telt niet
+  const uit=vorig!==null&&Math.abs(m-vorig)>3?null:m;vorig=m;
+  return{m:uit,db,rms,zeker:Math.max(0,1-diep*2)};
+ };
+}
 "use strict";
 // ---------- opslag op dit toestel ----------
 const KEY='blaasveld-oefenen';
-let M={dagen:[],kennis:{},bereik:null,invoer:''};
+let M={dagen:[],kennis:{},bereik:null,invoer:'',koptel:false,vaard:{},sessies:[],noten:{},log:[],eigen:[],bereikLog:[],plan:{min:10,focus:'evenwicht',doel:3},stem:{d:'',s:'fris'},rust:'',lied:'',notitie:'',vandaag:null,t:0};
 try{Object.assign(M,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const bewaar=()=>{try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}};
 const dag=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-function reeks(){let n=0;const d=new Date();if(!M.dagen.includes(dag(d)))d.setDate(d.getDate()-1);while(M.dagen.includes(dag(d))){n++;d.setDate(d.getDate()-1)}return n}
 function weet(wat,goed){const k=M.kennis[wat]||[0,0];k[0]+=goed?1:0;k[1]++;M.kennis[wat]=k;bewaar()}
 // wat minder goed zit, komt vaker terug
 function kies(lijst,sleutel,vorige){
@@ -317,30 +392,53 @@ async function luister(cb){
   if(MIC.cb!==cb||MIC.timer){st.getTracks().forEach(t=>t.stop());return !!MIC.timer}
   MIC.stroom=st;MIC.bron=ac.createMediaStreamSource(st);MIC.an=ac.createAnalyser();MIC.an.fftSize=4096;MIC.bron.connect(MIC.an);
   MIC.lijst=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
-  const buf=new Float32Array(4096);
-  MIC.timer=setInterval(()=>{if(Date.now()<MIC.doof||!MIC.cb)return;MIC.an.getFloatTimeDomainData(buf);const f=toonhoogte(buf,ac.sampleRate);MIC.cb(f?naarMidi(f):null)},60);
+  const buf=new Float32Array(4096),oor=maakOor(ac.sampleRate);
+  MIC.timer=setInterval(()=>{if(Date.now()<MIC.doof||!MIC.cb)return;MIC.an.getFloatTimeDomainData(buf);const nu=ac.currentTime,x=oor(buf,nu);x.t=nu-2048/ac.sampleRate;MIC.cb(x.m,x)},30);
   return true;
  }catch(e){MIC.fout='Geen micro. Geef toestemming, of oefen op het oor en tik zelf aan.';return false}
 }
 function hoorStop(){MIC.cb=null;clearInterval(MIC.timer);MIC.timer=null;if(MIC.stroom){MIC.stroom.getTracks().forEach(t=>t.stop());MIC.bron.disconnect();MIC.stroom=null}}
 // eigen geluid niet meetellen
-function klink(m,t=0,duur=1.2,vol=.3){MIC.doof=Math.max(MIC.doof,Date.now()+(t+Math.min(duur,1.6)+.5)*1000);speel(m,t,duur,0,vol)}
-// pas "gehoord" als dezelfde noot drie metingen na elkaar klinkt
-function houvast(n=3){let v=null,k=0;return m=>{if(m===null){v=null;k=0;return null}const r=Math.round(m);if(r===v)k++;else{v=r;k=1}return k>=n?r:null}}
+function klink(m,t=0,duur=1.2,vol=.3){if(!M.koptel)MIC.doof=Math.max(MIC.doof,Date.now()+(t+Math.min(duur,1.6)+.5)*1000);speel(m,t,duur,0,vol)}
+// pas "gehoord" als dezelfde noot zes metingen (0,2 s) na elkaar klinkt
+function houvast(n=6){let v=null,k=0;return m=>{if(m===null){v=null;k=0;return null}const r=Math.round(m);if(r===v)k++;else{v=r;k=1}return k>=n?r:null}}
 const invoerKies=()=>MIC.lijst.length>1?`<div class="rij"><span class="lbl">Ingang</span><select data-a="invoer">${MIC.lijst.map((d,i)=>`<option value="${d.deviceId}" ${d.deviceId===M.invoer?'selected':''}>${d.label||'ingang '+(i+1)}</option>`).join('')}</select></div>`:'';
 
 // ---------- raak de noot ----------
 const R={soort:'noot',aan:false,vraag:null,stap:0,goed:0,aantal:0,hint:false,vast:null,vorige:'',klaar:false,wacht:null};
 const PEN=['1','b3','4','5','b7'];
+// een ladder op één plek: van grondtoon tot grondtoon
+function ladderNoten(niv){
+ const oud=[S.sc,S.pos],d=Math.floor(Date.now()/864e5);S.sc=niv<3?(d%2?'pen':'blu'):Object.keys(SC)[d%7];S.pos=R.pos=d%5+1;
+ const I=scaleInfo(),{p}=scalePlekken(),q=p.map(([x,f])=>({s:x,f,m:OPEN[x]+f})).sort((x,y)=>x.m-y.m||y.f-x.f).filter((x,i,l)=>!i||l[i-1].m!==x.m);
+ const a=q.findIndex(x=>x.m%12===I.r);let z=q.findIndex((x,i)=>i>a&&x.m%12===I.r);if(z<0)z=q.length-1;
+ let r=q.slice(a,z+1);if(niv===2||niv===4)r=r.concat(r.slice(0,-1).reverse());if(niv===5){const t=[];for(let i=0;i+2<r.length;i++)t.push(r[i],r[i+2]);r=t.concat(r[r.length-1]).filter((x,i,l)=>!i||l[i-1].m!==x.m)}
+ const uit={r,namen:r.map(x=>I.m[x.m%12].n),naam:I.naam+' '+I.titel.toLowerCase()};[S.sc,S.pos]=oud;return uit;
+}
+function echoNoten(niv){
+ const r=fretR(),vak=[];for(let s=0;s<6;s++)for(let f=Math.max(0,r-1);f<=r+5;f++)if(PEN.some(t=>(root()+T[t][0])%12===(OPEN[s]+f)%12))vak.push({s,f,m:OPEN[s]+f});
+ const l=vak.sort((a,b)=>a.m-b.m).filter((x,i,q)=>!i||q[i-1].m!==x.m),uit=[];let j=Math.floor(l.length*.3+Math.random()*l.length*.5);
+ for(let k=0;k<[2,3,3,4,5][niv-1];k++){uit.push(l[j]);const st=(Math.random()<.5?-1:1)*(Math.random()<.3?2:1);j=l[j+st]?j+st:j-st}return uit;
+}
+function echoSpeel(){const v=R.vraag;if(v&&v.echo)v.echo.forEach((x,i)=>klink(x.m,i*.55,.6))}
+const GRENS={noot:[0,0,12,8,6],trap:[0,0,12,8,6],triad:[0,0,25,18,12],ladder:[0,0,0,0,0],echo:[0,0,0,0,0]};
+function raakTijd(){
+ clearInterval(R.klok);const g=GRENS[R.soort][vaard(R.soort).n-1];if(!g||MIC.fout)return;R.over=g;
+ R.klok=setInterval(()=>{if(R.klaar){clearInterval(R.klok);return}R.over--;const e=$('over');if(e)e.textContent=R.over+' s';if(R.over<=0){clearInterval(R.klok);antwoord(false)}},1000);
+}
 function nieuweVraag(){
- R.stap=0;R.hint=false;R.klaar=false;R.vast=houvast();
+ R.stap=0;R.sinds=Date.now();R.hint=false;R.zie=false;R.klaar=false;R.vast=houvast();
  const n=schaal();
  if(R.soort==='noot'){
-  const s=Math.floor(Math.random()*6),pc=+kies(STAP.map(x=>String((root()+x)%12)),x=>'noot '+x,R.vorige);R.vorige=String(pc);
+  const sn=[[0,1],[0,1,2,5],[0,1,2,3,4,5]][Math.min(2,vaard('noot').n-1)],s=sn[Math.floor(Math.random()*sn.length)],pc=+kies(STAP.map(x=>String((root()+x)%12)),x=>'noot '+x,R.vorige);R.vorige=String(pc);
   R.vraag={tekst:`Speel een ${naam(pc)} op de ${SN[s]}-snaar`,doel:[pc],s,sleutel:'noot '+pc,namen:[naam(pc)]};
  }else if(R.soort==='trap'){
   const i=+kies([0,1,2,3,4,5,6].map(String),x=>'trap '+TRAP[x],R.vorige);R.vorige=String(i);
   R.vraag={tekst:`Speel de ${TRAP[i]} van ${n[0]} mineur`,doel:[(root()+STAP[i])%12],sleutel:'trap '+TRAP[i],namen:[n[i]]};
+ }else if(R.soort==='ladder'){
+  const n=vaard('ladder').n,l=ladderNoten(n);R.vraag={tekst:l.naam,sub:`Positie ${R.pos}, ${['omhoog','op en neer','omhoog, uit je hoofd','op en neer, uit je hoofd','in tertsen, uit je hoofd'][n-1]}.`,doel:l.r.map(x=>x.m%12),sleutel:'ladder',namen:l.namen,l:{n:l.r},plat:1};if(n<3)R.zie=true;
+ }else if(R.soort==='echo'){
+  const e=echoNoten(vaard('echo').n);R.vraag={tekst:'Speel na',sub:vaard('echo').n<3?`Het begint op ${naam(e[0].m%12)}, in de box.`:'Ergens in de box. Zoek het op je gehoor.',doel:e.map(x=>x.m%12),sleutel:'echo',namen:e.map(x=>naam(x.m%12)),echo:e,l:{n:e},plat:1};echoSpeel();
  }else{
   const d=diatonisch(),a=kies(d,x=>'triad '+x.r+x.s,R.vorige);R.vorige=a;
   const set=Math.floor(Math.random()*4),L=liggingen(a,set),l=L[Math.floor(Math.random()*L.length)];
@@ -354,24 +452,29 @@ function raakHoor(m){
  if(((r%12)+12)%12===v.doel[R.stap]){R.stap++;if(R.stap>=v.doel.length)antwoord(true);else toonRaak()}
 }
 function antwoord(goed){
- if(R.klaar)return;R.klaar=true;R.aantal++;if(goed&&!R.hint)R.goed++;weet(R.vraag.sleutel,goed&&!R.hint);R.stap=goed?R.vraag.doel.length:R.stap;R.hint=true;toonRaak(goed?'Juist!':'Volgende keer.');
- R.wacht=setTimeout(()=>{if(R.aan){nieuweVraag();toonRaak()}},goed?1300:2200);
+ if(R.klaar)return;R.klaar=true;clearInterval(R.klok);R.aantal++;if(goed&&!R.hint)R.goed++;if(!R.vraag.plat)weet(R.vraag.sleutel,goed&&!R.hint);R.stap=goed?R.vraag.doel.length:R.stap;R.hint=true;R.zeg=zegGitaar(goed)+(goed&&R.soort==='ladder'?` ${R.vraag.doel.length} noten in ${((Date.now()-R.sinds)/1000).toFixed(0)} s.`:'');toonRaak();
+ R.wacht=setTimeout(()=>{if(R.aan){nieuweVraag();toonRaak();raakTijd()}},goed?1300:2200);
 }
 function raakStart(){
- R.aan=true;R.goed=0;R.aantal=0;nieuweVraag();toonRaak();
- luister(raakHoor).then(ok=>{if(R.aan)toonRaak(ok?'':MIC.fout)});
+ R.aan=true;R.zeg=zegGitaar();R.goed=0;R.aantal=0;MIC.fout='';nieuweVraag();toonRaak();
+ luister(raakHoor).then(ok=>{if(R.aan){toonRaak(ok?'':MIC.fout);raakTijd()}});
 }
-function raakStop(){R.aan=false;clearTimeout(R.wacht);hoorStop()}
+function raakStop(){
+ clearInterval(R.klok);clearTimeout(R.wacht);
+ if(R.aan&&R.aantal>=3){const s=R.goed/R.aantal,n=vaard(R.soort).n;M.log.push({t:Date.now(),d:dag(),id:R.soort,n,s:+s.toFixed(2)});R.groei=groei(R.soort,s,null);if(V.aan)V.blok().score=s;wijzig()}else R.groei=0;
+ if(R.aan){R.aan=false;hoorStop()}
+}
 function raakHals(){
- const v=R.vraag;if(!v||!R.hint)return hals('',[]);
+ const v=R.vraag;if(!v||!R.hint&&!R.zie)return hals('',[]);
+ if(v.plat){const gezien={};return hals(v.l.n.map((x,i)=>{const k=x.s+'_'+x.f;if(gezien[k])return'';gezien[k]=1;return stip(x.s,x.f,i===0?'#e0704a':'#a58bc9',v.namen[i])}).join(''),[])}
  if(v.l)return hals(v.l.n.map(x=>stip(x.s,x.f,KL[x.rol],v.a.noten[x.rol])).join(''),[]);
  let p='';for(let s=0;s<6;s++)if(v.s===undefined||v.s===s)for(let f=0;f<=17;f++)if((OPEN[s]+f)%12===v.doel[0])p+=stip(s,f,'#d99b3f',v.namen[0]);
  hals(p,[]);
 }
 function toonRaak(melding=''){
  const v=R.vraag;
- $('opties').innerHTML=rij('Vraag',[['noot','Noot op een snaar'],['trap','Trap in de toonaard'],['triad','Triad']].map(([k,t])=>knop(t,R.soort===k,`data-a="rsoort" data-v="${k}"`)).join(''));
- $('boven').innerHTML=R.aan?`<div class="vraag"><h2>${v.tekst}</h2>${v.sub?`<p>${v.sub}</p>`:''}<div class="stappen">${v.doel.map((x,i)=>`<i class="${i<R.stap?'ok':''}">${i<R.stap||R.klaar?v.namen[i]:'?'}</i>`).join('')}</div><p class="melding">${melding||'Ik hoor: <b id="gehoord">…</b>'}</p><div class="rij mid">${knop('Toon op de hals',R.hint,'data-a="hint"')}${knop('✓ Gelukt',false,'data-a="gelukt"')}${knop('Sla over',false,'data-a="skip"')}${knop('■ Stop',false,'data-a="rstop"')}</div><p>${R.goed} van ${R.aantal} goed zonder hulp</p></div>`:`<div class="vraag"><h2>Raak de noot</h2><p>De app vraagt, jij speelt. Ze luistert via de Valeton of de micro.</p>${knop('▶ Start',true,'data-a="rstart"')}</div>`;
+ $('opties').innerHTML=rij('Vraag',[['noot','Noot op een snaar'],['trap','Trap in de toonaard'],['triad','Triad'],['ladder','Ladder'],['echo','Speel na']].map(([k,t])=>knop(t,R.soort===k,`data-a="rsoort" data-v="${k}"`)).join(''));
+ $('boven').innerHTML=R.aan?`<div class="vraag"><h2>${v.tekst}</h2>${v.sub?`<p>${v.sub}</p>`:''}${snaar_(R.zeg,R.klaar?(R.stap>=v.doel.length?'blij':'gewoon'):'luistert',1)}<div class="stappen">${v.doel.map((x,i)=>`<i class="${i<R.stap?'ok':''}">${i<R.stap||R.klaar?v.namen[i]:'?'}</i>`).join('')}</div><p class="melding">${melding||'Ik hoor: <b id="gehoord">…</b>'}</p><div class="rij mid">${v.echo?knop('♪ Nog eens',false,'data-a="echo"'):''}${knop('Toon op de hals',R.hint||R.zie,'data-a="hint"')}${knop('✓ Gelukt',false,'data-a="gelukt"')}${knop('Sla over',false,'data-a="skip"')}${knop('■ Stop',false,'data-a="rstop"')}</div><p>${R.goed} van ${R.aantal} zonder hulp · ${bolletjes(vaard(R.soort).n)} <span id="over"></span></p></div>`:`<div class="vraag"><h2>${GO[R.soort].naam}</h2>${snaar_(GO[R.soort].uitleg+' Ik luister via de Valeton of de micro.'+(R.groei>0?' Je bent net een niveau gestegen!':''),R.groei>0?'blij':'gewoon',1)}<p>${bolletjes(vaard(R.soort).n)}</p>${knop('▶ Start',true,'data-a="rstart"')}</div>`;
  $('onder').innerHTML=invoerKies();$('leg').innerHTML='';
  if(R.aan)raakHals();else hals('',[]);
 }
@@ -411,15 +514,439 @@ function toonLoop(){
  $('onder').innerHTML=instel;
 }
 
-// ---------- zang ----------
-const Z={oef:'bereik',stap:'',vast:null,laag:null,nood:[],doel:null,basis:null,raak:0,lied:null,liedCapo:0,tweede:2,timer:null,rest:0};
+// ---------- zangcoach: meten ----------
+const med=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]};
+const gem=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+// "0 2 4:2 -:1" -> [[halve tonen of null, tellen]]
+const lees=s=>s.trim().split(/\s+/).map(x=>{const [a,b]=x.split(':');return[a==='-'?null:+a,b?+b:1]});
+// f = metingen {t,m,db}; n = noten {t,d,m} (m null = rust); tol in cent
+function analyse(f,n,tol,glij){
+ const echt=n.filter(x=>x.m!==null),stem=f.filter(x=>x.m!==null);
+ const uit={score:0,cent:0,bias:0,zak:0,schuif:0,wankel:0,hoog:0,sprong:0,laat:0,gat:0,trilling:0,stil:!stem.length,noten:[]};
+ if(!stem.length||!echt.length)return uit;
+ const doelOp=t=>{for(let i=0;i<n.length;i++){const x=n[i];if(t>=x.t&&t<x.t+x.d){if(x.m===null)return null;if(!glij||i===n.length-1||n[i+1].m===null)return x.m;return x.m+(n[i+1].m-x.m)*(t-x.t)/x.d}}return null};
+ // de stem komt altijd iets later dan de streep: zoek de beste verschuiving, en het octaaf waarin gezongen wordt
+ let best=null;
+ for(let off=0;off<=.5;off+=.05){
+  const v=[];for(const x of stem){const d=doelOp(x.t-off);if(d!==null)v.push(x.m-d)}
+  if(v.length<3)continue;const okt=12*Math.round(med(v)/12),raak=v.filter(c=>Math.abs(c-okt)*100<=tol+15).length;
+  if(!best||raak>best.raak+1)best={off,okt,raak};
+ }
+ if(!best)return uit;
+ uit.okt=best.okt;uit.laat=best.off;let vorigeM=null,binnen=0,samen=0;const centen=[],schuif=[],zak=[],wank=[],top=[],onder=[],spr=[],tril=[];
+ const midden=gem(echt.map(x=>x.m));
+ for(const x of n){
+  if(x.m===null){vorigeM=null;continue}
+  const a=x.t+best.off,z=a+x.d,w=f.filter(q=>q.t>=a+Math.min(.12,x.d*.25)&&q.t<z-.03),s=w.filter(q=>q.m!==null);
+  const c=s.map(q=>{const d=doelOp(q.t-best.off);return(q.m-best.okt-(d===null?x.m:d))*100}),ok=s.length>=Math.max(2,w.length*.35),me=med(c);
+  const in_=c.filter(q=>Math.abs(q)<=tol).length;binnen+=in_;samen+=Math.max(1,w.length);
+  const raak=ok&&(Math.abs(me)<=tol||in_>c.length*.6);uit.noten.push({raak,cent:ok?Math.round(me):null,m:x.m+best.okt});
+  if(ok&&!glij){
+   centen.push(me);(x.m>midden+1?top:onder).push(me);if(vorigeM!==null&&Math.abs(x.m-vorigeM)>=5)spr.push(Math.abs(me));
+   if(x.d>=1.4&&s.length>20){
+    uit.lange=1;
+    const k=s.length>>2;zak.push(gem(c.slice(-k))-gem(c.slice(k,3*k)));
+    // vibrato (4 tot 7,5 golven per seconde) is geen beverigheid
+    const g=c.map((q,i)=>q-gem(c.slice(Math.max(0,i-8),i+9))),r=Math.sqrt(gem(g.map(q=>q*q)));let kr=0;for(let i=1;i<g.length;i++)if(g[i]*g[i-1]<0)kr++;
+    const hz=kr/2/(s[s.length-1].t-s[0].t);if(hz>=3.8&&hz<=7.8&&r>12)tril.push(hz);else wank.push(r);
+    wank.push(Math.sqrt(gem(c.map((q,i)=>gem(c.slice(Math.max(0,i-8),i+9))-gem(c)).map(q=>q*q))));
+    const gaten=w.filter(q=>q.m===null).length/w.length;if(gaten>.12)uit.gat++;
+   }
+   // van onder naar de noot schuiven, enkel na een stilte
+   if(vorigeM===null){const b=f.filter(q=>q.m!==null&&q.t>=a-.25&&q.t<a+.25).slice(0,3);if(b.length===3){const q=(gem(b.map(y=>y.m))-best.okt-x.m)*100-me;if(Math.abs(q)<500){schuif.push(q);uit.inzet=1}}}
+  }
+  vorigeM=x.m;
+ }
+ const raakte=uit.noten.filter(x=>x.raak).length/uit.noten.length;
+ uit.score=Math.min(1,.65*raakte+.35*Math.min(1,binnen/samen/.8));
+ uit.cent=gem(centen.map(Math.abs));
+ // binnen de marge maar overal een stuk ernaast: nog geen volle score
+ if(!glij&&tol<100)uit.score*=Math.max(.4,Math.min(1,1-(uit.cent-24)/80));
+ uit.bias=med(centen);uit.zak=gem(zak);uit.schuif=med(schuif);uit.wankel=gem(wank);uit.trilling=tril.length?gem(tril):0;
+ uit.hoog=top.length&&onder.length?med(top)-med(onder):0;uit.sprong=gem(spr);return uit;
+}
+// gelijkmatig uitademen of aanzwellen: enkel luidheid
+function analyseAdem(f,sec,vloer){
+ // luid genoeg boven de kamer, en niet veel stiller dan je eigen sss: stilte erna telt niet mee
+ const h=f.map(x=>x.db).sort((a,b)=>b-a),piek=h[Math.floor(h.length*.15)]||0,aan=f.filter(x=>x.db>Math.max(vloer+6,piek-16));if(aan.length<5)return{score:0,duur:0,stil:true};
+ const duur=Math.min(sec,aan[aan.length-1].t-aan[0].t),b=aan.slice(5,-5).map(x=>x.db),m=med(b),schom=b.length?Math.sqrt(gem(b.map(x=>(x-m)*(x-m)))):9;
+ return{score:Math.min(1,duur/(sec*.95))*.7+.3*Math.max(0,Math.min(1,1-(schom-2)/5)),duur,schom};
+}
+function analyseZwel(f,sec,basis){
+ const s=f.filter(x=>x.m!==null);if(s.length<15)return{score:0,stil:true};
+ const t0=s[0].t,du=s[s.length-1].t-t0,deel=(a,b)=>s.filter(x=>x.t>=t0+du*a&&x.t<t0+du*b),L=q=>gem(q.map(x=>x.db));
+ const op=L(deel(.38,.62))-L(deel(.03,.2)),af=L(deel(.38,.62))-L(deel(.8,.97)),okt=12*Math.round(med(s.map(x=>x.m-basis))/12),c=s.map(x=>(x.m-okt-basis)*100);
+ const dr=med(deel(.38,.62).map(x=>x.m))*100-med(deel(.03,.2).map(x=>x.m))*100,recht=c.filter(x=>Math.abs(x)<45).length/c.length;
+ return{score:Math.min(1,du/(sec*.9))*.25+.35*recht+.2*Math.max(0,Math.min(1,op/6))+.2*Math.max(0,Math.min(1,af/6)),op,af,drift:dr,cent:med(c.map(Math.abs)),bias:med(c)};
+}
+// gezongen lijn -> noten, voor een eigen oefening
+function schrijfUit(f,tel){
+ const s=f.filter(x=>x.m!==null);if(s.length<6)return null;
+ // hoe ver ligt de stem naast de stemming? dat mag geen noten verschuiven
+ let sx=0,sy=0;s.forEach(x=>{sx+=Math.cos(2*Math.PI*x.m);sy+=Math.sin(2*Math.PI*x.m)});const naast=Math.atan2(sy,sx)/2/Math.PI;
+ const g=[];let v=null;
+ f.forEach((x,i)=>{const w=f.slice(Math.max(0,i-2),i+3).filter(q=>q.m!==null).map(q=>q.m),r=x.m===null||w.length<3?null:Math.round(med(w)-naast);
+  if(v&&v.r===r)v.e=x.t;else{v={r,a:x.t,e:x.t};g.push(v)}});
+ const n=[];for(const x of g){const d=x.e-x.a;if(x.r===null){if(d>.25&&n.length)n[n.length-1].rust=d;continue}if(d<.1)continue;const l=n[n.length-1];if(l&&l.r===x.r&&x.a-l.e<.1)l.e=x.e;else n.push({r:x.r,a:x.a,e:x.e})}
+ if(!n.length)return null;const half=d=>Math.max(.5,Math.round(d/tel*2)/2);
+ return n.slice(0,16).map((x,i)=>{const d=half((n[i+1]&&!x.rust?n[i+1].a:x.e+.03)-x.a);return(x.r-n[0].r)+(d===1?'':':'+d)}).join(' ');
+}
+
+// ---------- zangcoach: oefeningen, vijf niveaus ----------
+const DEEL={warm:'Opwarmen',adem:'Adem en rust',toon:'Zuiver zingen',lenig:'Lenigheid',hoog:'Hoog en laag',gehoor:'Gehoor en tweede stem',lied:'In een lied',koel:'Afkoelen'};
+const STEMRIJ=[['warm'],['adem'],['toon'],['lenig'],['hoog'],['gehoor'],['lied'],['koel']];
+const ZO={
+ liptril:{deel:'warm',naam:'Liptril',uitleg:'Laat je lippen trillen (brrr) en volg de lijn. Lukt dat niet, zing dan door een rietje of neurie.',n:['0:2 4:2 0:2','0 2 4 2 0:2','0 2 4 5 7 5 4 2 0:2','0 4 7 4 0:2','0 4 7 12 7 4 0:2'],bpm:[84,92,104,104,108],los:1,reps:6},
+ sirene:{deel:'warm',naam:'Sirene op ng',uitleg:'Zing "ng" zoals in "zing" en glijd zacht mee, zonder trapjes.',n:['0:2 5:2 0:2','0:2 7:2 0:2','0:2 9:2 0:2','0:2 12:3 0:2','0:2 12:2 0:2 12:2 0:2'],bpm:[72,72,72,76,80],los:1,glij:1,reps:5},
+ sis:{deel:'adem',naam:'Lange sss',uitleg:'Adem laag in, schouders stil. Sis zo gelijk mogelijk tot de balk vol is.',sec:[8,12,16,20,24],soort:'adem',reps:3},
+ houd:{deel:'adem',naam:'Aanhouden',uitleg:'Zing "oo" en houd de toon recht, niet te luid. Stop voor je adem op is.',sec:[4,6,8,10,12],soort:'houd',reps:4},
+ zwel:{deel:'adem',naam:'Zacht, luid, zacht',uitleg:'Begin zacht, groei naar het midden en word weer zacht. De toon blijft waar hij is.',sec:[5,6,8,10,12],soort:'zwel',reps:4,vanaf:2},
+ toon:{deel:'toon',naam:'Toon raken',uitleg:'Luister, hoor de toon in je hoofd en zing hem dan op "noe".',n:['0:3','0:3','0:3','0:2','0:2'],bpm:[72,72,76,80,84],tol:[55,45,38,32,26],kies:1,reps:8},
+ inzet:{deel:'toon',naam:'Meteen erop',uitleg:'Korte "ma\'s". Elke noot begint juist, niet van onderuit.',n:['0:.75 -:.75 0:.75 -:.75 0:1.5','0:.75 -:.75 2:.75 -:.75 4:1.5','0:.75 -:.5 4:.75 -:.5 7:.75 -:.5 4:1.5','0:.75 -:.5 7:.75 -:.5 4:.75 -:.5 9:1.5','0:.5 -:.5 7:.5 -:.5 3:.5 -:.5 10:.5 -:.5 5:1.5'],bpm:[84,88,92,96,104],reps:6},
+ sprong:{deel:'toon',naam:'Sprongen',uitleg:'Spring op "no" naar de tweede noot en terug. Denk de noot voor je springt.',spr:[[5,7],[4,5,7],[3,4,5,7,9],[4,7,8,9,12],[6,8,9,10,11,12]],soort:'sprong',bpm:[72,76,80,88,96],reps:7},
+ mum:{deel:'lenig',naam:'Ladder op mum',uitleg:'Zing "mum-mum-mum" en laat de noten in elkaar lopen.',n:['0 2 4 2 0:2','0 2 4 5 7 5 4 2 0:2','0 2 3 5 7 5 3 2 0:2','0 2 4 5 7 9 11 12:2','0 2 4 5 7 9 11 12 11 9 7 5 4 2 0:2'],bpm:[92,108,120,120,138],reps:6},
+ drieklank:{deel:'lenig',naam:'Drieklanken',uitleg:'Spring licht op "noo" door het akkoord.',n:['0 4 7 4 0:2','0 3 7 3 0:2','0 4 7 12 7 4 0:2','0 3 7 12 7 3 0:2','0 4 7 10 12 10 7 4 0:2'],bpm:[88,96,100,112,126],reps:6},
+ loopje:{deel:'lenig',naam:'Blues-loopjes',uitleg:'Kort loopje op "jee". Eerst juist, dan pas vlot.',n:['5 3 0:2','0 3 5 3 0:2','7 5 3 0:2','10 7 5 3 0:2','12 10 7 5 3 5 3 0:2'],bpm:[84,96,108,124,144],reps:7},
+ hoog:{deel:'hoog',naam:'Licht naar boven',uitleg:'Op "oe", zacht en licht. Duw niet: voelt de noot zwaar, zing ze dan stiller.',n:['0 4 0:2','0 4 7 4 0:2','0 4 7:2 4 0:2','0 7 7 7 4 0:2','0 4 7:3 4 0:2'],bpm:[84,92,92,96,96],rand:1,reps:6,vanaf:2},
+ laag:{deel:'hoog',naam:'Rustig naar onder',uitleg:'Op "aa", ontspannen. De laagste noten mogen zacht zijn.',n:['4 2 0:2','7 4 0:2','7 5 4 2 0:2','12 7 4 0:3','7 5 3 2 0:4'],bpm:[84,84,92,92,92],rand:-1,reps:5},
+ nazing:{deel:'gehoor',naam:'Zing na',uitleg:'Je hoort een nieuw melodietje in de toonaard. Zing het na.',len:[3,4,4,5,6],soort:'nazing',bpm:[84,88,96,100,108],reps:6},
+ tweede:{deel:'gehoor',naam:'Tweede stem',uitleg:'Je hoort de melodie. Zing jij de lijn van de balkjes erboven.',soort:'tweede',bpm:[66,66,72,76,80],reps:6},
+ vrij:{deel:'lied',naam:'Zing je lied',uitleg:'Zing een stuk zonder gitaar, of met je koptelefoon op. De coach luistert een minuut mee.',soort:'vrij',reps:1},
+ zoem:{deel:'koel',naam:'Uitzoemen',uitleg:'Zacht "mm", van boven naar onder glijden.',n:['7:2 0:3','7:2 0:3','7:2 0:3','9:2 0:3','9:2 0:3'],bpm:[72,72,72,72,72],los:1,glij:1,omlaag:1,reps:4},
+};
+const vaard=id=>M.vaard[id]||(M.vaard[id]={n:1,s:[],t:0});
+const bolletjes=n=>'●'.repeat(n)+'○'.repeat(5-n);
+const koptel=()=>!!M.koptel;
+
+// een zachte, zangerige gidstoon: die zing je makkelijker na dan een snaar
+let GOLF=null,GIDS=[];
+function gids(m,t,duur,vol){
+ ctx();if(!GOLF)GOLF=ac.createPeriodicWave(new Float32Array(9),new Float32Array([0,1,.45,.28,.12,.1,.05,.03,.02]));
+ const o=ac.createOscillator(),g=ac.createGain(),w=Math.max(ac.currentTime,t);o.setPeriodicWave(GOLF);
+ if(Array.isArray(m)){o.frequency.setValueAtTime(440*2**((m[0]-69)/12),w);o.frequency.exponentialRampToValueAtTime(440*2**((m[1]-69)/12),w+duur)}else o.frequency.setValueAtTime(440*2**((m-69)/12),w);
+ g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(vol,w+.04);g.gain.setValueAtTime(vol,w+Math.max(.05,duur-.07));g.gain.linearRampToValueAtTime(0,w+duur);
+ o.connect(g).connect(ac.destination);o.start(w);o.stop(w+duur+.05);GIDS.push(o);
+}
+function gidsStop(){GIDS.forEach(o=>{try{o.stop()}catch(e){}});GIDS=[]}
+function speelLijn(n,van,glij,vol){
+ n.forEach((x,i)=>{if(x.m===null)return;const y=n[i+1];gids(glij&&y&&y.m!==null?[x.m,y.m]:x.m,van+x.t,x.d*(glij?1.02:.96),vol)});
+}
+
+// ---------- zangcoach: een oefening uitvoeren ----------
+const P={id:null,fase:'',i:0,reps:[],f:[],tijd:[],klaar:null,kijk:null,eigen:null};
+function bereikVeilig(){const [a,b]=bereik();return[a+2,Math.max(a+9,b-2)]}
+function maakRep(id,niv,i,aantal){
+ const o=P.eigen||ZO[id],[lo,hi]=bereikVeilig(),[a0,b0]=bereik(),q=niv-1;
+ let bpm=(o.bpm||[60])[Math.min(q,(o.bpm||[60]).length-1)],lijn,gidslijn=null,tol=o.los?100:(o.tol?o.tol[q]:[60,52,45,40,35][q]),basis=null;
+ const terts=(m,k)=>{const p=STAP.map(s=>(root()+s)%12);let r=m,n=0;while(n<k){r++;if(p.includes(r%12))n++}return r};
+ if(o.soort==='adem')return{soort:'adem',sec:o.sec[q],noten:[],duur:o.sec[q]+2};
+ if(o.soort==='vrij')return{soort:'vrij',noten:[],duur:60};
+ if(o.soort==='houd'||o.soort==='zwel'){lijn=[[0,o.sec[q]]];bpm=60}
+ else if(o.soort==='sprong'){let s=o.spr[q].filter(x=>x<=b0-a0);if(!s.length)s=[5];const k=s[Math.floor(Math.random()*s.length)];lijn=[[0,1.5],[k,1.5],[0,1.5]]}
+ else if(o.soort==='nazing'||o.soort==='tweede'){
+  let n=middenNoten(),st=o.soort==='tweede'?[2,4,2,2,5][q]:0;const len=o.soort==='nazing'?o.len[q]:[1,1,3,4,5][q],al=n,past=()=>al.filter(m=>terts(m,st)<=b0);
+  if(st){n=past();if(n.length<2){st=2;n=past()}if(!n.length)n=[al[0]]}const max=n.length;
+  let j=Math.floor(Math.random()*max);const mel=[];for(let k=0;k<len;k++){mel.push(n[j]);let s=(Math.random()<.5?-1:1)*(Math.random()<.25+q*.08?2:1);if(j+s<0||j+s>=max)s=-s;j=Math.max(0,Math.min(max-1,j+s))}
+  const d=k=>len===1?4:k===len-1?2:1;
+  lijn=mel.map((m,k)=>[st?terts(m,st):m,d(k)]);if(st)gidslijn=mel.map((m,k)=>[m,d(k)]);basis=0;
+ }else{
+  // past een patroon niet in je bereik, dan het grootste dat wel past
+  let j=q;const wijd=l=>{const v=l.map(x=>x[0]).filter(x=>x!==null);return Math.max(...v)-Math.min(...v)};
+  lijn=lees(Array.isArray(o.n)?o.n[j]:o.n);while(Array.isArray(o.n)&&j>0&&wijd(lijn)>b0-a0)lijn=lees(o.n[--j]);
+ }
+ const h=lijn.map(x=>x[0]).filter(x=>x!==null),s0=Math.min(...h),s1=Math.max(...h);
+ if(basis===null){
+  let van=lo-s0,tot=hi-s1;
+  if(o.rand===1){const top=Math.min(b0,b0-2+Math.floor(niv/2));tot=top-s1;van=Math.max(a0-s0,tot-aantal+1);basis=Math.min(tot,van+i)}
+  else if(o.rand===-1){van=a0+(niv<3?1:0)-s0;basis=Math.min(tot,van+Math.max(0,aantal-1-i))}
+  else if(van>tot)basis=Math.max(a0-s0,Math.min(b0-s1,Math.round((van+tot)/2)));
+  else if(o.kies&&i%3===1&&lastig(van,tot))basis=lastig(van,tot);
+  else if(o.kies||o.soort==='sprong'||o.soort==='houd'||o.soort==='zwel'){const r=tot-van+1;do basis=van+Math.floor(Math.random()*r);while(r>2&&P.vorigeBasis===basis)}
+  else if(o.omlaag)basis=Math.max(van,Math.round(van+(tot-van)*.6)-i);
+  else{const st=van+Math.floor((tot-van)*.2);basis=Math.min(tot,st+i)}
+  P.vorigeBasis=basis;
+ }
+ const maak=l=>{let t=0;return l.map(([m,b])=>{const x={t,d:b*60/bpm,m:m===null?null:m+basis};t+=x.d;return x})},noten=maak(lijn);
+ const e=noten[noten.length-1];
+ return{soort:o.soort||'lijn',noten,gids:gidslijn?maak(gidslijn):null,bpm,tol,glij:!!o.glij,duur:e.t+e.d,sec:o.sec?o.sec[q]:0,basis,
+  // vanaf niveau 3 om de beurt op gevoel: wie altijd meekijkt, leert het niet zonder
+  blind:!o.los&&!o.glij&&niv>=3&&i%2===1};
+}
+function zangKlok(f,ms){P.tijd.push(setTimeout(f,ms))}
+function oefStop(){P.tijd.forEach(clearTimeout);P.tijd=[];gidsStop();P.fase='';P.eigen=null;hoorStop();if(P.kijk){cancelAnimationFrame(P.kijk);P.kijk=null}}
+function oefStart(id,eigen){
+ zangStop();oefStop();P.id=id;P.eigen=eigen||null;P.niv=eigen?Math.max(2,vaard(id).n):vaard(id).n;P.i=0;P.res=[];P.reps=[];P.f=[];P.vorigeBasis=null;P.vraag=false;P.zeg='';P.cijfers=[];
+ P.aantal=(eigen||ZO[id]).reps||6;P.fase='start';P.fout='';toonZang();
+ luister((m,x)=>{if(P.fase==='zing')P.f.push({t:x.t-P.t0,m,db:x.db});else if(P.fase==='tussen'||P.fase==='start')P.vloer=Math.min(P.vloer===undefined?0:P.vloer,x.db)}).then(ok=>{if(P.fase!=='start'||P.id!==id)return;if(!ok){oefStop();toonZang(MIC.fout);return}P.vloer=undefined;zangKlok(oefRep,400)});
+}
+function oefRep(){
+ if(!P.fase||!P.id)return;const r=P.rep=maakRep(P.id,P.niv,P.i,P.aantal);P.f=[];const nu=ac.currentTime+.1;
+ if(r.soort==='adem'||r.soort==='vrij'){P.fase='klaar3';P.t0=nu+(r.soort==='adem'?3:1.5);zangKlok(oefZing,(P.t0-ac.currentTime)*1000)}
+ else{
+  const kort=r.soort==='houd'||r.soort==='zwel',voor=koptel()&&P.i>0&&!r.gids&&!kort&&r.soort!=='nazing'&&r.soort!=='sprong'&&!(ZO[P.id]||{}).kies?0:kort?1.5:r.duur;
+  P.fase='luister';P.t1=nu;
+  if(voor){if(kort)gids(r.noten[0].m,nu,1.4,.2);else speelLijn(r.gids||r.noten,nu,r.glij,.2)}else gids(r.noten[0].m,nu,.5,.16);
+  P.t0=nu+(voor||.5)+Math.max(.7,60/r.bpm);
+  // met koptelefoon zingt de gids zacht mee; anders is het stil, want de micro zou hem horen
+  if(koptel()&&!r.blind)speelLijn(r.gids||r.noten,P.t0,r.glij,r.gids?.14:.07);
+  zangKlok(oefZing,(P.t0-ac.currentTime)*1000);
+ }
+ toonZang();if(!P.kijk)P.kijk=requestAnimationFrame(rolTeken);
+}
+function oefZing(){P.fase='zing';P.f=[];const e=$('fase');if(e)e.textContent=P.rep.soort==='adem'?'Sis!':P.rep.blind?'Nu jij, op gevoel':'Nu jij';zangKlok(oefMeet,(P.rep.duur+(P.rep.soort==='vrij'?0:.5))*1000)}
+function oefMeet(){
+ const r=P.rep;let a;
+ if(r.soort==='adem')a=analyseAdem(P.f,r.sec,P.vloer===undefined?-60:Math.max(-75,P.vloer));
+ else if(r.soort==='zwel'){a=analyse(P.f,r.noten,r.tol);const z=analyseZwel(P.f,r.sec,r.noten[0].m);a=Object.assign(a,z)}
+ else if(r.soort==='vrij')a=analyseVrij(P.f);
+ else a=analyse(P.f,r.noten,r.tol,r.glij);
+ if(a.stil)P.leeg=(P.leeg||0)+1;else{P.leeg=0;P.res.push(a);P.cijfers.push(stemCijfers(P.f,a,r,P.eigen||ZO[P.id]))}
+ P.fase='tussen';P.laatste=a;
+ if(P.leeg>=2){P.leeg=0;oefStop();toonZang('Ik hoor je niet. Staat de juiste ingang aan, en zing je dicht genoeg bij de micro?');return}
+ P.i++;const e=$('fase');if(e)e.textContent=a.stil?'Ik hoorde niets':woord(a.score,(P.eigen||ZO[P.id]).los);
+ if(P.i>=P.aantal)zangKlok(oefKlaar,1300);else zangKlok(oefRep,1300);
+}
+const woord=(s,los)=>s>=.85?(los?'Mooi los':'Raak!'):s>=.6?'Bijna':'Nog eens luisteren';
+function analyseVrij(f){
+ const s=f.filter(x=>x.m!==null);if(s.length<60)return{stil:true,score:0};
+ // enkel rustige stukjes: daar hoor je of een noot juist zit
+ const c=[],alle=[];for(let i=3;i<f.length-3;i++){const w=f.slice(i-3,i+4);if(w.some(x=>x.m===null))continue;const v=w.map(x=>x.m);if(Math.max(...v)-Math.min(...v)<.45){const m=gem(v);alle.push(m);c.push((m-Math.round(m))*100)}}
+ if(c.length<20)return{stil:true,score:0};
+ let lang=0,van=null,laatst=0;f.forEach(x=>{if(x.m!==null){if(van===null||x.t-laatst>.35)van=x.t;laatst=x.t;lang=Math.max(lang,x.t-van)}});
+ alle.sort((a,b)=>a-b);const cent=gem(c.map(Math.abs));
+ return{score:Math.max(0,Math.min(1,1-(cent-8)/17)),cent,bias:med(c),laagst:Math.round(alle[Math.floor(alle.length*.02)]),hoogst:Math.round(alle[Math.floor(alle.length*.98)]),lang,vrij:1};
+}
+
+// één tip per keer: het signaal dat het meest opvalt
+const TIPS={
+ laag:['Je zit gemiddeld iets te laag. Wacht een tel na het voorbeeld, hoor de toon in je hoofd en zing dan pas.','Nog net onder de noot. Mik op de bovenkant van het balkje en houd je klank licht.'],
+ hoogte:['Je zit gemiddeld iets te hoog. Zing wat zachter: te veel druk duwt de toon omhoog.','Net boven de noot. Ontspan je kaak en laat de toon zakken tot hij vast ligt.'],
+ top:['De hoge noten blijven eronder. Maak ze kleiner en lichter, niet luider.','De hoogste noot blijft er net onder. Denk "oe" op de hoogste noot en laat hem zweven.'],
+ zak:['Je lange tonen zakken op het einde. Zing de noot alsof ze nog moet groeien, en stop voor je adem op is.'],
+ schuif:['Je glijdt van onder naar de noot. Adem in op de noot die komt, dan zit je er meteen op.'],
+ wankel:['De toon beweegt nog. Zing op halve kracht en laat je adem traag en gelijk lopen.'],
+ sprong:['Grote sprongen missen nog. Zing de sprong eerst stil in je hoofd, dan hardop.'],
+ laat:['Je komt telkens wat later dan de balkjes. Adem een tel vroeger in, dan begin je op tijd.'],
+ gat:['De toon valt soms weg. Adem dieper in en zing iets dichter bij de micro.'],
+ zwel:['Het verschil tussen zacht en luid mag groter. Begin heel zacht, maar met klank: niet fluisteren.'],
+ drift:['Bij luider zingen kruipt de toon mee. Laat de klank groeien, niet de druk.'],
+ kort:['Je adem is op voor het einde. Adem laag in, en begin zuiniger.'],
+ ongelijk:['Je adem komt in golfjes. Denk aan een band die traag leegloopt.'],
+ goed:['Zuiver en rustig. Zo mag het klinken.','Dit zit goed. Onthoud hoe het voelde, dat is je houvast zonder app.'],
+ losjes:['Je stem is wakker. Houd die losheid vast in de volgende oefening.']};
+function kiesTip(res,o,keer){
+ const g=k=>gem(res.map(x=>x[k]||0)),s=[];
+ if(o.soort==='adem'){if(gem(res.map(x=>x.duur))<P.rep.sec*.85)s.push(['kort',2]);if(g('schom')>3.5)s.push(['ongelijk',1.5])}
+ else if(o.los)return TIPS.losjes[0];
+ else{
+  const b=g('bias');if(b<-14)s.push(['laag',-b/22]);if(b>14)s.push(['hoogte',b/22]);if(g('hoog')<-18)s.push(['top',-g('hoog')/20]);
+  if(g('zak')<-14)s.push(['zak',-g('zak')/14]);if(g('schuif')<-55)s.push(['schuif',-g('schuif')/70]);if(g('wankel')>15)s.push(['wankel',g('wankel')/15]);
+  if(g('sprong')>35)s.push(['sprong',g('sprong')/35]);if(g('laat')>.3)s.push(['laat',g('laat')/.35]);if(g('gat')>.4)s.push(['gat',1.1]);
+  if(o.soort==='zwel'){if(g('op')<5)s.push(['zwel',1.3]);if(g('drift')>30)s.push(['drift',g('drift')/25])}
+ }
+ s.sort((a,b)=>b[1]-a[1]);const w=gem(res.map(x=>x.score))>=.85&&(!s.length||s[0][1]<1.3)?'goed':s.length?s[0][0]:'goed';
+ const t=TIPS[w];P.signaal=w;return t[(keer||0)%t.length];
+}
+function oefKlaar(){
+ const o=P.eigen||ZO[P.id],id=P.id,res=P.res,was=P.eigen;oefStop();P.eigen=was;
+ if(!res.length){toonZang('Ik hoorde niets. Probeer opnieuw.');return}
+ const score=gem(res.map(x=>x.score));
+ P.uit={nivo:P.niv,score,tip:kiesTip(res,o,M.log.length),res,wat:P.signaal,cent:res.some(x=>x.cent)?gem(res.map(x=>x.cent||0)):null};
+ M.log.push({t:Date.now(),d:dag(),id,n:P.niv,s:+score.toFixed(2),c:!o.los&&P.uit.cent!==null?Math.round(P.uit.cent):null,w:P.signaal});if(M.log.length>600)M.log=M.log.slice(-600);
+ P.uit.wissel=o.soort==='vrij'?0:groei(id,score,null);if(V.aan&&P.uit.wissel>0)V.blok().op=1;P.uit.zeg=zegNa(P.uit,o);P.vraag=true;P.uit.gevoel='';if(V.aan)V.blok().score=score;stemBewaar(P.cijfers,P.uit.nivo);wijzig();toonZang();
+}
+// omhoog als het twee keer goed zit, omlaag als het twee keer niet lukt; jouw gevoel telt zwaarder dan de meting
+function groei(id,score,gevoel){
+ const k=vaard(id),was=k.n;
+ if(gevoel===null)k.s.push(+score.toFixed(2));
+ const l=k.s.slice(-2),g=gem(l);
+ if(gevoel==='licht'||(gevoel===null&&l.length===2&&g>=.82&&Math.min(...l)>=.75))k.n=Math.min(5,k.n+1);
+ else if(gevoel==='zwaar'||(gevoel===null&&l.length===2&&g<.45))k.n=Math.max(1,k.n-1);
+ if(k.n!==was)k.s=[];k.s=k.s.slice(-5);k.t=Date.now();bewaar();return k.n-was;
+}
+function gevoel(g){
+ if(!P.uit)return;const k=vaard(P.id);
+ // kies je opnieuw, dan telt enkel de laatste keuze
+ if(P.uit.voor===undefined)P.uit.voor={n:k.n,s:k.s.slice(),rust:M.rust,stem:M.stem};else{k.n=P.uit.voor.n;k.s=P.uit.voor.s.slice();
+  // per ongeluk op pijn getikt: dan ook de stemrust terug
+  if(P.uit.gevoel==='pijn'&&g!=='pijn'){M.rust=P.uit.voor.rust;M.stem=P.uit.voor.stem;M.rustT=Date.now();wijzig()}}
+ P.uit.gevoel=g;const meting=P.uit.wissel;
+ if(g==='pijn'){M.stem={d:dag(),s:'hees'};M.rust=dag(new Date(Date.now()+2*864e5));M.rustT=Date.now();groei(P.id,0,'zwaar');wijzig();if(V.aan)V.zonderZang()}
+ else if(g==='licht'&&meting<1||g==='zwaar'&&meting>-1)groei(P.id,0,g);
+ const e=M.log[M.log.length-1];if(e)e.g=g;bewaar();toonZang();
+}
+
+// ---------- zangcoach: tekenen ----------
+function rolTeken(){
+ P.kijk=null;if(!P.fase)return;P.kijk=requestAnimationFrame(rolTeken);
+ const c=$('rol'),r=P.rep;if(!c||!c.getContext||!r)return;const g=c.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;
+ if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+ const nu=ac.currentTime,zing=P.fase==='zing'||P.fase==='tussen',t=P.fase==='luister'?nu-P.t1:nu-P.t0;
+ if(r.soort==='adem'){
+  const d=Math.max(0,Math.min(r.sec,t));g.fillStyle='#2c2a26';g.fillRect(12,h/2-16,w-24,32);g.fillStyle='#d99b3f';g.fillRect(12,h/2-16,(w-24)*(zing?d/r.sec:0),32);
+  g.fillStyle='#7fa694';for(const x of P.f){const v=Math.max(0,Math.min(1,(x.db+62)/40));g.fillRect(12+(w-24)*Math.min(1,x.t/r.sec),h/2+62-v*40,3,v*40)}
+  g.fillStyle='#f2ede4';g.font='600 20px Fraunces,Georgia,serif';g.textAlign='center';g.fillText(zing?Math.floor(d)+' van '+r.sec+' s':'Adem in… '+Math.max(1,Math.ceil(P.t0-nu)),w/2,h/2-34);return;
+ }
+ let lo,hi,T=r.duur+.4,van=0;
+ if(r.soort==='vrij'){const [a,b]=bereik();lo=a-3;hi=b+4;T=8;van=Math.max(0,t-7)}
+ else{const m=r.noten.concat(r.gids||[]).map(x=>x.m).filter(x=>x!==null);lo=Math.min(...m)-3;hi=Math.max(...m)+3;if(hi-lo<10){const x=(10-hi+lo)/2;lo-=x;hi+=x}}
+ const X=q=>34+(q-van)/T*(w-44),Y=m=>h-12-(m-lo)/(hi-lo)*(h-24),dik=Math.max(8,(h-24)/(hi-lo)*.8);
+ g.font='11px Inter,sans-serif';g.textAlign='left';
+ for(let m=Math.ceil(lo);m<=hi;m++){const in_=STAP.includes(((m-root())%12+12)%12);g.strokeStyle=in_?'#3a372f':'#2a2825';g.beginPath();g.moveTo(34,Y(m));g.lineTo(w-8,Y(m));g.stroke();if(hi-lo<16||m%12===0||m%12===7){g.fillStyle='#8c8371';g.fillText(NL(m),4,Y(m)+4)}}
+ const balk=(l,kl)=>{l.forEach((x,i)=>{if(x.m===null)return;const y=l[i+1],m2=r.glij&&y&&y.m!==null?y.m:x.m;g.strokeStyle=kl;g.lineWidth=dik;g.lineCap='round';g.beginPath();g.moveTo(X(x.t)+dik/2,Y(x.m));g.lineTo(Math.max(X(x.t)+dik/2+1,X(x.t+x.d)-dik/2-(r.glij?0:2)),Y(m2));g.stroke()})};
+ if(r.gids)balk(r.gids,'rgba(165,139,201,.28)');balk(r.noten,P.fase==='luister'?'rgba(217,155,63,.55)':'rgba(217,155,63,.32)');
+ if(P.f.length&&(!r.blind||P.fase==='tussen')){
+  const s=P.f.filter(x=>x.m!==null),v=[];for(const x of s){const n=r.noten.find(q=>x.t>=q.t&&x.t<q.t+q.d&&q.m!==null);if(n)v.push(x.m-n.m)}const okt=r.noten.length?12*Math.round(med(v)/12):0;
+  g.lineWidth=3;g.lineCap='round';let vor=null;
+  for(const x of P.f){if(x.m===null){vor=null;continue}const m=x.m-okt,y=Y(Math.max(lo,Math.min(hi,m)));if(vor&&x.t>=van){const n=r.noten.find(q=>x.t-.12>=q.t&&x.t-.12<q.t+q.d),goed=n&&n.m!==null?Math.abs(m-n.m)*100<=r.tol:r.soort==='vrij'&&Math.abs(m-Math.round(m))<.25;g.strokeStyle=goed||r.glij?'#8fd0ac':'#f2ede4';g.beginPath();g.moveTo(X(vor[0]),vor[1]);g.lineTo(X(x.t),y);g.stroke()}vor=[x.t,y]}
+ }
+ if(t>=0&&t<=r.duur+.5&&P.fase!=='tussen'){g.strokeStyle='#d99b3f';g.lineWidth=2;g.beginPath();g.moveTo(X(t),6);g.lineTo(X(t),h-6);g.stroke()}
+ if(r.soort==='vrij'){const e=$('fase');if(e&&zing)e.textContent=Math.max(0,Math.ceil(60-t))+' s'}
+}
+// ---------- mijn stem: elke zangsessie gemeten, vergeleken en bewaard (enkel cijfers, geen geluid) ----------
+// een sessie = alles wat binnen drie kwartier na elkaar gezongen wordt
+function sessieNu(){
+ const nu=Date.now(),l=M.sessies[M.sessies.length-1];if(l&&nu-l.u<27e5)return l;
+ const s={t:nu,u:nu,d:dag(),n:0,sec:0,laag:null,hoog:null,cent:[],wankel:[],zak:[],schuif:[],lang:0,sis:0,groei:0,niv:0,niet:0};M.sessies.push(s);if(M.sessies.length>300)M.sessies=M.sessies.slice(-300);return s;
+}
+// wat één zangbeurt over je stem vertelt
+function stemCijfers(f,a,r,o){
+ const c={sec:0,lang:0,sis:0,noten:[],cent:null,wankel:null,zak:null,schuif:null,groei:0};let van=null,laatst=0,vt=null;
+ for(const x of f){if(x.m!==null){if(vt!==null&&x.t-vt<.1)c.sec+=x.t-vt;if(van===null||x.t-laatst>.25)van=x.t;laatst=x.t;c.lang=Math.max(c.lang,x.t-van)}vt=x.t}
+ if(r.soort==='adem'){c.sis=a.duur||0;c.lang=0;c.sec=0;return c}
+ if(r.soort==='vrij'){c.lang=0;if(!a.stil){c.noten=[{m:a.laagst,los:1},{m:a.hoogst,los:1}];c.cent=a.cent}return c}
+ if(r.soort!=='houd'&&r.soort!=='zwel')c.lang=0; // enkel tonen die je bewust aanhoudt
+ if(o.los||o.glij)return c;
+ c.noten=(a.noten||[]).filter(x=>x.cent!==null&&x.cent!==undefined).map(x=>({m:x.m,c:Math.min(100,Math.abs(x.cent)),raak:x.raak}));
+ if(!a.stil){c.cent=a.cent;if(a.lange){c.wankel=a.wankel;c.zak=a.zak}if(a.inzet)c.schuif=a.schuif;if(r.soort==='zwel')c.groei=Math.max(0,a.op||0)}
+ return c;
+}
+function stemBewaar(rijen,niv){
+ const s=sessieNu();s.u=Date.now();s.n++;s.niv=+((s.niv*(s.n-1)+niv)/s.n).toFixed(2);
+ for(const c of rijen){
+  s.sec=+(s.sec+c.sec).toFixed(1);s.lang=Math.max(s.lang,+c.lang.toFixed(1));s.sis=Math.max(s.sis,+c.sis.toFixed(1));s.groei=Math.max(s.groei,Math.round(c.groei));
+  ['cent','wankel','zak','schuif'].forEach(k=>{if(c[k]!==null)s[k].push(Math.round(c[k]))});
+  for(const x of c.noten){if(x.raak||x.los){s.laag=s.laag===null?x.m:Math.min(s.laag,x.m);s.hoog=s.hoog===null?x.m:Math.max(s.hoog,x.m)}
+   if(!x.los){const q=M.noten[x.m]||[0,0];q[1]=q[0]?+(q[1]+(x.c-q[1])/Math.min(12,q[0]+1)).toFixed(1):x.c;q[0]++;M.noten[x.m]=q}}
+ }
+ return s;
+}
+const mid=l=>l&&l.length?med(l):null;
+// per maat: naam, hoe je hem uit de sessie haalt, vanaf welk verschil het iets zegt, en welke kant goed is
+const MATEN=[
+ ['cent','Zuiverheid',s=>mid(s.cent),4,-1,v=>Math.round(v)+' cent','zuiverder'],
+ ['rust','Rust in je toon',s=>mid(s.wankel),3,-1,v=>Math.round(v)+' cent','rustiger op lange tonen'],
+ ['inzet','Inzet',s=>s.schuif.length?Math.abs(Math.min(0,mid(s.schuif))):null,15,-1,v=>Math.round(v)+' cent','vlotter op de noot'],
+ ['lang','Langste toon',s=>s.lang>=2?s.lang:null,1,1,v=>v.toFixed(1).replace('.',',')+' s','langer van adem'],
+ ['sis','Langste sss',s=>s.sis||null,1,1,v=>Math.round(v)+' s','zuiniger met je adem'],
+ // hangt af van welke oefeningen er in het plan zaten: wel tonen, niet beoordelen (echte groei komt uit de bereikmeting)
+ ['omvang','Gezongen tussen',s=>s.hoog!==null&&s.hoog>s.laag?s.hoog-s.laag:null,2,0,(v,s)=>s?NL(s.laag)+' tot '+NL(s.hoog):v+' halve tonen','verder in je bereik']];
+// de vorige sessie waarin dezelfde maat ook gemeten werd
+function vergelijk(s){
+ const i=M.sessies.indexOf(s);return MATEN.map(([k,naam,haal,drempel,kant,toon,woord])=>{const v=haal(s);if(v===null)return null;let p=null;for(let j=i-1;j>=0&&!p;j--)if(haal(M.sessies[j])!==null)p=M.sessies[j];
+  const o=p?haal(p):null,d=o===null?0:(v-o)*kant;return{k,naam,v,o,nu:toon(v,s),toen:p?toon(o,p):'',d,beter:o!==null&&d>=drempel,minder:o!==null&&d<=-drempel,sterk:Math.abs(d)/drempel,woord,sneden:p}}).filter(Boolean);
+}
+function zegStem(s){
+ if(!s||!s.n)return'';const l=vergelijk(s),b=l.filter(x=>x.beter).sort((x,y)=>y.sterk-x.sterk),m=l.filter(x=>x.minder).sort((x,y)=>y.sterk-x.sterk),vor=M.sessies[M.sessies.indexOf(s)-1];
+ if(!vor)return'Dit is je eerste stemmeting. Vanaf nu vergelijk ik elke sessie met de vorige.';
+ const zin=x=>`${x.naam.toLowerCase()} van ${x.toen} naar ${x.nu}`,z=vor&&s.niv-vor.niv>=.6?' En dat met moeilijkere oefeningen.':'';
+ if(b.length)return`Tegenover de vorige keer ben je ${b[0].woord}: ${zin(b[0])}.${z}${b[1]?` Ook je ${b[1].naam.toLowerCase()} ging vooruit.`:''}`;
+ if(m.length)return s.niv-vor.niv>=.6?'De cijfers liggen iets lager dan vorige keer, maar je zong ook moeilijkere dingen.':`Je ${m[0].naam.toLowerCase()} zat vorige keer iets beter. Dat wisselt van dag tot dag, ik houd het in het oog.`;
+ return'Je stem zit op hetzelfde peil als vorige keer. Stabiel is ook winst.';
+}
+// het gebied waar je het zuiverst zingt: het beste stuk van zes halve tonen
+function thuis(){
+ const k=Object.keys(M.noten).map(Number).filter(m=>M.noten[m][0]>=3).sort((a,b)=>a-b);if(k.length<7)return null;let best=null;
+ for(const a of k){const w=k.filter(m=>m>=a&&m<a+6);if(w.length<4)continue;const c=gem(w.map(m=>M.noten[m][1]));if(!best||c<best.c)best={a,b:w[w.length-1],c}}return best;
+}
+// de lastigste noot binnen wat je veilig zingt: die komt vaker terug
+function lastig(van,tot){let b=null;for(let m=van;m<=tot;m++){const q=M.noten[m];if(q&&q[0]>=3&&q[1]>22&&(!b||q[1]>M.noten[b][1]))b=m}return b}
+function notenKaart(){
+ const k=Object.keys(M.noten).map(Number).filter(m=>M.noten[m][0]>=2);if(k.length<4)return'';const a=Math.min(...k),b=Math.max(...k),w=300/(b-a+1);let g='';
+ for(let m=a;m<=b;m++){const q=M.noten[m],x=(m-a)*w;if(q&&q[0]>=2){const h=8+Math.max(0,1-q[1]/60)*52;g+=`<rect x="${(x+1).toFixed(1)}" y="${(66-h).toFixed(1)}" width="${(w-2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${q[1]<=22?'#7fa694':q[1]<=38?'#d99b3f':'#a58bc9'}"/>`}if(m%12===0||m===a||m===b&&b%12>1)g+=`<text x="${(x+w/2).toFixed(1)}" y="80" font-size="10" text-anchor="middle" fill="#b9b2a4">${NL(m)}</text>`}
+ return`<p class="sub">Hoe zuiver per noot (hoger is zuiverder)</p><svg viewBox="-8 0 316 84" style="width:100%;max-width:460px" role="img" aria-label="Zuiverheid per noot">${g}</svg>`;
+}
+function lijntje(haal,kant){
+ const v=M.sessies.map(haal).filter(x=>x!==null).slice(-12);if(v.length<3)return'';const lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1;
+ return`<svg viewBox="0 0 80 24" class="lijntje" aria-hidden="true"><polyline fill="none" stroke="#7fa694" stroke-width="2" points="${v.map((x,i)=>(3+i/(v.length-1)*74).toFixed(1)+','+(3+(kant>0?hi-x:x-lo)/r*18).toFixed(1)).join(' ')}"/></svg>`;
+}
+function stemTabel(s){
+ const l=vergelijk(s);if(!l.length)return'';const heeft=l.some(x=>x.o!==null);
+ return`<table class="stem"><tr><th></th><th>nu</th>${heeft?'<th>vorige</th><th></th>':''}</tr>${l.map(x=>`<tr><td>${x.naam}</td><td><b>${x.nu}</b></td>${heeft?`<td>${x.toen||'–'}</td><td class="${x.beter?'plus':''}">${x.o===null||x.k==='omvang'?'':x.beter?'▲ beter':x.minder?'iets minder':'gelijk'}</td>`:''}</tr>`).join('')}</table>`;
+}
+function stemProfiel(){
+ const s=M.sessies.filter(x=>x.n).slice(-1)[0],b=M.bereik,t=thuis(),B=M.bereikLog;if(!s)return b?'<p>Zing je eerste oefening, dan begint je stemprofiel.</p>':'';
+ const sec=M.sessies.reduce((a,x)=>a+x.sec,0),eerst=B[0],nu=B[B.length-1],g=B.length>1?(nu.b-nu.a)-(eerst.b-eerst.a):0;
+ return`<p>${b?`<b>Bereik:</b> ${NL(b[0])} tot ${NL(b[1])}${g>0?`, ${g} halve ${g===1?'toon':'tonen'} meer dan bij de start`:''}.<br>`:''}${t?`<b>Je stem is thuis</b> tussen ${NL(t.a)} en ${NL(t.b)}: daar zing je het zuiverst.<br>`:''}<b>${M.sessies.length}</b> ${M.sessies.length===1?'sessie':'sessies'}, ${Math.round(sec/60)||'minder dan 1'} ${Math.round(sec/60)===1||sec<30?'minuut':'minuten'} echt gezongen.</p>
+ <p class="sub">Laatste sessie (${s.d.slice(8)}/${s.d.slice(5,7)})</p>${stemTabel(s)}${notenKaart()}
+ ${M.sessies.length>2?`<p class="sub">Van sessie tot sessie (omhoog is beter)</p><div class="lijntjes">${MATEN.map(([k,n,h,d,kant])=>{const l=kant?lijntje(h,kant):'';return l?`<div>${l}<small>${n}</small></div>`:''}).join('')}</div>`:''}<p class="klein">Ik bewaar enkel cijfers, nooit geluid.</p>`;
+}
+// ---------- Snaar: je coach. Onthoudt wat opvalt, kiest daarop, en praat minder naarmate jij meer kunt ----------
+function gezicht(st){
+ const wenk={gewoon:['M30 62L42 58','M46 58L58 62'],blij:['M30 59Q36 54 42 57','M46 57Q52 54 58 59'],luistert:['M30 60L42 60','M46 57L58 59'],rust:['M30 60L42 63','M46 63L58 60']}[st]||['M30 62L42 58','M46 58L58 62'],
+ mond={blij:'<path d="M36 75Q45 86 54 73Z" fill="#fff" stroke="#D7263D" stroke-width="2.4" stroke-linejoin="round"/>',luistert:'<circle cx="45" cy="77" r="3.2" fill="#D7263D"/>'}[st]||'<path d="M38 77Q45 80 51 74" stroke="#D7263D" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+ return`<svg viewBox="10 2 84 92" aria-hidden="true"><path d="M64 8h8v60h-8Z" fill="#1b1b1b" stroke="#eee" stroke-width="2"/><path d="M72 8C89 18 93 33 85 45C85 34 80 28 72 26Z" fill="#D7263D" stroke="#eee" stroke-width="2"/><ellipse cx="44" cy="69" rx="27" ry="20" transform="rotate(-18 44 69)" fill="#1b1b1b" stroke="#eee" stroke-width="2"/><path d="M31 65L41 63L41 69Q36 72 31 69Z" fill="#fff"/><circle cx="37" cy="67.6" r="2.3" fill="#111"/><path d="${wenk[0]}" fill="none" stroke="#D7263D" stroke-width="3.2" stroke-linecap="round"/><path d="M47 63L57 65L57 69Q52 72 47 69Z" fill="#fff"/><circle cx="53" cy="67.6" r="2.3" fill="#111"/><path d="${wenk[1]}" fill="none" stroke="#D7263D" stroke-width="3.2" stroke-linecap="round"/>${mond}</svg>`;
+}
+const snaar_=(tekst,st,klein)=>`<div class="snaar${klein?' kl':''} ${st||'gewoon'}"><span>${gezicht(st)}</span><p><b>Snaar</b>${tekst}</p></div>`;
+// hoe lang kennen we elkaar al: eerst uitleg, later kort, dan uitdagen
+const band=()=>M.dagen.length<4?0:M.dagen.length<15?1:2;
+const wissel=(l,k=0)=>l[(M.dagen.length+M.log.length+k)%l.length];
+// wat hij hoorde -> welke oefening daarbij helpt, en hoe hij het noemt
+const WERK={laag:['toon','nazing','onder de noot zingen'],hoogte:['toon','houd','boven de noot zingen'],top:['hoog','drieklank','de hoge noten'],zak:['houd','zwel','zakken op lange tonen'],schuif:['inzet','sprong','naar de noot glijden'],wankel:['houd','liptril','een rustige toon'],
+ sprong:['sprong','drieklank','de sprongen'],laat:['mum','inzet','op tijd beginnen'],gat:['houd','sis','je toon aanhouden'],zwel:['zwel','houd','zacht en luid'],drift:['zwel','houd','je toon bij het aanzwellen'],kort:['sis','houd','je adem'],ongelijk:['sis','houd','een gelijke adem']};
+const gehoord=(van,tot)=>{const l=M.log.filter(x=>x.w).slice(van,tot),n={};l.forEach(x=>{if(WERK[x.w])n[x.w]=(n[x.w]||0)+1});return n};
+// waar we nu aan werken: wat in de laatste acht oefeningen minstens twee keer opviel
+function aandacht(){const n=gehoord(-8),k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];return k&&n[k]>=2?k:null}
+// wat vroeger opviel en nu niet meer
+function verbeterd(){const o=gehoord(-28,-8),n=gehoord(-8);return Object.keys(o).filter(k=>o[k]>=3&&!n[k]).sort((a,b)=>o[b]-o[a])[0]||null}
+const nadruk=id=>{const k=aandacht();return k&&WERK[k].indexOf(id)>=0&&WERK[k].indexOf(id)<2?(WERK[k][0]===id?2.4:1.6):1};
+function zegGroet(){
+ const w=weg(),tot=M.dagen.length,t=weekTel(0),doel=M.plan.doel,a=aandacht(),v=verbeterd(),l=laatsteDag(),vor=l?M.log.filter(x=>x.d===l&&x.g==='zwaar').length:0;
+ if(inRust())return['Je stem rust. Vandaag laten we de gitaar het werk doen.','rust'];
+ if(M.dagen.includes(dag()))return[t>=doel?'Weekdoel binnen. Alles wat nu nog komt, is extra.':'Vandaag zit erop. Meer mag, moet niet.','blij'];
+ if(!tot)return['Hey, ik ben Snaar, je coach. Druk op Start en volg mij: ik kies, jij zingt en speelt. Ik luister mee en pas alles aan jou aan.','gewoon'];
+ if(w>=5)return['Blij dat je er bent. We pikken rustig de draad op, vijf minuten is genoeg.','blij'];
+ if(vor)return['Vorige keer was het soms zwaar. Ik heb het een stapje lichter gezet.','gewoon'];
+ {const s=M.sessies[M.sessies.length-1],b=s&&s.d!==dag()&&vergelijk(s).filter(x=>x.beter).sort((x,y)=>y.sterk-x.sterk)[0];if(b&&tot%2===0)return[`Vorige keer was je ${b.woord}: van ${b.toen} naar ${b.nu}. Daar bouwen we op verder.`,'blij']}
+ if(v)return[`${WERK[v][2][0].toUpperCase()+WERK[v][2].slice(1)}: dat was een tijd ons werkpunt, en nu niet meer. Dat heb je zelf weggewerkt.`,'blij'];
+ if(t===doel-1)return['Nog één keer en je week zit goed.','gewoon'];
+ if(a)return[wissel([`Ons werkpunt: ${WERK[a][2]}. Ik heb er iets voor klaargezet.`,`Vandaag in de kijker: ${WERK[a][2]}. De rest houden we luchtig.`]),'gewoon'];
+ if(M.lied&&band())return[`Hoe gaat het met ${esc(M.lied)}? Alles wat we doen, komt daar terug.`,'gewoon'];
+ return[wissel([['Pak je gitaar maar, ik heb iets klaarstaan.','Eén tik en we zijn weg.'],['Klaar wanneer jij het bent.','Ik heb het wat anders gemixt dan vorige keer.'],['Je weet hoe het gaat. Verras me.','Vandaag leg ik de lat waar jij ze net haalt.']][band()]),'gewoon'];
+}
+function zegVoor(id){
+ const o=P.eigen||ZO[id],k=vaard(id),l=M.log.filter(x=>x.id===id),a=aandacht(),u=esc(id==='vrij'&&M.lied?'Zing een stuk van '+M.lied+', zonder gitaar of met je koptelefoon op.':o.uitleg);
+ if(a&&nadruk(id)>1)return`${u} <i>Goed voor ons werkpunt: ${WERK[a][2]}.</i>`;
+ if(k.n>=3&&!o.los&&!o.glij&&!o.sec&&id!=='vrij'&&l.length<8+k.n)return`${u} <i>Om de beurt verberg ik je lijn. Dan leer je op je oor vertrouwen.</i>`;
+ if(l.length>=5&&band()===2)return wissel([u,'Deze ken je. Denk aan hoe het voelde toen het goed zat.']);
+ return u;
+}
+function zegNa(u,o){
+ const p=M.log[M.log.length-2],zelfde=M.log.filter(x=>x.id===P.id).slice(-2)[0],beter=zelfde&&zelfde!==M.log[M.log.length-1]&&zelfde.w!==u.wat&&WERK[zelfde.w]&&u.wat==='goed';
+ if(beter)return`Hoor je het verschil? ${WERK[zelfde.w][2][0].toUpperCase()+WERK[zelfde.w][2].slice(1)}: vorige keer nog een werkpunt, nu niet meer.`;
+ if(p&&p.w===u.wat&&WERK[u.wat]&&p.id!==P.id)return`${u.tip} <i>Ik hoorde het bij de vorige ook, dus ik zet er iets voor klaar.</i>`;
+ return u.tip;
+}
+function zegGitaar(goed){
+ if(goed===undefined)return wissel({noot:['Kijk eerst, speel dan. Snel komt vanzelf.','Zeg de noot hardop terwijl je ze speelt.'],trap:['Denk in cijfers: dan kun je elk nummer verschuiven.'],triad:['Zoek eerst de grondtoon, de rest ligt ernaast.'],ladder:['Traag en gelijk wint van snel en slordig.','Laat elke noot uitklinken tot de volgende.'],echo:['Zing het lijntje eerst na. Dan vinden je vingers het sneller.'],loop:['Beweeg zo weinig mogelijk. De kleinste wissel is de mooiste.']}[R.soort==='loop'?'loop':R.soort]||['Ik luister.']);
+ return goed?wissel(['Juist!','Ja, die zit.','Mooi.'],R.aantal):'Hier zat hij. Hij komt straks terug.';
+}
+function zegEinde(){
+ const t=weekTel(0),doel=M.plan.doel,v=vooruit(),b=V.b().filter(x=>x.score!==undefined).sort((x,y)=>y.score-x.score)[0];
+ const op=V.b().find(x=>x.op);
+ const s=M.sessies[M.sessies.length-1],stem=s&&Date.now()-s.u<18e5?zegStem(s):'';
+ return(t===doel?'Weekdoel gehaald! ':'')+(op?`${naamVan(op.id)} ging een niveau omhoog. `:b&&b.score>=.6&&b.id!=='bereik'?`${naamVan(b.id)} zat vandaag het best. `:'')+(stem||(v.length?v[M.dagen.length%v.length]:'Je stem en vingers onthouden dit, ook al merk je het nog niet.'));
+}
+// ---------- zang: scherm ----------
+const Z={stap:'',vast:null,laag:null,lied:null,liedCapo:0,open:'',eig:null,opn:null};
 const bereik=()=>M.bereik||[48,67];
-function zangStop(){clearInterval(Z.timer);Z.stap='';hoorStop()}
-// houd een toon even aan: geeft de noot terug zodra ze ~0,7 s stabiel is
-function meetStart(klaar){Z.vast=houvast(11);luister(m=>{const e=$('gehoord');if(e)e.textContent=m===null?'…':NL(m);const r=Z.vast(m);if(r!==null){Z.vast=houvast(11);klaar(r)}}).then(ok=>{if(!ok&&Z.stap){Z.stap='';toonZang(MIC.fout)}})}
+function zangStop(){Z.stap='';Z.opn=null;if(!P.fase)hoorStop()}
+function meetStart(klaar){Z.vast=houvast(20);luister(m=>{const e=$('gehoord');if(e)e.textContent=m===null?'…':NL(m);const r=Z.vast(m);if(r!==null){Z.vast=houvast(20);klaar(r)}}).then(ok=>{if(!ok&&Z.stap){Z.stap='';toonZang(MIC.fout)}})}
 function meetBereik(){
- Z.stap='laag';toonZang();
- meetStart(n=>{if(Z.stap==='laag'){Z.laag=n;Z.stap='hoog';toonZang()}else if(Z.stap==='hoog'&&n>Z.laag+4){M.bereik=[Z.laag,n];bewaar();zangStop();toonZang('Bewaard.')}});
+ oefStop();P.vraag=false;P.id=null;Z.stap='laag';toonZang();
+ meetStart(n=>{if(Z.stap==='laag'){Z.laag=n;Z.stap='hoog';toonZang()}else if(Z.stap==='hoog'&&n>Z.laag+6){
+  const oud=M.bereik;M.bereik=[Z.laag,n];M.bereikLog.push({d:dag(),t:Date.now(),a:Z.laag,b:n});wijzig();zangStop();if(V.aan)V.blok().score=1;
+  toonZang(oud&&n-Z.laag>oud[1]-oud[0]?'Je bereik is gegroeid met '+(n-Z.laag-oud[1]+oud[0])+' halve '+(n-Z.laag-oud[1]+oud[0]===1?'toon':'tonen')+'!':'Bewaard. Alle oefeningen passen zich aan je stem aan.')}});
 }
 function meetLied(){
  Z.stap='liedlaag';Z.lied=null;toonZang();
@@ -433,130 +960,296 @@ function pasLied(lied,ber){
 }
 function liedAdvies(){
  const s=pasLied(Z.lied,bereik()),van=`Het lied gaat van ${NL(Z.lied[0])} tot ${NL(Z.lied[1])}.`;
- if(s===null)return van+' Het is groter dan je bereik: kies welke uiterste noot je aanpast.';
+ if(s===null)return van+' Het is groter dan je bereik: pas in de melodie de laagste of de hoogste noot aan.';
  if(s===0)return van+' <b>Past zoals het is.</b>';
  const capo=((Z.liedCapo+s)%12+12)%12;
- return `${van} <b>Zet het ${Math.abs(s)} halve ${Math.abs(s)===1?'toon':'tonen'} ${s<0?'lager':'hoger'}.</b> Zelfde grepen: capo ${capo}${capo>7?' (hoog, liever andere grepen)':''}.`;
+ return `${van} <b>Zet het ${Math.abs(s)} halve ${Math.abs(s)===1?'toon':'tonen'} ${s<0?'lager':'hoger'}.</b> ${capo>7?'Met een capo lukt dat niet, kies andere grepen.':capo?`Zelfde grepen: capo ${capo}.`:'Zelfde grepen, zonder capo.'}`;
 }
-// een noot in het midden van je bereik, in de toonaard
+// noten in het midden van je bereik, in de toonaard
 function middenNoten(){const [a,b]=bereik(),p=STAP.map(s=>(root()+s)%12),uit=[];for(let m=a+2;m<=b-2;m++)if(p.includes(m%12))uit.push(m);return uit.length?uit:[a]}
-function nieuwDoel(){
- const n=middenNoten();
- if(Z.oef==='raak'){Z.doel=n[Math.floor(Math.random()*n.length)];Z.basis=Z.doel}
- else{const k=Math.max(1,n.length-Z.tweede-1),i=Math.floor(Math.random()*k);Z.basis=n[i];Z.doel=n[Math.min(n.length-1,i+Z.tweede)]}
- Z.raak=0;klink(Z.basis,0,1.3);
-}
-function zingStart(){
- Z.stap='zing';nieuwDoel();toonZang();
- luister(m=>{
-  const n=$('naald'),e=$('gehoord');if(!n||Z.wacht)return;
-  if(m===null){e.textContent='…';Z.raak=0;n.style.opacity=.2;return}
-  // een octaaf hoger of lager telt ook
-  const c=((m-Z.doel)%12+18)%12-6,cent=Math.round(c*100);
-  n.style.opacity=1;n.style.left=50+Math.max(-50,Math.min(50,cent/4))+'%';
-  const ok=Math.abs(cent)<=40;n.classList.toggle('ok',ok);
-  e.textContent=ok?'Erop!':cent<0?'Hoger':'Lager';
-  Z.raak=ok?Z.raak+1:0;
-  if(Z.raak>=14){weet(Z.oef==='raak'?'zang toon':'zang tweede',true);e.textContent='Raak!';Z.wacht=setTimeout(()=>{Z.wacht=null;if(Z.stap==='zing'){nieuwDoel();toonZang()}},900)}
- }).then(ok=>{if(!ok&&Z.stap){Z.stap='';toonZang(MIC.fout)}});
-}
-const ADEM=[['Sss-uitademen',60,'Adem laag in je buik en sis rustig en gelijk uit. Schouders blijven stil.'],['Lippen trillen',60,'Blaas lucht door losse lippen en glijd zacht op en neer.'],['Sirene',60,'Op "ng": glijd van je laagste naar je hoogste toon en terug, zonder duwen.'],['Vijf noten',90,'Zing mee op "ja": vijf noten op en neer, telkens een halve toon hoger.']];
-function ademStart(i){
- zangStop();Z.stap='adem'+i;Z.rest=ADEM[i][1];ctx();let ronde=0;
- const ladder=()=>{const b=bereik()[0]+3+ronde++;if(b+7>bereik()[1])ronde=0;[0,2,4,5,7,5,4,2,0].forEach((x,j)=>speel(b+x,j*.45,.45,0,.3))};
- if(i===3)ladder();toonZang();
- Z.timer=setInterval(()=>{Z.rest--;if(i===3&&Z.rest>4&&Z.rest%6===0)ladder();if(Z.rest<=0){zangStop();toonZang('Klaar.')}else{const e=$('rest');if(e)e.textContent=Z.rest+' s'}},1000);
-}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const inRust=()=>M.stem.d===dag()&&M.stem.s==='hees'||M.rust&&M.rust>=dag();
 function toonZang(melding=''){
- $('opties').innerHTML=rij('Zang',[['bereik','Mijn bereik'],['raak','Toon raken'],['tweede','Tweede stem'],['adem','Adem en opwarmen']].map(([k,t])=>knop(t,Z.oef===k,`data-a="zoef" data-v="${k}"`)).join(''));
- const b=M.bereik,stop=knop('■ Stop',false,'data-a="zstop"'),gh='<p class="melding">Ik hoor: <b id="gehoord">…</b></p>';
- let h='';
- if(Z.oef==='bereik'){
-  h=`<h2>${b?NL(b[0])+' tot '+NL(b[1]):'Mijn bereik'}</h2>`;
-  if(Z.stap==='laag'||Z.stap==='hoog')h+=`<p>Zing je <b>${Z.stap==='laag'?'laagste':'hoogste'}</b> toon die nog goed voelt, en houd ze even aan.</p>${gh}${stop}`;
-  else if(Z.stap.startsWith('lied'))h+=`<p>Zing de <b>${Z.stap==='liedlaag'?'laagste':'hoogste'}</b> noot van het lied, in de toonaard die je nu speelt.</p>${gh}${stop}`;
-  else h+=`<p>${b?'Ongeveer '+((b[1]-b[0])/12).toFixed(1).replace('.',',')+' octaaf. Meet gerust opnieuw na het opwarmen.':'Meet eerst je laagste en hoogste toon. Niet forceren.'}</p>${knop(b?'Opnieuw meten':'▶ Meet mijn bereik',!b,'data-a="bereik"')}${b?`<h3>Past een lied bij je stem?</h3><div class="rij mid">Capo nu <select data-a="capo">${[0,1,2,3,4,5,6,7].map(c=>`<option ${c===Z.liedCapo?'selected':''}>${c}</option>`).join('')}</select>${knop('▶ Meet het lied',true,'data-a="lied"')}</div>${Z.lied?`<p>${liedAdvies()}</p>`:''}`:''}`;
- }else if(Z.oef==='raak'||Z.oef==='tweede'){
-  const tw=Z.oef==='tweede';
-  h=`<h2>${tw?'Tweede stem':'Toon raken'}</h2><p>${tw?`Je hoort de melodienoot. Zing de ${Z.tweede===2?'terts':'kwint'} erboven.`:'Je hoort een toon. Zing ze na en houd ze vast.'}</p>`+(tw?`<div class="rij mid">${knop('Terts',Z.tweede===2,'data-a="tw" data-v="2"')}${knop('Kwint',Z.tweede===4,'data-a="tw" data-v="4"')}</div>`:'');
-  h+=Z.stap==='zing'?`<div class="meter"><span id="naald"></span></div><p class="melding"><b id="gehoord">…</b></p><div class="rij mid">${knop('♪ Nog eens',false,'data-a="nogeens"')}${tw?knop('Laat het antwoord horen',false,'data-a="vb"'):''}${knop('Andere noot',false,'data-a="ander"')}${stop}</div>`:knop('▶ Start',true,'data-a="zing"');
-  if(!b)h+='<p>Tip: meet eerst je bereik, dan kiest de app noten die bij je passen.</p>';
- }else{
-  h='<h2>Adem en opwarmen</h2>'+ADEM.map(([n,s,u],i)=>`<div class="adem"><b>${n}</b><p>${u}</p>${Z.stap==='adem'+i?`<b id="rest">${Z.rest} s</b> ${stop}`:knop('▶ '+s+' s',false,`data-a="adem" data-v="${i}"`)}</div>`).join('')+'<p>Doet het pijn of word je hees: stoppen.</p>';
- }
- $('boven').innerHTML=`<div class="vraag">${h}${melding?`<p class="melding">${melding}</p>`:''}</div>`;
- $('onder').innerHTML=Z.oef==='adem'?'':invoerKies();$('leg').innerHTML='';
+ $('opties').innerHTML='';$('leg').innerHTML='';$('onder').innerHTML='';
+ const mel=melding?`<p class="melding">${melding}</p>`:'',gh='<p class="melding">Ik hoor: <b id="gehoord">…</b></p>';
+ if(Z.stap&&Z.stap!=='voorzing'){
+  const lied=Z.stap.startsWith('lied'),laag=Z.stap==='laag'||Z.stap==='liedlaag';
+  $('boven').innerHTML=`<div class="vraag"><h2>${lied?'Past het lied?':'Je bereik'}</h2><p>${lied?`Zing de <b>${laag?'laagste':'hoogste'}</b> noot van het lied, in de toonaard die je nu speelt.`:`Zing je <b>${laag?'laagste':'hoogste'}</b> toon die nog goed voelt, en houd hem even aan.`}</p>${gh}${knop('■ Stop',false,'data-a="zstop"')}</div>`;return}
+ const o=P.eigen||ZO[P.id];
+ if(P.fase&&o){
+  $('boven').innerHTML=`<div class="vraag"><h2>${esc(o.naam)}</h2>${snaar_(P.zeg||(P.zeg=zegVoor(P.id)),'luistert',1)}<div class="tel">${Array.from({length:P.aantal},(x,i)=>`<i class="${i<P.i?'ok':''}"></i>`).join('')}</div><canvas id="rol"></canvas><p class="melding"><b id="fase">${{start:'…',luister:P.rep&&P.rep.gids?'Luister naar de melodie':'Luister',klaar3:'Klaar…',zing:'Nu jij',tussen:''}[P.fase]}</b></p>${knop('■ Stop',false,'data-a="ostop"')}</div>`;return}
+ if(P.vraag&&o&&P.uit){
+  const u=P.uit,k=vaard(P.id),vr=u.res[0].vrij?u.res[0]:null,vg=vorige(P.id);
+  const wis=k.n>P.niv?`<p class="plus">Niveau ${k.n}! Volgende keer een stapje verder.</p>`:k.n<P.niv?'<p>Volgende keer een stapje terug, dan zit het weer vlot.</p>':'';
+  const beter=u.cent!==null&&vg&&vg-u.cent>=3&&!o.los?`<p class="plus">${Math.round(vg-u.cent)} cent zuiverder dan de vorige keren.</p>`:'';
+  $('boven').innerHTML=`<div class="vraag"><h2>${u.score>=.85?'Mooi!':u.score>=.6?'Goed bezig':'Goed geprobeerd'}</h2>${wis}${beter}${vr?`<p>Van ${NL(vr.laagst)} tot ${NL(vr.hoogst)}, langste zin ${vr.lang.toFixed(0)} s, gemiddeld ${Math.round(vr.cent)} cent naast de noot.</p>`:''}${snaar_(u.zeg,u.gevoel==='pijn'?'rust':u.score>=.75?'blij':'gewoon')}<p>Hoe voelde het?</p><div class="rij mid">${[['licht','Te makkelijk'],['goed','Goed'],['zwaar','Te zwaar'],['pijn','Hees of pijn']].map(([g,t])=>knop(t,u.gevoel===g,`data-a="gevoel" data-v="${g}"`)).join('')}</div>${u.gevoel==='pijn'?'<p>Stop voor vandaag met zingen. Drink wat en laat je stem twee dagen rusten; de gitaar loopt door. Blijf je langer dan drie weken hees, laat er dan een arts naar kijken.</p>':''}<div class="rij mid">${V.aan?knop(V.i<V.b().length-1?'Volgende ›':'Klaar ›',true,'data-a="vvolg"'):knop('Nog eens',false,`data-a="oef" data-v="${P.id}"`)+knop('Klaar',true,'data-a="oklaar"')}</div></div>${mel}`;return}
+ if(Z.eig){toonEigen();return}
+ if(P.id&&o){ // gekozen, nog niet gestart (in het dagplan)
+  $('boven').innerHTML=`<div class="vraag"><h2>${esc(o.naam)}</h2>${snaar_(zegVoor(P.id))}${P.id==='vrij'?liedKies():''}${mel}${knop('▶ Start',true,`data-a="oef" data-v="${P.id}"`)}</div>`;$('onder').innerHTML=micKeuze();return}
+ const b=M.bereik;
+ if(V.aan){$('boven').innerHTML=`<div class="vraag"><h2>${b?NL(b[0])+' tot '+NL(b[1]):'Je bereik'}</h2>${snaar_('Eerst wil ik je stem leren kennen: je laagste en je hoogste toon. Niet forceren, dan past alles wat volgt bij jou.')}${mel}${knop('▶ Meet',!b||!melding,'data-a="bereik"')}${melding&&b?' '+knop('Volgende ›',true,'data-a="vvolg"'):''}</div>`;$('onder').innerHTML=micKeuze();return}
+ const kaart=id=>{const k=vaard(id);return`<button class="kaart" data-a="oef" data-v="${id}"><b>${esc((ZO[id]||eigenVan(id)).naam)}</b><small>${ZO[id]&&id!=='vrij'?bolletjes(k.n):''}</small></button>`};
+ const eig=M.eigen.filter(x=>!x.weg&&x.deel==='zang'&&x.noten);
+ $('boven').innerHTML=`<div class="vraag"><h2>${b?NL(b[0])+' tot '+NL(b[1]):'Je bereik'}</h2><p>${b?'Ongeveer '+((b[1]-b[0])/12).toFixed(1).replace('.',',')+' octaaf. Alle oefeningen passen daarin.':'Meet eerst je laagste en hoogste toon, dan passen alle oefeningen bij jouw stem.'}</p><div class="rij mid">${knop(b?'Opnieuw meten':'▶ Meet mijn bereik',!b,'data-a="bereik"')}${b?knop('Mijn stem',Z.open==='stem','data-a="zopen" data-v="stem"')+knop('Past een lied bij mij?',Z.open==='lied','data-a="zopen" data-v="lied"'):''}</div>${Z.open==='stem'?stemProfiel():''}${Z.open==='lied'&&b?`<div class="rij mid">Capo nu <select data-a="capo">${[0,1,2,3,4,5,6,7].map(c=>`<option ${c===Z.liedCapo?'selected':''}>${c}</option>`).join('')}</select>${knop('▶ Meet het lied',true,'data-a="lied"')}</div>${Z.lied?`<p>${liedAdvies()}</p>`:''}`:''}${inRust()?'<p>Je stem krijgt rust. Kies hooguit iets zachts.</p>':''}${mel}</div>`
+  +STEMRIJ.filter(([d])=>!inRust()||['warm','koel'].includes(d)).map(([d])=>`<h3>${DEEL[d]}</h3>${d==='lied'?liedKies():''}<div class="kaarten">${Object.keys(ZO).filter(k=>ZO[k].deel===d).map(kaart).join('')}</div>`).join('')
+  +`<h3>Van jezelf</h3><div class="kaarten">${eig.map(x=>kaart(x.id)).join('')}<button class="kaart" data-a="eignieuw" data-v="zang"><b>＋ Eigen oefening</b><small>zing een lijn voor, of vul noten in</small></button></div>`;
+ $('onder').innerHTML=micKeuze();
+}
+function micKeuze(){return`<div class="rij"><span class="lbl">Luisteren</span>${knop('Koptelefoon op',koptel(),'data-a="koptel"')}<span class="sub" style="margin:0">${koptel()?'De gids zingt zacht met je mee.':'Zonder koptelefoon wisselen jij en de app af.'}</span></div>`+invoerKies()}
+// je eigen nummers, rechtstreeks uit de app op dit toestel
+function titels(){try{const l=JSON.parse(localStorage.getItem('songtool_library_v1'))||{},s=l.songs||{};return Object.keys(s).map(k=>s[k]).filter(x=>x&&x.title).sort((a,b)=>(b.updated||0)-(a.updated||0)).map(x=>x.title).slice(0,200)}catch(e){return[]}}
+function liedKies(){return`<div class="rij mid"><input data-a="liednaam" list="liedjes" placeholder="Aan welk lied werk je?" value="${esc(M.lied||'')}"><datalist id="liedjes">${titels().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>`}
+// gemiddelde afwijking van de vijf vorige keren
+function vorige(id){const l=M.log.filter(x=>x.id===id&&x.c!==null&&x.c!==undefined).slice(-6,-1);return l.length>=2?gem(l.map(x=>x.c)):null}
+
+// ---------- eigen oefeningen ----------
+const TR=['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
+const naarTrap=s=>s.split(' ').filter(Boolean).map(x=>{const [a,d]=x.split(':');if(a==='-')return x;const n=+a,o=Math.floor(n/12);return TR[((n%12)+12)%12]+(o>0?"'".repeat(o):o<0?','.repeat(-o):'')+(d?':'+d:'')}).join(' ');
+function vanTrap(s){
+ const uit=[];for(const x of s.trim().split(/\s+/).filter(Boolean)){const r=/^(-|b?[1-7]|8)('*)(,*)(?::(\d+(?:[.,]\d+)?))?$/.exec(x);if(!r)return null;
+  const d=r[4]?parseFloat(r[4].replace(',','.')):1;if(!(d>=.25&&d<=16))return null;
+  if(r[1]==='-'){uit.push('-:'+d);continue}const i=r[1]==='8'?12:TR.indexOf(r[1]);if(i<0)return null;uit.push((i+12*(r[2].length-r[3].length))+(d===1?'':':'+d))}
+ return uit.some(x=>x[0]!=='-'||x[1]!==':')&&uit.length<=24?uit.join(' '):null;
+}
+const eigenVan=id=>M.eigen.find(x=>x.id===id);
+const alsOef=x=>({deel:'lenig',naam:x.naam,uitleg:x.uitleg||'Jouw eigen lijn, telkens een halve toon hoger.',n:x.noten,bpm:[x.bpm||92],reps:5});
+function eigenNieuw(deel,id){const x=id&&eigenVan(id);Z.eig=x?Object.assign({},x,{trap:naarTrap(x.noten||'')}):{naam:'',deel,uitleg:'',trap:'',vaak:'soms',bpm:92};Z.fout='';render()}
+function toonEigen(){
+ const e=Z.eig,z=e.deel==='zang',op=Z.stap==='voorzing';
+ $('opties').innerHTML='';$('leg').innerHTML='';$('onder').innerHTML=z?invoerKies():'';
+ $('boven').innerHTML=`<div class="vraag eigen"><h2>${e.id?'Aanpassen':'Eigen oefening'}</h2>
+ <div class="rij mid">${knop('Zang',z,'data-a="eigdeel" data-v="zang"')}${knop('Gitaar',!z,'data-a="eigdeel" data-v="gitaar"')}</div>
+ <input data-a="eignaam" placeholder="Naam" maxlength="40" value="${esc(e.naam)}">
+ <textarea data-a="eiguitleg" rows="2" maxlength="300" placeholder="Wat doe je? (mag leeg blijven)">${esc(e.uitleg)}</textarea>
+ ${z?`<div class="rij mid">${op?knop('■ Klaar met zingen',true,'data-a="voorstop"'):knop('● Zing de lijn voor',false,'data-a="voorzing"')}${knop('♪ Hoor',false,'data-a="eighoor"')}</div><input data-a="eigtrap" placeholder="Noten, bv. 1 3 5:2 3 1" value="${esc(e.trap)}"><p>Trappen van de toonladder; b3 is een kleine terts, 1' een octaaf hoger, :2 duurt twee tellen. Zonder noten wordt het een vrije oefening.</p>`:''}
+ <div class="rij mid"><span class="lbl">In het plan</span>${[['elke','Elke keer (vanaf 10 min)'],['soms','Af en toe'],['nooit','Niet']].map(([k,t])=>knop(t,e.vaak===k,`data-a="eigvaak" data-v="${k}"`)).join('')}</div>
+ ${Z.fout?`<p class="melding">${Z.fout}</p>`:''}<div class="rij mid">${knop('Bewaar',true,'data-a="eigbewaar"')}${knop('Terug',false,'data-a="eigterug"')}${e.id?knop('Verwijder',false,'data-a="eigweg"'):''}</div></div>`;
+}
+function voorzing(){
+ const f=[];Z.opn=f;Z.stap='voorzing';toonEigen();
+ luister((m,x)=>{if(Z.opn===f){f.push({t:x.t,m,db:x.db});if(f.length>2&&f[f.length-1].t-f[0].t>12)voorKlaar()}}).then(ok=>{if(!ok&&Z.eig){Z.stap='';Z.opn=null;Z.fout=MIC.fout;toonEigen()}});
+}
+function voorKlaar(){const f=Z.opn||[],s=schrijfUit(f,60/92);Z.stap='';Z.opn=null;hoorStop();if(s){Z.eig.trap=naarTrap(s);Z.fout='Dit hoorde ik. Luister even, en verbeter gerust een noot.'}else Z.fout='Ik hoorde geen duidelijke noten. Zing trager, op "na".';toonEigen()}
+function eigenBewaar(){
+ const e=Z.eig,z=e.deel==='zang';if(!e.naam.trim()){Z.fout='Geef het een naam.';return toonEigen()}
+ const n=z&&e.trap.trim()?vanTrap(e.trap):'';if(n===null){Z.fout='Die noten begrijp ik niet. Voorbeeld: 1 3 5:2 3 1';return toonEigen()}
+ const x={id:e.id||'e'+Date.now().toString(36),naam:e.naam.trim(),deel:e.deel,uitleg:e.uitleg.trim(),noten:n,bpm:92,vaak:e.vaak,t:Date.now()};
+ M.eigen=M.eigen.filter(y=>y.id!==x.id).concat(x);Z.eig=null;M.vandaag=null;wijzig();render();
 }
 
-// ---------- vandaag: 10 minuten in vier blokken ----------
-const V={aan:false,i:0,rest:150,timer:null};
-function blokken(){
- const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5),scales=Object.keys(SC),a=diatonisch()[d%7],z=[['raak','Toon raken'],['tweede','Tweede stem'],['adem','Adem en opwarmen'],['bereik','Mijn bereik']][d%4];
- return[['Scale',`${SC[scales[d%scales.length]][0]}, positie ${d%5+1}: traag op en neer.`,()=>{S.deel='hals';S.tab='scales';S.sc=scales[d%scales.length];S.pos=d%5+1}],
-  ['Triads',`${a.r}${ACH[a.s]} op alle vier de snarensets.`,()=>{S.deel='hals';S.tab='triads';S.akk=d%7;S.eigen=null;S.alle=true;S.inv=null}],
-  ['Raak de noot','Zoveel mogelijk zonder hulp.',()=>{S.deel='raak';R.soort=['noot','trap','triad'][d%3]}],
-  ['Zang',z[1]+'.',()=>{S.deel='zang';Z.oef=z[0]}]];
+// ---------- vandaag: een plan dat meegroeit ----------
+const GO={
+ ladder:{naam:'Ladder',uitleg:'Speel de noten op volgorde, de app luistert.',waarom:'vingers en toonladder'},
+ noot:{naam:'Raak de noot',uitleg:'De app vraagt, jij speelt.',waarom:'de hals leren kennen'},
+ trap:{naam:'Raak de trap',uitleg:'Denk in cijfers in plaats van noten.',waarom:'sneller transponeren'},
+ triad:{naam:'Raak de triad',uitleg:'Drie noten, los gespeeld.',waarom:'akkoorden zien op de hals'},
+ echo:{naam:'Speel na',uitleg:'Je hoort een lijntje, jij zoekt het op de hals.',waarom:'van je oor naar je vingers'},
+ loop:{naam:'Akkoordenloop',uitleg:'Wissel mee met zo weinig mogelijk beweging.',waarom:'vlot wisselen'},
+ triads:{naam:'Triads',uitleg:'Eén akkoord op alle snarensets.',waarom:'nieuwe grepen voor je songs'},
+ scale:{naam:'Scale',uitleg:'Traag op en neer, op één plek.',waarom:'kleur voor je melodieën'}};
+const WAAROM={warm:'je stem wakker maken',adem:'langere zinnen',toon:'zuiverder zingen',lenig:'vlotter bewegen',hoog:'je bereik verruimen',gehoor:'samen kunnen zingen',lied:'het echte werk',koel:'je stem laten zakken'};
+const V={aan:false,i:0,rest:0,timer:null,af:false,open:'',
+ b(){return M.vandaag?M.vandaag.b:[]},blok(){return V.b()[V.i]||{}},
+ zonderZang(){const b=V.b();M.vandaag.b=b.filter((x,i)=>i<=V.i||!isZang(x.id));bewaar()}};
+const isZang=id=>!!ZO[id]||id==='bereik'||!!(eigenVan(id)&&eigenVan(id).deel==='zang');
+const naamVan=id=>id==='bereik'?'Je bereik':(ZO[id]||GO[id]||eigenVan(id)||{naam:'?'}).naam;
+const dagenGeleden=id=>{const k=M.vaard[id];return k&&k.t?(Date.now()-k.t)/864e5:30};
+// wat lang geleden is of minder goed zit, komt eerder terug; wat net geweest is, rust
+function loot(ids,al){
+ const g=ids.map(id=>{if(al.includes(id))return 0;const k=M.vaard[id],d=Math.min(10,dagenGeleden(id)),sc=k&&k.s.length?gem(k.s.slice(-3)):.6;return(.3+d/3)*(1.35-sc)*(d<.6?.15:1)*nadruk(id)});
+ const som=g.reduce((a,b)=>a+b,0);if(!som)return ids.find(x=>!al.includes(x))||null;
+ let r=Math.random()*som;for(let i=0;i<ids.length;i++){r-=g[i];if(r<0)return ids[i]}return ids[ids.length-1];
 }
-function vStart(){V.aan=true;V.i=0;vBlok();clearInterval(V.timer);V.timer=setInterval(()=>{if(document.hidden)return;V.rest--;if(V.rest<=0)vVolgende();else vBalk()},1000)}
-function vBlok(){stil();V.rest=150;blokken()[V.i][2]();render();scrollTo(0,0)}
-function vVolgende(){if(V.i<3){V.i++;vBlok();return}if(!M.dagen.includes(dag())){M.dagen.push(dag());bewaar()}vStop();S.deel='vandaag';render()}
-function vStop(){V.aan=false;clearInterval(V.timer);stil()}
+const laatsteDag=()=>M.dagen.filter(d=>d<dag()).sort().pop();
+const weg=()=>{const l=laatsteDag();return l?Math.round((new Date(dag())-new Date(l))/864e5):0};
+function zangKeuze(deel,moe){return Object.keys(ZO).filter(k=>ZO[k].deel===deel&&!(moe&&(k==='zwel'))&&!(ZO[k].vanaf&&vaard('toon').n+vaard('mum').n<ZO[k].vanaf+1))}
+function maakPlan(min){
+ min=min||M.plan.min;const aantal={5:2,10:4,20:8,30:12}[min]||4,rust=inRust(),moe=M.stem.d===dag()&&M.stem.s==='moe',f=M.plan.focus,al=[],zang=[],git=[];
+ let nz=rust?0:f==='zang'?aantal:f==='gitaar'?(aantal>=8?2:0):aantal/2;
+ // vijf minuten in evenwicht: de ene dag stem, de andere dag gitaar
+ if(aantal===2&&f==='evenwicht'&&!rust)nz=M.log.filter(x=>x.d<dag()).length&&isZang((M.log.filter(x=>x.d<dag()).pop()||{}).id)?0:2;
+ if(moe)nz=Math.min(nz,2);
+ const eig=M.eigen.filter(x=>!x.weg&&(x.vaak==='elke'||x.vaak==='soms'&&Math.random()<.35)).sort((a,b)=>a.vaak==='elke'?-1:1);
+ if(nz){
+  const zet=id=>{if(id&&zang.length<nz){zang.push(id);al.push(id)}};
+  if(!M.bereik)zet('bereik');zet(loot(zangKeuze('warm'),al));
+  // om de twee weken je bereik opnieuw meten, met een warme stem
+  const bl=M.bereikLog[M.bereikLog.length-1];if(M.bereik&&bl&&Date.now()-bl.t>12096e5&&!moe&&nz>2)zet('bereik');
+  const koel=nz>=5?1:0;
+  if(nz>2)for(const x of eig.filter(x=>x.deel==='zang'))if(zang.length<nz-koel-2)zet(x.id);
+  // om de beurt elk deel; wat het langst bleef liggen gaat voor. Hoog nooit twee dagen na elkaar, en niet bij een moede stem
+  const delen=(moe?['adem','gehoor']:['toon','lenig','adem','gehoor','hoog','lied']).filter(d=>d!=='hoog'||Math.min(...Object.keys(ZO).filter(k=>ZO[k].deel==='hoog').map(dagenGeleden))>1.5&&M.bereik)
+   .map(d=>({d,g:Math.min(10,Math.min(...Object.keys(ZO).filter(k=>ZO[k].deel===d).map(dagenGeleden)))*({toon:1.3,lenig:1.15}[d]||1)+Math.random()*2+(aandacht()&&ZO[WERK[aandacht()][0]].deel===d?6:0)})).sort((a,b)=>b.g-a.g).map(x=>x.d);
+  for(let i=0,leeg=0;zang.length<nz-koel&&leeg<delen.length;i++){const id=loot(zangKeuze(delen[i%delen.length],moe),al);if(id&&!al.includes(id)){zet(id);leeg=0}else leeg++}
+  if(koel)zet('zoem');
+  // een lied komt na het oefenen, niet ervoor
+  const l=zang.indexOf('vrij');if(l>=0){zang.splice(l,1);zang.splice(koel?zang.length-1:zang.length,0,'vrij')}
+ }
+ const ng=aantal-zang.length;if(ng>2)for(const x of eig.filter(x=>x.deel==='gitaar'))if(git.length<ng-1){git.push(x.id);al.push(x.id)}
+ while(git.length<ng){const id=loot(Object.keys(GO),al);if(!id)break;git.push(id);al.push(id)}
+ // zang en gitaar wisselen af: je stem rust terwijl je speelt
+ const b=[];while(zang.length||git.length){const z=zang.length>=git.length;b.push((z?zang:git).shift());if((z?git:zang).length)b.push((z?git:zang).shift())}
+ // kort plan: je eigen oefening komt er als extraatje bij, ze verdringt niets. Vijf minuten blijft vijf minuten
+ const extra=aantal>2&&eig.find(x=>!al.includes(x.id)&&(x.deel==='zang'?nz&&nz<=2&&!moe:ng<=2));if(extra)b.push(extra.id);
+ M.vandaag={d:dag(),min,b:b.map(id=>({id}))};bewaar();return M.vandaag;
+}
+function plan(){if(!M.vandaag||M.vandaag.d!==dag()||!M.vandaag.b.length||M.vandaag.b.some(x=>x.id!=='bereik'&&!ZO[x.id]&&!GO[x.id]&&!(eigenVan(x.id)&&!eigenVan(x.id).weg))||inRust()&&!V.aan&&!M.dagen.includes(dag())&&M.vandaag.b.some(x=>isZang(x.id)))maakPlan();return M.vandaag.b}
+function wisselBlok(i){const b=plan(),x=b[i],al=b.map(y=>y.id);let n;
+ if(isZang(x.id)){const d=(ZO[x.id]||{}).deel;n=loot(d==='warm'||d==='koel'?zangKeuze(d):Object.keys(ZO).filter(k=>['toon','lenig','adem','gehoor','lied'].includes(ZO[k].deel)&&zangKeuze(ZO[k].deel).includes(k)),al)}else n=loot(Object.keys(GO),al);
+ if(n&&!al.includes(n)){b[i]={id:n};bewaar()}toonVandaag()}
+function gaNaar(id){
+ const g=vaard(id).n,d=Math.floor(Date.now()/864e5);P.vraag=false;P.uit=null;Z.eig=null;
+ if(id==='bereik'){S.deel='zang';P.id=null;P.eigen=null}
+ else if(ZO[id]){S.deel='zang';P.id=id;P.eigen=null}
+ else if(eigenVan(id)){const x=eigenVan(id);if(x.deel==='zang'&&x.noten){S.deel='zang';P.id=id;P.eigen=alsOef(x)}else S.deel='los'}
+ else if(id==='loop'){S.deel='loop';L.bpm=[60,70,80,92,104][g-1];L.tel=g===1?8:4;L.set=3-d%4;L.schema=d%SCHEMA.length}
+ else if(id==='triads'){S.deel='hals';S.tab='triads';S.akk=d%7;S.eigen=null;S.alle=true;S.inv=null}
+ else if(id==='scale'){const k=Object.keys(SC);S.deel='hals';S.tab='scales';S.sc=k[d%k.length];S.pos=d%5+1}
+ else{S.deel='raak';R.soort=id}
+}
+function vStart(min){if(min)maakPlan(min);else plan();V.aan=true;V.af=false;V.i=0;V.b().forEach(x=>{delete x.score;delete x.klaar});vBlok();clearInterval(V.timer);V.timer=setInterval(()=>{if(document.hidden)return;V.rest--;if(V.rest<=0&&!isZang(V.blok().id))vVolgende();else vBalk()},1000)}
+function vBlok(){stil();V.rest=Math.max(120,Math.round(M.vandaag.min*60/V.b().length/10)*10);const id=V.blok().id;gaNaar(id);render();scrollTo(0,0);if(['ladder','noot','trap','triad','echo'].includes(id))raakStart();else if(ZO[id]&&id!=='vrij'||P.eigen)oefStart(id,P.eigen)}
+function vVolgende(){
+ const b=V.b(),x=V.blok();stil();x.klaar=true;if(!ZO[x.id]&&!P.eigen&&!M.log.some(l=>l.d===dag()&&l.id===x.id&&Date.now()-l.t<4e5)){M.log.push({t:Date.now(),d:dag(),id:x.id,n:vaard(x.id).n});vaard(x.id).t=Date.now()}
+ if(V.i<b.length-1){V.i++;bewaar();vBlok();return}vEinde()}
+function vEinde(){const g=V.b().filter(x=>x.klaar).length;if(g&&!M.dagen.includes(dag()))M.dagen.push(dag());wijzig();vStop();V.af=g>0;S.deel='vandaag';render();scrollTo(0,0)}
+function vStop(){V.aan=false;clearInterval(V.timer);stil();P.id=null;P.vraag=false;P.eigen=null}
 function vBalk(){
- const b=$('balk');if(!V.aan){b.innerHTML='';return}
- const [n,u]=blokken()[V.i];
- b.innerHTML=`<div class="balk"><div><b>${V.i+1}/4 ${n}</b><span>${u}</span></div><time>${Math.floor(V.rest/60)}:${String(V.rest%60).padStart(2,'0')}</time>${knop(V.i<3?'Volgende':'Klaar',true,'data-a="vvolg"')}${knop('✕',false,'data-a="vstop" aria-label="Stop"')}</div>`;
+ const b=$('balk');document.body.classList.toggle('bezig',V.aan);if(!V.aan){b.innerHTML='';return}
+ const id=V.blok().id,o=ZO[id]||GO[id]||eigenVan(id)||{uitleg:''},n=V.b().length,z=isZang(id)&&S.deel==='zang';
+ b.innerHTML=`<div class="balk"><div><b>${V.i+1}/${n} ${esc(naamVan(id))}</b><span>${esc(z?'':o.uitleg)}</span></div>${z?'':`<time>${Math.floor(V.rest/60)}:${String(Math.max(0,V.rest%60)).padStart(2,'0')}</time>`}${knop(V.i<n-1?'Volgende':'Klaar',!z,'data-a="vvolg"')}${knop('✕',false,'data-a="vstop" aria-label="Stop"')}</div>`;
+}
+// de week telt, niet elke dag: een gemiste dag maakt niets stuk
+function weekDagen(terug=0){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7-7*terug);return[...Array(7)].map((x,i)=>{const e=new Date(d);e.setDate(d.getDate()+i);return dag(e)})}
+const weekTel=t=>weekDagen(t).filter(d=>M.dagen.includes(d)).length;
+function wekenGehaald(){let n=0;for(let t=weekTel(0)>=M.plan.doel?0:1;t<200&&weekTel(t)>=M.plan.doel;t++)n++;return n}
+// enkel wat vooruitgaat
+function vooruit(){
+ const uit=[],nu=Date.now(),z=M.log.filter(x=>x.c!==null&&x.c!==undefined&&ZO[x.id]&&ZO[x.id].soort!=='vrij');
+ const eerst=z.slice(0,Math.max(4,Math.floor(z.length/4))),laatst=z.slice(-Math.max(4,Math.floor(z.length/4)));
+ if(z.length>=8){const a=gem(eerst.map(x=>x.c)),b=gem(laatst.map(x=>x.c));if(a-b>=3)uit.push(`Je zingt zuiverder: van ${Math.round(a)} naar ${Math.round(b)} cent naast de noot.`)}
+ const B=M.bereikLog;if(B.length>1){const g=(B[B.length-1].b-B[B.length-1].a)-(B[0].b-B[0].a);if(g>0)uit.push(`Je bereik is ${g} halve ${g===1?'toon':'tonen'} groter dan bij de start.`)}
+ const op=Object.keys(M.vaard).filter(k=>M.vaard[k].n>1&&(ZO[k]||GO[k])).sort((a,b)=>M.vaard[b].t-M.vaard[a].t);if(op.length)uit.push(`Gegroeid: ${op.slice(0,4).map(k=>naamVan(k).toLowerCase()+' (niveau '+M.vaard[k].n+')').join(', ')}.`);
+ const s=M.log.filter(x=>x.id==='sis'&&x.s>=.8);if(s.length)uit.push(`Langste adem: ${ZO.sis.sec[Math.max(...s.map(x=>x.n))-1]} seconden gelijkmatig.`);
+ return uit;
+}
+function grafiek(){
+ const p={};M.log.forEach(x=>{if(x.c!==null&&x.c!==undefined&&ZO[x.id]&&ZO[x.id].soort!=='vrij')(p[x.d]=p[x.d]||[]).push(x.c)});const d=Object.keys(p).sort().slice(-20);if(d.length<3)return'';
+ const v=d.map(k=>gem(p[k])),hi=Math.max(40,...v),X=i=>10+i/(d.length-1)*280,Y=c=>10+(1-c/hi)*60;
+ return`<p class="sub">Hoe dicht bij de noot (hoger is zuiverder)</p><svg viewBox="0 0 300 84" style="width:100%;max-width:420px"><polyline fill="none" stroke="#7fa694" stroke-width="2.5" stroke-linejoin="round" points="${v.map((c,i)=>X(i).toFixed(1)+','+Y(c).toFixed(1)).join(' ')}"/><circle cx="${X(d.length-1)}" cy="${Y(v[v.length-1])}" r="4" fill="#d99b3f"/></svg>`;
 }
 function toonVandaag(){
- $('opties').innerHTML='';$('leg').innerHTML='';
- const klaar=M.dagen.includes(dag()),r=reeks(),week=[...Array(7)].map((x,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return`<i class="${M.dagen.includes(dag(d))?'ok':''}">${'zmdwdvz'[d.getDay()]}</i>`}).join('');
- $('boven').innerHTML=`<div class="vraag"><h2>${klaar?'Vandaag gedaan':'10 minuten vandaag'}</h2><div class="week">${week}</div><p>${r?r+(r===1?' dag':' dagen')+' na elkaar':'Begin vandaag je reeks.'}</p><ol>${blokken().map(([n,u])=>`<li><b>${n}</b> ${u}</li>`).join('')}</ol>${knop(klaar?'Nog een keer':'▶ Start',true,'data-a="vstart"')}</div>`;
- const k=Object.entries(M.kennis).filter(([w,[g,t]])=>t>=2&&!w.startsWith('zang')).map(([w,[g,t]])=>({w:w.replace(/^noot (\d+)$/,(x,p)=>'noot '+SCH[p]).replace(/(maj|min|dim|aug)$/,x=>ACH[x]),p:g/t}));
- const sterk=k.filter(x=>x.p>=.8).map(x=>x.w),zwak=k.filter(x=>x.p<.6).map(x=>x.w);
- $('onder').innerHTML=k.length?`<p class="sub">${sterk.length?'<b>Zit goed:</b> '+sterk.join(', ')+'<br>':''}${zwak.length?'<b>Nog oefenen:</b> '+zwak.join(', '):''}</p>`:'';
+ $('opties').innerHTML='';$('leg').innerHTML='';$('onder').innerHTML='';
+ if(V.af){toonKlaar();return}
+ if(Z.eig){toonEigen();return}
+ if(!M.vandaag&&weg()>=5)maakPlan(5);
+ const b=plan(),klaar=M.dagen.includes(dag()),wd=weekDagen(),t=weekTel(0),wk=wekenGehaald(),min=M.vandaag.min,op=k=>V.open===k;
+ $('boven').innerHTML=`<div class="vraag"><h2>${klaar?'Vandaag gedaan':min+' minuten'}</h2>${snaar_(...zegGroet())}<div class="week">${wd.map((d,i)=>`<i class="${M.dagen.includes(d)?'ok':''} ${d===dag()?'nu1':''}">${'mdwdvzz'[i]}</i>`).join('')}</div><p class="klein">${t} van ${M.plan.doel} deze week${wk>1?` · ${wk} weken op rij gehaald`:''}${M.dagen.length>2?` · ${M.dagen.length} keer geoefend`:''}</p>
+ <button class="aan groot" data-a="vstart">▶ ${klaar?'Nog een keer':'Start'}</button>${min>5&&!klaar?`<p>${knop('Vandaag maar 5 minuten','',`data-a="kort"`)}</p>`:''}
+ <ol>${b.map((x,i)=>`<li><b>${esc(naamVan(x.id))}</b> <span>${x.id==='bereik'?'dan past alles bij jouw stem':esc((ZO[x.id]?WAAROM[ZO[x.id].deel]:(GO[x.id]||{}).waarom)||'van jezelf')}</span><button class="ruil" data-a="ruil" data-v="${i}" aria-label="Iets anders">Ander</button></li>`).join('')}</ol></div>`;
+ const v=vooruit(),eig=M.eigen.filter(x=>!x.weg);
+ const k=Object.entries(M.kennis).filter(([w,[g,t]])=>t>=2&&!w.startsWith('zang')).map(([w,[g,t]])=>({w:w.replace(/^noot (\d+)$/,(x,p)=>'noot '+SCH[p]).replace(/(maj|min|dim|aug)$/,x=>ACH[x]),p:g/t})),sterk=k.filter(x=>x.p>=.8).map(x=>x.w),zwak=k.filter(x=>x.p<.6).map(x=>x.w);
+ const klap=(key,titel,inh)=>`<div class="klap"><button data-a="klap" data-v="${key}" aria-expanded="${op(key)}">${titel}<i>${op(key)?'−':'+'}</i></button>${op(key)?`<div>${inh()}</div>`:''}</div>`;
+ const keus=(a,l,nu)=>l.map(([w,t])=>knop(t,String(nu)===String(w),`data-a="${a}" data-v="${w}"`)).join('');
+ $('onder').innerHTML=(v.length&&V.open!=='groei'?`<p class="tip">${v[0]}</p>`:'')
+ +klap('pas','Aanpassen',()=>rij('Tijd',keus('pmin',[[5,'5 min'],[10,'10'],[20,'20'],[30,'30']],M.plan.min))+rij('Nadruk',keus('pfocus',[['evenwicht','Evenwicht'],['zang','Zang'],['gitaar','Gitaar']],M.plan.focus))+rij('Mijn stem',keus('pstem',[['fris','Fris'],['moe','Moe'],['hees','Hees']],inRust()?'hees':M.stem.d===dag()?M.stem.s:'fris'))+rij('Weekdoel',keus('pdoel',[[2,'2 dagen'],[3,'3'],[4,'4'],[5,'5']],M.plan.doel))+micKeuze())
+ +klap('eig','Van mezelf'+(eig.length?` (${eig.length})`:''),()=>eig.map(x=>`<div class="rij"><b>${esc(x.naam)}</b><span class="sub" style="margin:0">${{elke:'elke keer',soms:'af en toe',nooit:'niet in het plan'}[x.vaak]}</span>${knop('✎',false,`data-a="eigpas" data-v="${x.id}" aria-label="Aanpassen"`)}</div>`).join('')+rij('',knop('＋ Eigen oefening',false,'data-a="eignieuw" data-v="zang"'))+`<textarea data-a="notitie" rows="3" maxlength="2000" placeholder="Notities: wat werkte, wat wil je nog leren?">${esc(M.notitie||'')}</textarea>`)
+ +klap('stem','Mijn stem',()=>stemProfiel()||'<p>Meet eerst je bereik en zing een oefening, dan zie je hier je stemprofiel.</p>')
+ +klap('groei','Hoe het groeit',()=>(v.length?v.map(x=>`<p>${x}</p>`).join(''):'<p>Na een paar keer oefenen zie je hier wat er beter gaat.</p>')+grafiek()+(sterk.length?`<p><b>Zit goed op de hals:</b> ${sterk.join(', ')}</p>`:'')+(zwak.length?`<p><b>Komt vaker terug:</b> ${zwak.join(', ')}</p>`:''));
 }
+function toonKlaar(){
+ const b=V.b().filter(x=>x.klaar),t=weekTel(0),doel=M.plan.doel;
+ $('boven').innerHTML=`<div class="vraag"><h2>${t===doel?'Weekdoel gehaald!':'Mooi gedaan'}</h2>${snaar_(zegEinde(),'blij')}<p class="klein">${t} van ${doel} deze week</p>${b.some(x=>ZO[x.id])&&M.sessies.length&&stemTabel(M.sessies[M.sessies.length-1])?'<h3>Mijn stem vandaag</h3>'+stemTabel(M.sessies[M.sessies.length-1]):''}
+ ${b.map(x=>{const n=vaard(x.id).n,zelf=x.score===undefined;return`<div class="adem"><b>${esc(naamVan(x.id))}</b> <small>${x.id==='bereik'||eigenVan(x.id)?'':bolletjes(n)}</small>${zelf?`<div class="rij mid">${[['licht','Te makkelijk'],['goed','Goed'],['zwaar','Te zwaar']].map(([g,q])=>knop(q,x.g===g,`data-a="bgevoel" data-v="${x.id}|${g}"`)).join('')}</div>`:''}</div>`}).join('')}
+ <textarea data-a="notitie" rows="2" maxlength="2000" placeholder="Iets om te onthouden? (mag leeg blijven)">${esc(M.notitie||'')}</textarea><p>${knop('Klaar',true,'data-a="afgerond"')}</p></div>`;
+}
+function blokGevoel(s){const [id,g]=s.split('|'),x=V.b().find(y=>y.id===id);if(!x)return;const k=vaard(id);if(x.voor===undefined)x.voor=k.n;k.n=x.voor;x.g=g;if(g!=='goed')groei(id,0,g);k.t=Date.now();wijzig();toonVandaag()}
 
+// ---------- zelfde voortgang op elk toestel: via de Dropbox van de app waar dit in zit ----------
+function voegSamen(a,b){
+ const u=Object.assign({},a),per=(x,y,k)=>{const m=new Map();(x||[]).concat(y||[]).forEach(e=>{const q=k(e),o=m.get(q);if(!o||(e.t||0)>=(o.t||0))m.set(q,e)});return[...m.values()]};
+ u.dagen=[...new Set((a.dagen||[]).concat(b.dagen||[]))].sort();
+ u.log=per(a.log,b.log,e=>e.t+e.id).sort((x,y)=>x.t-y.t).slice(-600);u.eigen=per(a.eigen,b.eigen,e=>e.id);u.bereikLog=per(a.bereikLog,b.bereikLog,e=>e.t+'').sort((x,y)=>x.t-y.t);
+ {const m={};(a.sessies||[]).concat(b.sessies||[]).forEach(s=>{if(!m[s.t]||s.u>m[s.t].u)m[s.t]=s});u.sessies=Object.keys(m).map(k=>m[k]).sort((x,y)=>x.t-y.t).slice(-300)}
+ u.noten=Object.assign({},a.noten);for(const k in b.noten||{})if(!u.noten[k]||b.noten[k][0]>u.noten[k][0])u.noten[k]=b.noten[k];
+ u.vaard=Object.assign({},a.vaard);for(const k in b.vaard||{})if(!u.vaard[k]||(b.vaard[k].t||0)>(u.vaard[k].t||0))u.vaard[k]=b.vaard[k];
+ u.kennis=Object.assign({},a.kennis);for(const k in b.kennis||{})if(!u.kennis[k]||b.kennis[k][1]>u.kennis[k][1])u.kennis[k]=b.kennis[k];
+ if((b.t||0)>(a.t||0))['plan','stem','lied','notitie','t'].forEach(k=>{if(b[k]!==undefined)u[k]=b[k]});
+ // stemrust volgt zijn eigen tijd: iets anders wijzigen op een tweede toestel mag ze niet wissen
+ if((b.rustT||0)>(a.rustT||0)){u.rust=b.rust;u.rustT=b.rustT}
+ const l=u.bereikLog[u.bereikLog.length-1];if(l)u.bereik=[l.a,l.b];
+ return u;
+}
+const DEELBAAR=['dagen','log','eigen','bereikLog','vaard','kennis','sessies','noten','plan','stem','rust','rustT','lied','notitie','t','bereik'];
+const PAD='/oefenen.json';let syncNa=null,syncNu=false;
+function huis(){try{const p=window.parent;if(p===window||!p.verbonden||!p.verbonden()||p.ROL==='band'||!p.haalBestand||!p.zetBestand)return null;return p}catch(e){return null}}
+function wijzig(){M.t=Date.now();bewaar();clearTimeout(syncNa);syncNa=setTimeout(gelijk,1500)}
+async function gelijk(){
+ const p=huis();if(!p||syncNu||!navigator.onLine)return;syncNu=true;const was=M.t;
+ try{
+  let daar=null;try{daar=JSON.parse(await p.haalBestand(PAD))}catch(e){if(!e||e.status!==409)throw e} // 409 = bestaat nog niet
+  if(daar){Object.assign(M,voegSamen(M,daar));bewaar()}
+  const uit={};DEELBAAR.forEach(k=>{if(M[k]!==undefined&&M[k]!==null)uit[k]=M[k]});
+  if(!daar||JSON.stringify(uit)!==JSON.stringify(daar))await p.zetBestand(PAD,JSON.stringify(uit),{'.tag':'overwrite'});
+  if(daar&&!V.aan&&!P.fase&&!Z.stap&&!Z.eig&&S.deel==='vandaag'&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))render();
+ }catch(e){}
+ syncNu=false;if(M.t>was&&M.t>Date.now()-6e4){clearTimeout(syncNa);syncNa=setTimeout(gelijk,1500)} // intussen nog iets gewijzigd
+}
 // ---------- wegwijs ----------
-function stil(){stopTimers();raakStop();loopStop();zangStop();clearTimeout(Z.wacht);Z.wacht=null}
+function stil(){stopTimers();raakStop();loopStop();oefStop();zangStop()}
+function toonLos(){const x=eigenVan(V.blok().id)||{naam:'',uitleg:''};$('opties').innerHTML='';$('leg').innerHTML='';$('onder').innerHTML='';$('boven').innerHTML=`<div class="vraag"><h2>${esc(x.naam)}</h2><p>${esc(x.uitleg)}</p></div>`}
 function render(){
  const d=S.deel,n=schaal();
- $('delen').innerHTML=[['vandaag','Vandaag'],['hals','Hals'],['raak','Raak'],['loop','Loop'],['zang','Zang']].map(([k,t])=>knop(t,d===k,`data-a="deel" data-v="${k}"`)).join('');
+ $('delen').innerHTML=[['vandaag','Vandaag'],['zang','Zang'],['hals','Hals'],['raak','Raak'],['loop','Loop']].map(([k,t])=>knop(t,d===k,`data-a="deel" data-v="${k}"`)).join('');
  $('toon').value=S.toon;$('titel').textContent=`${n[0]} mineur · ${n[2]} majeur`;
  $('tabs').classList.toggle('weg',d!=='hals');$('hint').classList.toggle('weg',d!=='hals');
- $('hals').classList.toggle('weg',d==='vandaag'||d==='zang');
+ $('hals').classList.toggle('weg',d==='vandaag'||d==='zang'||d==='los');
  $('boven').innerHTML='';
- if(d==='hals')renderHals();else if(d==='raak'){toonRaak();zichtbaar(fretR())}else if(d==='loop'){toonLoop();zichtbaar(L.lig[L.i].n[1].f)}else if(d==='zang')toonZang();else toonVandaag();
+ if(d==='hals')renderHals();else if(d==='raak'){toonRaak();zichtbaar(fretR())}else if(d==='loop'){toonLoop();zichtbaar(L.lig[L.i].n[1].f)}else if(d==='zang')toonZang();else if(d==='los')toonLos();else toonVandaag();
  vBalk();
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.tagName!=='BUTTON')return;const a=b.dataset.a,v=b.dataset.v;
- if(a==='deel'){stil();S.deel=v;render()}
+ if(a==='deel'){if(V.aan)vStop();stil();P.id=null;P.vraag=false;P.eigen=null;Z.eig=null;V.af=false;S.deel=v;render()}
  else if(a==='rsoort'){R.soort=v;if(R.aan){clearTimeout(R.wacht);nieuweVraag()}toonRaak()}
  else if(a==='rstart')raakStart();else if(a==='rstop'){raakStop();toonRaak()}
  else if(a==='hint'){R.hint=true;toonRaak()}else if(a==='gelukt')antwoord(true);else if(a==='skip')antwoord(false);
  else if(a==='lstart')loopStart();else if(a==='lstop'){loopStop();toonLoop()}
  else if(a==='tel'||a==='lset'){L[a==='tel'?'tel':'set']=+v;if(L.aan)loopStart();else toonLoop()}
  else if(a==='klank'||a==='klik'){L[a]=!L[a];toonLoop()}
- else if(a==='zoef'){zangStop();Z.oef=v;toonZang()}
- else if(a==='bereik')meetBereik();else if(a==='lied')meetLied();else if(a==='zing')zingStart();
+ else if(a==='echo')echoSpeel();
+ else if(a==='bereik')meetBereik();else if(a==='lied')meetLied();else if(a==='zopen'){Z.open=Z.open===v?'':v;toonZang()}
  else if(a==='zstop'){zangStop();toonZang()}
- else if(a==='tw'){Z.tweede=+v;if(Z.stap==='zing')nieuwDoel();toonZang()}
- else if(a==='nogeens')klink(Z.basis,0,1.3);else if(a==='vb')klink(Z.doel,0,1.3);
- else if(a==='ander'){nieuwDoel();toonZang()}
- else if(a==='adem')ademStart(+v);
- else if(a==='vstart')vStart();else if(a==='vvolg')vVolgende();else if(a==='vstop'){vStop();render()}
+ else if(a==='oef')oefStart(v,ZO[v]?null:alsOef(eigenVan(v)));
+ else if(a==='ostop'){const id=P.id;oefStop();if(V.aan)gaNaar(id);else P.id=null;render()}
+ else if(a==='oklaar'){P.vraag=false;P.id=null;P.eigen=null;toonZang();gelijk()}
+ else if(a==='gevoel')gevoel(v);else if(a==='bgevoel')blokGevoel(v);
+ else if(a==='koptel'){M.koptel=!M.koptel;bewaar();render()}
+ else if(a==='eignieuw')eigenNieuw(v);else if(a==='eigpas')eigenNieuw('',v);
+ else if(a==='eigdeel'){Z.eig.deel=v;toonEigen()}else if(a==='eigvaak'){Z.eig.vaak=v;toonEigen()}
+ else if(a==='voorzing')voorzing();else if(a==='voorstop')voorKlaar();
+ else if(a==='eighoor'){const n=vanTrap(Z.eig.trap||'');if(n){const [x,y]=bereikVeilig(),h=lees(n).map(q=>q[0]).filter(q=>q!==null),b=Math.round((x+y-Math.min(...h)-Math.max(...h))/2);ctx();let t=0;speelLijn(lees(n).map(([m,d])=>{const q={t,d:d*60/92,m:m===null?null:m+b};t+=q.d;return q}),ac.currentTime+.1,false,.2)}else{Z.fout='Die noten begrijp ik niet. Voorbeeld: 1 3 5:2 3 1';toonEigen()}}
+ else if(a==='eigbewaar')eigenBewaar();else if(a==='eigterug'){if(Z.stap){Z.stap='';Z.opn=null;hoorStop()}Z.eig=null;render()}
+ else if(a==='eigweg'){if(confirm('Deze oefening verwijderen?')){const x=eigenVan(Z.eig.id);x.weg=true;x.t=Date.now();Z.eig=null;M.vandaag=null;wijzig();render()}}
+ else if(a==='klap'){V.open=V.open===v?'':v;toonVandaag()}
+ else if(a==='pmin'||a==='pfocus'||a==='pdoel'){M.plan[a.slice(1)]=a==='pfocus'?v:+v;if(a!=='pdoel')maakPlan();wijzig();toonVandaag()}
+ else if(a==='pstem'){M.stem={d:dag(),s:v};if(v!=='hees'){M.rust='';M.rustT=Date.now()}maakPlan();wijzig();toonVandaag()}
+ else if(a==='ruil')wisselBlok(+v);else if(a==='kort')vStart(5);else if(a==='afgerond'){V.af=false;toonVandaag()}
+ else if(a==='vstart')vStart();else if(a==='vvolg')vVolgende();else if(a==='vstop'){if(V.b().some(x=>x.klaar))vEinde();else{vStop();S.deel='vandaag';render()}}
 });
 document.addEventListener('change',e=>{
  const a=e.target.dataset.a,v=e.target.value;
  if(a==='invoer'){M.invoer=v;bewaar();const cb=MIC.cb;hoorStop();if(cb)luister(cb)}
  else if(a==='schema'){L.schema=+v;if(L.aan)loopStart();else toonLoop()}
  else if(a==='capo'){Z.liedCapo=+v;toonZang()}
+ else if(a==='liednaam'){M.lied=v.trim().slice(0,120);wijzig()}else if(a==='notitie'){M.notitie=v;wijzig()}
  else if(a==='bpm'){L.bpm=+v;if(L.aan)loopStart()}
 });
-document.addEventListener('input',e=>{if(e.target.dataset.a==='bpm')$('bpm').textContent=e.target.value});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stil();render()}});
+document.addEventListener('input',e=>{if(e.target.dataset.a==='bpm')$('bpm').textContent=e.target.value;const k={eignaam:'naam',eiguitleg:'uitleg',eigtrap:'trap'}[e.target.dataset.a];if(k&&Z.eig)Z.eig[k]=e.target.value});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){const was=P.fase&&V.aan?P.id:null;stil();if(was)gaNaar(was);render()}});
 addEventListener('pagehide',()=>{stil()});
-const hh=new URLSearchParams(location.hash.slice(1));if(hh.get('deel'))S.deel=hh.get('deel');if(hh.get('oef'))Z.oef=hh.get('oef');
-render();
+const hh=new URLSearchParams(location.hash.slice(1));if(hh.get('deel'))S.deel=hh.get('deel');
+render();gelijk();addEventListener('online',gelijk);
 // een aangetikte noot komt uit de luidspreker: niet als antwoord tellen
 document.addEventListener('click',e=>{if(e.target.closest('.noot'))MIC.doof=Date.now()+2000},true);
 </script>
