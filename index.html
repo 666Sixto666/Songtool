@@ -1986,6 +1986,11 @@ html body .d-lijst .d-rijknop.st-rij{ border-left:4px solid var(--st) !important
 .album-kop .al-knop{ min-height:40px; font-size:13px; }
 .al-rij{ display:flex; align-items:center; gap:4px; min-height:52px; border-bottom:1px solid var(--line); background:none; } .al-rij .plat{ flex:none; min-width:40px; min-height:44px; padding:0; } .al-rij .al-greep{ touch-action:none; cursor:grab; font-size:20px; min-width:36px; } .al-rij .al-naar{ min-width:52px; font-size:14px; } .al-rij .sl-tel{ flex:none; min-width:18px; text-align:right; } .al-rij .al-titel{ white-space:normal; line-height:1.2; } .al-rij .st-teken{ margin:0 3px 0 4px; }
 .al-bericht{ display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:8px 12px; border:1px solid var(--ok); border-radius:10px; } .al-bericht span{ flex:1; } .al-bericht button{ min-height:44px; }
+.lm .tm-lijf{ overflow-y:auto; } .lm .tm-tik{ flex:0 1 300px; min-height:180px; } .lm .tm-tik b{ font-variant-numeric:tabular-nums; } .lm-klein{ margin:0; font-size:14px; line-height:1.4; color:#d9bfa0; overflow-wrap:anywhere; }
+.lm-hoort{ position:relative; } .lm-hoort:active{ background:rgba(255,184,103,.13); } .lm-balk{ width:min(260px,70%); height:8px; border-radius:4px; background:rgba(255,255,255,.14); overflow:hidden; margin-top:10px; } .lm-balk i{ display:block; height:100%; width:0; background:#ffb867; transition:width .1s linear; }
+.lm-uit{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .lm-uit > div{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:12px 6px; border-radius:14px; background:rgba(255,184,103,.13); } .lm-uit b{ font-size:28px; line-height:1.1; color:#fff0d8; font-variant-numeric:tabular-nums; } .lm-uit span{ font-size:14px; color:#f1cfa6; text-align:center; }
+.lm-keus{ display:flex; flex-wrap:wrap; gap:8px; } .lm-keus .k-knop{ flex:1 1 auto; } .lm .tm-blad{ flex:none; } .lm .k-voet{ position:sticky; bottom:0; }
+@media (prefers-reduced-motion:reduce){ .lm-balk i{ transition:none; } }
 </style>\n</head>
 <body>
 <div id="app">
@@ -2061,7 +2066,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '30 dec, rijkere band';
+var SONGTOOL_VERSIE = '1 jan, Luister mee';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -9303,6 +9308,7 @@ function coverKaart(id){
     cvBeheer(id, nog),
     menuItem('▶', 'Spelen', 'Het blad op volledig scherm', nog(function(){ startLive({ id: COVERS, name: 'Covers', songIds: [id] }, id, true); })),
     menuItem('♫', 'Repeteren', MOBIEL ? 'De band speelt op dit toestel' : 'De Studio speelt de band', nog(function(){ repeteer(id); })),
+    luisterItem(id),
     orItem(id),
     s.youtube ? menuItem('◉', s.maten ? 'Opnieuw meetikken' : 'Luister en tik mee', 'Zo leert de band het tempo, de delen en de wissels van het origineel', nog(function(){ tikMee(id); })) : null,
     menuItem('☰', 'Op een setlist', setsVan(id).map(function(l){ return l.name; }).join(', ') || 'Nog op geen enkele setlist', nog(function(){ songOpSet(id); })),
@@ -9489,6 +9495,374 @@ function tikMee(id){
 var TM_DRUMS = [['pop', 'Gewone popbeat'], ['rock', 'Stevige rock'], ['brushes', 'Zacht met brushes'], ['shaker', 'Shaker en cajón'], ['minimaal', 'Bijna niets'], ['jachtig', 'Jachtig en strak'], ['dromerig', 'Traag en dromerig']],
     TM_KEYS = [['piano', 'Piano'], ['rhodes', 'Rhodes'], ['orgel', 'Orgel'], ['harmonium', 'Harmonium'], ['strijkers', 'Strijkers'], ['pad', 'Zacht tapijt']];
 
+// ---------- Luister mee: dertig seconden van het origineel, gehoord door de micro van dit toestel ----------
+// Dezelfde herkenning als de Studio (origineel.py), maar op het toestel zelf. Het geluid blijft in het geheugen en verdwijnt daarna; enkel tempo en maten blijven over.
+var Luister = (function(){
+  var SR = 22050, HOP = 256, FPS = SR / HOP, KLIK = 9;
+  function mediaan(l){ var s = Array.prototype.slice.call(l).sort(function(a, b){ return a - b; }), n = s.length; return n ? n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2 : 0; }
+  function som(l){ var s = 0; for (var i = 0; i < l.length; i++) s += l[i]; return s; }
+  function klem(x, a, b){ return Math.max(a, Math.min(b, x)); }
+  function eenheid(v){ var s = 0, i; for (i = 0; i < v.length; i++) s += v[i] * v[i]; s = Math.sqrt(s) + 1e-9; return v.map(function(x){ return x / s; }); }
+  function hann(n){ var w = new Float64Array(n); for (var i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n); return w; }
+  // "same" van numpy: een venster van gelijke gewichten, of een eigen kern
+  function glad(e, kern){ var n = e.length, m = kern.length, uit = new Float64Array(n), h = Math.floor((m - 1) / 2); for (var i = 0; i < n; i++) { var s = 0; for (var j = 0; j < m; j++) { var k = i + h - j; if (k >= 0 && k < n) s += e[k] * kern[j]; } uit[i] = s; } return uit; }
+  function gemiddeld(e, m){ var n = e.length, c = new Float64Array(n + 1), uit = new Float64Array(n), h = Math.floor((m - 1) / 2); for (var i = 0; i < n; i++) c[i + 1] = c[i] + e[i]; for (i = 0; i < n; i++) uit[i] = (c[klem(i + h + 1, 0, n)] - c[klem(i + h + 1 - m, 0, n)]) / m; return uit; }
+
+  // ---------- het spectrum ----------
+  function Fft(n){
+    var bits = Math.round(Math.log(n) / Math.LN2), om = new Uint32Array(n), co = new Float64Array(n / 2), si = new Float64Array(n / 2), i;
+    for (i = 0; i < n; i++) { var r = 0; for (var b = 0; b < bits; b++) if (i & 1 << b) r |= 1 << bits - 1 - b; om[i] = r; }
+    for (i = 0; i < n / 2; i++) { co[i] = Math.cos(2 * Math.PI * i / n); si[i] = Math.sin(2 * Math.PI * i / n); }
+    return function(re, im){
+      var i, j, k, t;
+      for (i = 0; i < n; i++) { j = om[i]; if (j > i) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+      for (var m = 2; m <= n; m *= 2) { var h = m / 2, st = n / m; for (i = 0; i < n; i += m) for (k = 0; k < h; k++) { var a = i + k, b = a + h, c = co[k * st], s = si[k * st], x = re[b] * c + im[b] * s, y = im[b] * c - re[b] * s; re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y; } }
+    };
+  }
+  function perMoment(x, n, bins, doe){   // elk moment: de sterkte per frequentie (zoals librosa.stft, gecentreerd). Twee momenten in één keer
+    var f = Fft(n), w = hann(n), T = 1 + Math.floor(x.length / HOP), re = new Float64Array(n), im = new Float64Array(n), A = new Float32Array(bins), B = new Float32Array(bins);
+    for (var t = 0; t < T; t += 2) {
+      for (var i = 0; i < n; i++) { var p = t * HOP + i - n / 2, q = p + HOP; re[i] = (p >= 0 && p < x.length ? x[p] : 0) * w[i]; im[i] = (q >= 0 && q < x.length ? x[q] : 0) * w[i]; }
+      f(re, im);
+      for (i = 0; i < bins; i++) { var j = (n - i) % n, ar = re[i] + re[j], ai = im[i] - im[j], br = im[i] + im[j], bi = re[j] - re[i]; A[i] = Math.sqrt(ar * ar + ai * ai) / 2; B[i] = Math.sqrt(br * br + bi * bi) / 2; }
+      doe(A, t); if (t + 1 < T) doe(B, t + 1);
+    }
+    return T;
+  }
+
+  // ---------- de tellen ----------
+  function mel(aantal, bins, breed){   // zoals librosa (slaney)
+    function naar(f){ return f < 1000 ? f * 3 / 200 : 15 + Math.log(f / 1000) / (Math.log(6.4) / 27); } function van(m){ return m < 15 ? m * 200 / 3 : 1000 * Math.exp((m - 15) * Math.log(6.4) / 27); }
+    var g = [], uit = [], top = naar(SR / 2); for (var i = 0; i < aantal + 2; i++) g.push(van(top * i / (aantal + 1)));
+    for (i = 0; i < aantal; i++) { var l = []; for (var b = 0; b < bins; b++) { var f = b * breed, v = Math.min((f - g[i]) / (g[i + 1] - g[i]), (g[i + 2] - f) / (g[i + 2] - g[i + 1])); if (v > 0) l.push([b, v * 2 / (g[i + 2] - g[i])]); } uit.push(l); }
+    return uit;
+  }
+  function aanslag(x){
+    var n = 1024, M = mel(64, n / 2 + 1, SR / n), rij = [], top = -1e9;
+    perMoment(x, n, n / 2 + 1, function(P, t){ var r = new Float64Array(64); for (var m = 0; m < 64; m++) { var s = 0, l = M[m]; for (var j = 0; j < l.length; j++) s += P[l[j][0]] * P[l[j][0]] * l[j][1]; r[m] = 10 * Math.log(Math.max(1e-10, s)) / Math.LN10; if (r[m] > top) top = r[m]; } rij[t] = r; });
+    var e = new Float64Array(rij.length);
+    for (var t = 1; t < rij.length; t++) { var s = 0; for (var m = 0; m < 64; m++) s += Math.max(0, Math.max(rij[t][m], top - 70) - Math.max(rij[t - 1][m], top - 70)); e[t] = s / 64; }
+    var gem = gemiddeld(e, 8 * Math.floor(FPS)), mid = som(gem) / gem.length;
+    return e.map(function(v, i){ return Math.max(0, v - 0.7 * gem[i]) / (gem[i] + 0.15 * mid + 1e-9); });
+  }
+  function tempolijn(e, bpm){
+    var K = 180, T = [], P = [], w = Math.floor(12 * FPS), stap = Math.floor(2 * FPS), n = e.length, i, j, k, a;
+    for (i = 0; i < K; i++) T.push(45 * Math.pow(210 / 45, i / (K - 1)));
+    var ver = Math.min(w, Math.ceil(4 * 60 * FPS / 45) + 2), voor = T.map(function(t){ return bpm ? 0.15 + Math.exp(-0.5 * Math.pow(Math.log(t / bpm) / Math.LN2 / 0.12, 2)) : Math.exp(-0.5 * Math.pow(Math.log(t / 105) / Math.LN2 / 0.75, 2)); });
+    for (a = 0; a < n; a += stap) {
+      var s = new Float64Array(w), g = 0, ac = new Float64Array(ver);
+      for (i = 0; i < w; i++) { k = a + i - Math.floor(w / 2); s[i] = (k >= 0 && k < n ? e[k] : 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (w - 1))); g += s[i]; }
+      g /= w; for (i = 0; i < w; i++) s[i] -= g;
+      for (j = 0; j < ver; j++) { var q = 0; for (i = 0; i + j < w; i++) q += s[i] * s[i + j]; ac[j] = q; }
+      var nul = ac[0] + 1e-9;
+      P.push(T.map(function(t, x){ var lag = 60 * FPS / t; function op(l){ var v = Math.floor(l); return v + 1 >= ver ? ac[ver - 1] / nul : (ac[v] + (ac[v + 1] - ac[v]) * (l - v)) / nul; } return (op(lag) + 0.6 * op(2 * lag) + 0.4 * op(4 * lag)) * voor[x]; }));
+    }
+    var top = 1e-9; P.forEach(function(r){ r.forEach(function(v){ if (v > top) top = v; }); });
+    var oct = Math.log(T[1] / T[0]) / Math.LN2, straf = []; for (i = 0; i < K; i++) { var d = i * oct; straf.push(d < 0.06 ? d * 12 : 3 + d * 6); }
+    var c = P[0].map(function(v){ return v / top * 4; }), terug = [];
+    for (i = 1; i < P.length; i++) { var nw = [], tr = []; for (j = 0; j < K; j++) { var b = -1e9, bi = 0; for (k = 0; k < K; k++) { var v = c[k] - straf[Math.abs(k - j)]; if (v > b) { b = v; bi = k; } } nw.push(b + P[i][j] / top * 4); tr.push(bi); } c = nw; terug.push(tr); }
+    j = c.indexOf(Math.max.apply(null, c)); var pad = [T[j]]; for (i = terug.length - 1; i >= 0; i--) { j = terug[i][j]; pad.unshift(T[j]); }
+    return pad;
+  }
+  function tellen(x, bpm){
+    var e = aanslag(x), lijn = tempolijn(e, bpm), n = e.length, stap = Math.floor(2 * FPS), h = [], i, s = 0;
+    for (i = 0; i < 7; i++) { h.push(0.5 - 0.5 * Math.cos(2 * Math.PI * i / 6)); s += h[i]; }
+    var es = glad(e, h.map(function(v){ return v / s; })), C = new Float64Array(n), terug = new Int32Array(n).fill(-1), r = [], per = new Float64Array(n);
+    for (i = 0; i < 90; i++) r.push(0.6 + i / 89);
+    var lr = r.map(function(v){ return 60 * Math.pow(Math.log(v), 2); });
+    for (i = 0; i < n; i++) {
+      var q = i / stap, l = Math.floor(q), p = per[i] = 60 * FPS / (l + 1 >= lijn.length ? lijn[lijn.length - 1] : lijn[l] + (lijn[l + 1] - lijn[l]) * (q - l)), b = -1e9, bi = -1;
+      for (var m = 0; m < 90; m++) { var j = i - Math.round(r[m] * p); if (j < 0) break; var v = C[j] - lr[m]; if (v > b) { b = v; bi = j; } }
+      if (b > 0) { C[i] = b; terug[i] = bi; } C[i] += es[i];
+    }
+    var a = Math.max(0, n - Math.floor(per[n - 1])), z = a; for (i = a; i < n; i++) if (C[i] > C[z]) z = i;
+    var t = []; for (i = z; i >= 0; i = terug[i]) t.unshift(i / FPS);
+    return t.map(function(_, i){   // gladstrijken: een tel schuift mee met zijn buren
+      var a = Math.max(0, i - 6), z = Math.min(t.length, i + 7), n = z - a, s = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (var k = a; k < z; k++) { var w = 0.5 - 0.5 * Math.cos(2 * Math.PI * (k - a + 1) / (n + 1)); w *= w; s += w; sx += w * (k - i); sy += w * t[k]; sxx += w * (k - i) * (k - i); sxy += w * (k - i) * t[k]; }
+      var d = s * sxx - sx * sx; return Math.abs(d) < 1e-9 ? t[i] : (sy * sxx - sx * sxy) / d;
+    });
+  }
+  function aanvullen(b, duur){
+    function stap(l){ return mediaan(l.slice(1).map(function(x, i){ return x - l[i]; })); }
+    var a = stap(b.slice(0, 9)), z = stap(b.slice(-9)), uit = b.slice(), k;
+    for (k = 1; k <= Math.floor(b[0] / a) + 1; k++) uit.unshift(b[0] - a * k); for (k = 1; k <= Math.floor((duur - b[b.length - 1]) / z) + 1; k++) uit.push(b[b.length - 1] + z * k);
+    return uit;
+  }
+
+  // ---------- welke noten, per tel ----------
+  function noten(x){
+    var n = 4096, breed = SR / n, K = Math.ceil(1400 / breed) + 1, B = Math.ceil(7000 / breed) + 1, toppen = [], laag = [], hoog = [], stem = new Float64Array(100);
+    function band(P, lo, hi){ var a = Math.ceil(lo / breed), z = Math.ceil(hi / breed), s = 0; for (var i = a; i < z; i++) s += P[i]; return Math.log(s / (z - a) + 1e-5); }
+    perMoment(x, n, B, function(P, t){
+      var L = new Float64Array(K), l = [], i, top = 0; for (i = 0; i < K; i++) { L[i] = Math.log(P[i] + 1e-7); if (P[i] > top) top = P[i]; }
+      for (i = 1; i < K - 1; i++) if (L[i] > L[i - 1] && L[i] >= L[i + 1]) {
+        var hz = (i + 0.5 * (L[i - 1] - L[i + 1]) / (L[i - 1] - 2 * L[i] + L[i + 1] - 1e-9)) * breed, toon = 69 + 12 * Math.log(Math.max(hz, 20) / 440) / Math.LN2; l.push([toon, P[i]]);
+        if (hz > 150 && P[i] > 0.1 * top) stem[Math.floor(((toon - Math.round(toon) + 0.5) % 1 + 1) % 1 * 100)] += P[i];
+      }
+      toppen[t] = l; laag[t] = band(P, 35, 140); hoog[t] = band(P, 1500, 7000);
+    });
+    var vlak = new Float64Array(100), i; for (i = 0; i < 100; i++) for (var d = -4; d <= 4; d++) vlak[i] += stem[(i + d + 100) % 100] * (5 - Math.abs(d));
+    var beste = 0; for (i = 0; i < 100; i++) if (vlak[i] > vlak[beste]) beste = i; var scheef = (beste + 0.5) / 100 - 0.5, gem = 0;
+    var N = toppen.map(function(l){ var r = new Float64Array(49); l.forEach(function(p){ var u = p[0] - scheef, j = Math.round(u); if (j >= 40 && j <= 88) r[j - 40] += p[1] * Math.exp(-0.5 * Math.pow((u - j) / 0.3, 2)); }); gem += som(r); return r; });
+    function sprong(l){ return l.map(function(v, i){ return i ? Math.max(0, v - l[i - 1]) : 0; }); }
+    return { N: N, gem: gem / N.length / 49 + 1e-12, laag: sprong(laag), hoog: sprong(hoog) };
+  }
+  function perTel(k, b){
+    var F = [], n = b.length - 1, i;
+    for (i = 0; i < n; i++) {
+      var a = Math.max(0, Math.trunc((b[i] + 0.04) * FPS)), z = Math.min(k.N.length, Math.max(1, a + 1, Math.trunc(b[i + 1] * FPS))), c = new Array(12).fill(0), bas = new Array(12).fill(0);
+      for (var j = 0; j < 49; j++) { var s = 0; for (var t = a; t < z; t++) s += k.N[t][j]; var v = z > a ? Math.log(1 + s / (z - a) / k.gem * 2) : 0; c[(j + 4) % 12] += v; if (j < 16) bas[(j + 4) % 12] += v * (j < 12 ? 1.3 : 0.7); }
+      var mc = Math.min.apply(null, c), mb = Math.min.apply(null, bas); F.push(eenheid(eenheid(c.map(function(x){ return x - mc; })).concat(eenheid(bas.map(function(x){ return x - mb; })).map(function(x){ return 0.7 * x; }))));
+    }
+    function slag(c){ var u = [], i; for (i = 0; i < n; i++) { var m = 0; for (var t = Math.max(0, Math.trunc((b[i] - 0.05) * FPS)); t < Math.min(c.length, Math.max(1, Math.trunc((b[i] + 0.07) * FPS))); t++) if (c[t] > m) m = c[t]; u.push(m); } var k = gemiddeld(u, 33); return u.map(function(v, i){ return klem(v / (k[i] + 1e-6), 0, 3); }); }
+    return { F: F, laag: slag(k.laag), hoog: slag(k.hoog) };
+  }
+
+  // ---------- akkoorden ----------
+  var NOOT0 = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, SOORT = { maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], mmaj7: [0, 3, 7, 11], dim: [0, 3, 6], aug: [0, 4, 8], sus2: [0, 2, 7], sus4: [0, 5, 7], add9: [0, 4, 7, 2], m6: [0, 3, 7, 9], '6': [0, 4, 7, 9], m: [0, 3, 7], '7': [0, 4, 7, 10], '': [0, 4, 7] };
+  function klassen(a){ var m = /^([A-G])([#b]?)([^\/]*)/.exec(a); if (!m) return [0, 4, 7]; var w = NOOT0[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? 11 : 0); return (SOORT.hasOwnProperty(m[3]) ? SOORT[m[3]] : /^m(?!aj)/.test(m[3]) ? SOORT.m : SOORT['']).map(function(i){ return (w + i) % 12; }); }
+  function theorie(a){
+    var k = klassen(a), t = new Array(12).fill(0), bas = /\/([A-G][#b]?)$/.exec(a), u = new Array(12).fill(0); k.forEach(function(p, i){ t[p] = i ? 1 : 1.2; });
+    u[bas ? klassen(bas[1])[0] : k[0]] = 0.6; u[k[Math.min(2, k.length - 1)]] += 0.2; return eenheid(eenheid(t).concat(u));
+  }
+  var DRIE = []; ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].forEach(function(n){ DRIE.push(theorie(n), theorie(n + 'm')); });      // alle gewone akkoorden, om te horen of het blad wel bij dit nummer hoort
+  function passen(F, T, toon){ return F.map(function(f){ return T.map(function(t){ var s = 0; for (var i = 0; i < 12; i++) s += f[(i + toon) % 12] * t[i] + f[12 + (i + toon) % 12] * t[12 + i]; return s * KLIK; }); }); }
+  function gemTop(S){ return som(S.map(function(r){ return Math.max.apply(null, r); })) / S.length; }
+  function vrijPad(S){
+    var c = S[0].slice(), terug = [], i, k; for (i = 1; i < S.length; i++) { var j = c.indexOf(Math.max.apply(null, c)), v = c[j] - 1, tr = []; for (k = 0; k < c.length; k++) { tr.push(c[k] >= v ? k : j); c[k] = Math.max(c[k], v) + S[i][k]; } terug.push(tr); }
+    var p = [c.indexOf(Math.max.apply(null, c))]; for (i = terug.length - 1; i >= 0; i--) p.unshift(terug[i][p[0]]); return p;
+  }
+  function maat(S, laag, hoog, begint, vast){
+    var pad = vrijPad(S), g = [0], w = new Array(S.length).fill(0), uit = [], i; for (i = 1; i < pad.length; i++) if (pad[i] !== pad[i - 1]) g.push(i); g.push(pad.length);
+    for (i = 1; i < g.length - 1; i++) w[g[i]] = Math.min(g[i + 1] - g[i], 4) / 4 * begint[pad[g[i]]]; var gem = som(w) / w.length + 0.05;
+    (vast ? [vast] : [4, 3]).forEach(function(m){ for (var f = 0; f < m; f++) { var v = function(l){ var a = 0, na = 0, b = 0, nb = 0; l.forEach(function(x, i){ if (i % m === f) { a += x; na++; } else { b += x; nb++; } }); return a / na - b / nb; }; uit.push({ s: (1.1 * v(w) / gem + 0.5 * v(laag) - 0.35 * v(hoog)) * (m === 4 ? 1.1 : 1), m: m, f: f }); } });
+    uit.sort(function(a, b){ return b.s - a.s; }); var vier = uit.filter(function(q){ return q.m === 4; })[0], k = uit[0]; if (k.m === 3 && vier && k.s < vier.s + 0.8) k = vier;      // 3/4 is zeldzaam: enkel als het overtuigend is
+    return { m: k.m, f: k.f, zeker: k.s, vier: vier ? vier.s : null };
+  }
+  function dubbel(tempo, m, f, laag, hoog){ function g(l, k){ var s = 0, n = 0; for (var i = (f + k) % 4; i < l.length; i += 4) { s += l[i]; n++; } return n ? s / n : 0; } return m === 4 && tempo >= 120 && g(hoog, 2) > Math.max(g(hoog, 1), g(hoog, 3)) + 0.12 && g(laag, 0) > 1.5 * Math.max(g(laag, 1), g(laag, 2), g(laag, 3)); }
+
+  // het blad als een rij akkoorden met per deel een begin en een einde
+  function plan(delen, akk){
+    var Q = [], begin = [], eind = [], gezien = {};
+    delen.forEach(function(d){ var s = d.akk.join(' '); if (!d.akk.length || gezien[s]) return; gezien[s] = 1; begin.push(Q.length); d.akk.forEach(function(a, i){ Q.push({ s: s, i: i, a: a, k: akk.indexOf(a) }); }); eind.push(Q.length - 1); });
+    return { Q: Q, begin: begin, eind: eind };
+  }
+  // de beste weg door die rij: blijven, naar het volgende akkoord, of van het einde van een deel naar het begin van een deel
+  function wandel(S, pl, kost, sprong){
+    var Q = pl.Q, K = Q.length, C = Q.map(function(q){ return S[0][q.k] - (q.i ? 0.5 : 0); }), terug = [], i, p;
+    for (i = 1; i < S.length; i++) {
+      var c = kost(i), d = sprong(i), be = -1e9, bi = 0, nw = [], tr = [];
+      pl.eind.forEach(function(e){ if (C[e] > be) { be = C[e]; bi = e; } });
+      for (p = 0; p < K; p++) { var v = C[p], w = p, a = Q[p].i ? C[p - 1] - c : be - c - d; if (a > v) { v = a; w = Q[p].i ? p - 1 : bi; } nw.push(v + S[i][Q[p].k]); tr.push(w); }
+      C = nw; terug.push(tr);
+    }
+    var top = Math.max.apply(null, C), pad = [C.indexOf(top)]; for (i = terug.length - 1; i >= 0; i--) pad.unshift(terug[i][pad[0]]);
+    return { pad: pad, terug: terug, score: top / S.length };
+  }
+
+  // x: mono op 22050 Hz. o: { akk: de akkoorden van het blad, bpm, capo, T (3 of 4 als het vaststaat), begint, delen: het blad, dan telt ook de volgorde mee voor de toon }
+  function hoor(x, o){
+    var top = 0, i; for (i = 0; i < x.length; i++) if (Math.abs(x[i]) > top) top = Math.abs(x[i]);
+    if (x.length < SR * 10) throw new Error('Dat was te kort. Laat het minstens een kwartminuut spelen.');
+    if (top < 0.004) throw new Error('Ik hoorde niets. Zet het geluid harder, of kom dichterbij.');
+    x = Float32Array.from(x, function(v){ return v / top * 0.9; });
+    var b = tellen(x, o.bpm); if (b.length < 12) throw new Error('Ik vond geen vast ritme. Probeer een stuk met drums of een duidelijke slag.');
+    b = aanvullen(b, x.length / SR);
+    var k = noten(x), p = perTel(k, b), T = o.akk.map(theorie), begint = o.begint || o.akk.map(function(){ return 1; }), toon = 0, beste = -1, S, m;
+    // E en A passen in meer dan een toonaard; pas de volgorde op het blad zegt welke het is
+    var pl = o.delen && plan(o.delen, o.akk), kans = [];
+    for (i = 0; i < 12; i++) { var Si = passen(p.F, T, i), q = (pl ? wandel(Si, pl, function(){ return 0.8; }, function(){ return 0.5; }).score : gemTop(Si)) / KLIK + (i === (o.capo || 0) % 12 ? 0.012 : 0); kans.push(Math.round(q * 1000) / 1000); if (q > beste) { beste = q; toon = i; } }
+    S = passen(p.F, T, toon); m = maat(S, p.laag, p.hoog, begint, o.T);
+    if (!o.bpm && dubbel(60 / mediaan(b.slice(1).map(function(t, i){ return t - b[i]; })), m.m, m.f, p.laag, p.hoog)) { b = b.filter(function(_, i){ return i % 2 === m.f % 2; }); p = perTel(k, b); S = passen(p.F, T, toon); m = maat(S, p.laag, p.hoog, begint, 4); }
+    var d = b.slice(1).map(function(t, i){ return t - b[i]; }), v = d.length > 24 ? d.slice(4, -4) : d;
+    return { meet: { kans: kans, top: top, drie: m.zeker, vier: m.vier }, tempo: 60 / mediaan(v), toon: toon, T: m.m, f: m.f, S: S, tellen: b, pad: vrijPad(S), klank: gemTop(S) / KLIK, vrij: passen(p.F, DRIE, 0) };
+  }
+
+  // ---------- het fragment naast het blad leggen ----------
+  // delen: [{ akk: ['Am','G',…] }] (elke wissel één keer). Geeft hoeveel tellen elk akkoord duurde, op de plaatsen die helemaal te horen waren
+  function leg(h, delen, akk){
+    var pl = plan(delen, akk), Q = pl.Q, eind = pl.eind, n = h.S.length, i;
+    function zoek(f0, los){      // de beste weg door het blad; los: op elke tel even vlot wisselen
+      return wandel(h.S, pl, function(i){ var f = ((i - f0) % h.T + h.T) % h.T; return los ? 0.8 : f === 0 ? 0.45 : h.T === 4 && f === 2 ? 0.75 : 3; }, function(i){ return (i - f0) % h.T ? 2 : 0.3; });
+    }
+    // eerst vrij luisteren op welke tel de wissels vallen, dan pas streng: wie een tel te vroeg wisselt, wisselt toch op de maat
+    var w0 = zoek(h.f, true), f0 = h.f, telt = new Array(h.T).fill(0); w0.pad.forEach(function(p, i){ if (i && p !== w0.pad[i - 1]) telt[i % h.T]++; });
+    function raak(f){ return h.T === 4 ? telt[f % 4] + telt[(f + 2) % 4] : telt[f % h.T]; } for (i = 1; i < h.T; i++) if (raak(h.f + i) > 1.3 * raak(f0) + 1) f0 = (h.f + i) % h.T;
+    var w1 = zoek(f0, false), pad = w1.pad, terug = w1.terug, runs = [], fout = 0; pad.forEach(function(p, i){ fout += Math.max(0, Math.max.apply(null, h.vrij[i]) - h.S[i][Q[p].k]); var r = runs[runs.length - 1]; if (r && r.p === p && !(eind.indexOf(p) >= 0 && i && terug[i - 1][p] !== p)) r.n++; else runs.push({ p: p, van: i, n: 1 }); });
+    var duur = []; runs.forEach(function(r, j){ if (!j || j === runs.length - 1) return; var q = Q[r.p]; if (Q[runs[j - 1].p].a === q.a || Q[runs[j + 1].p].a === q.a) return; duur.push({ s: q.s, i: q.i, a: q.a, na: Q[runs[j + 1].p].a, n: r.n }); });
+    return { duur: duur, past: 1 - fout / n / KLIK, runs: runs.map(function(r){ return { a: Q[r.p].a, s: Q[r.p].s, i: Q[r.p].i, van: r.van, n: r.n }; }) };
+  }
+  // wat gehoord is in maten gieten. vast: [{ maten, akkoorden }] waar het blad zelf al telt. duur mag van meerdere fragmenten komen
+  function vorm(delen, duur, T, kort, vast){
+    var half = T === 4 ? 2 : T;
+    var alle = {}, norm = T; duur.forEach(function(d){ var x = Math.max(half, Math.round(d.n / half) * half); alle[x] = (alle[x] || 0) + 1; });
+    Object.keys(alle).forEach(function(x){ if (+x > T && alle[x] > 2 && alle[x] * 2 > duur.length) norm = +x; });
+    function kies(f){   // hoeveel tellen duurt dit akkoord? Wat het vaakst voorkomt; bij twijfel een hele maat, of langer als meer dan de helft hier langer duurt
+      var l = duur.filter(f).map(function(d){ return d.n; }), keer = {}, best = null; if (!l.length) return null;
+      var oneven = l.length > 2 && l.filter(function(x){ return x % half && x === mediaan(l); }).length >= 0.8 * l.length; if (oneven) return { n: mediaan(l), vast: true };      // telkens naast de halve maat: dan is dat echt zo
+      l.forEach(function(x){ x = Math.max(half, Math.round(x / half) * half); keer[x] = (keer[x] || 0) + 1; });
+      Object.keys(keer).forEach(function(x){ x = +x; if (best === null || keer[x] > keer[best] || keer[x] === keer[best] && Math.abs(x - norm) < Math.abs(best - norm)) best = x; });
+      return { n: best, vast: false };
+    }
+    var gewoon = kies(function(){ return true; }); gewoon = { n: Math.max(1, Math.round((gewoon ? gewoon.n : T) / half)) * half };
+    return delen.map(function(d, nr){
+      if (vast && vast[nr]) return { maten: vast[nr].maten, akkoorden: vast[nr].akkoorden, twijfel: [], geschat: false, gehoord: 0, vast: true };
+      if (!d.akk.length) return null;
+      var s = d.akk.join(' '), tel = [], zeker = [], hoorde = 0;
+      var echt = 0;      // waar we volgens het gehoor zijn; een wissel valt op een halve maat, tenzij hij er telkens naast zat
+      d.akk.forEach(function(a, i){
+        var na = d.akk[i + 1], n = kies(function(x){ return x.s === s && x.i === i; }), ja = !!n; if (n) hoorde++;
+        if (!n && na) n = kies(function(x){ return x.a === a && x.na === na; }); ja = ja || !!n;
+        if (!n) n = kies(function(x){ return x.a === a; }) || gewoon;
+        echt += n.n; var tot = n.vast ? tel.length + Math.round(n.n) : Math.max(tel.length + half - tel.length % half, Math.round(echt / half - 0.05) * half); if (n.vast || Math.abs(echt - tot) > half) echt = tot;
+        while (tel.length < tot) { tel.push(a); zeker.push(ja); }
+      });
+      while (tel.length % T) { tel.push(tel[tel.length - 1]); zeker.push(false); }
+      var akk = [], tw = []; for (var b = 0; b < tel.length && akk.length < 128; b += T) { if (zeker.slice(b, b + T).indexOf(false) >= 0) tw.push(akk.length); akk.push(kort(tel.slice(b, b + T))); }
+      return { maten: akk.length, akkoorden: akk, twijfel: tw, geschat: !!tw.length, gehoord: hoorde };
+    });
+  }
+  // het blad telt zelf maten: klopt dat met wat er klonk? Duurden de akkoorden half of dubbel zo lang, dan komt hier het blad zoals het wel klonk
+  function blad(delen, vast, duur, T, kort){
+    var per = {}, alle = [], uit = { hoorde: 0, anders: 0, secties: null };
+    function tellen(v){ var l = []; for (var i = 0; i < v.akkoorden.length; i++) { var a = v.akkoorden[i].split(/\s+/).filter(Boolean); if (!a.length || T % a.length) return null; a.forEach(function(x){ for (var j = 0; j < T / a.length; j++) l.push(x); }); } return l; }
+    function stukken(l){ var r = []; l.forEach(function(a){ var k = r[r.length - 1]; if (k && k.a === a) k.n++; else r.push({ a: a, n: 1 }); }); return r; }
+    var tel = vast.map(function(v){ return v && tellen(v); });
+    delen.forEach(function(d, nr){ if (!tel[nr]) return; var k = d.akk.join(' '), r = stukken(tel[nr]); if (r.length !== d.akk.length || r.some(function(q, i){ return q.a !== d.akk[i]; }) || per[k]) return; per[k] = { r: r, l: [] }; });
+    duur.forEach(function(x){ var p = per[x.s]; if (!p) return; var f = x.n / p.r[x.i].n; p.l.push(f < 0.71 ? 0.5 : f < 1.41 ? 1 : 2); alle.push(p.l[p.l.length - 1]); });
+    function meest(l, min){ var b = null; [0.5, 1, 2].forEach(function(f){ var n = l.filter(function(x){ return x === f; }).length; if (n >= min && n >= 0.6 * l.length) b = f; }); return b; }
+    uit.hoorde = alle.length; uit.anders = meest(alle, 3); if (!uit.anders) return uit;
+    var fac = delen.map(function(d, nr){ var p = tel[nr] && per[d.akk.join(' ')]; return !p ? null : meest(p.l, 2) || uit.anders; }); if (fac.every(function(f){ return !f || f === 1; })) return uit;
+    uit.secties = delen.map(function(d, nr){
+      var v = vast[nr], f = fac[nr], k; if (!v || !f) return v ? { maten: v.maten, akkoorden: v.akkoorden, twijfel: v.akkoorden.map(function(_, i){ return i; }), geschat: true } : null;
+      var l = [], p = per[d.akk.join(' ')], gehoord = meest(p.l, 2); stukken(tel[nr]).forEach(function(q){ for (k = Math.max(1, Math.round(q.n * f)); k > 0; k--) l.push(q.a); });
+      var rest = l.length % T, akk = []; if (rest) for (k = T - rest; k > 0; k--) l.push(l[l.length - 1]);
+      for (k = 0; k < l.length; k += T) akk.push(kort(l.slice(k, k + T)));
+      return { maten: akk.length, akkoorden: akk, twijfel: gehoord ? (rest ? [akk.length - 1] : []) : akk.map(function(_, i){ return i; }), geschat: !gehoord || !!rest };
+    });
+    return uit;
+  }
+  return { SR: SR, hoor: hoor, leg: leg, vorm: vorm, blad: blad, _: { tellen: tellen, aanslag: aanslag } };
+})();
+// --- het scherm van Luister mee: luisteren, tonen wat gehoord is, bewaren. Bewaart op dezelfde plaats als meetikken
+function luisterItem(id){
+  var s = db.songs[id], ja = gebruikteAkkoorden(s.lyrics || '').length > 1;
+  return menuItem('◎', 'Luister mee', ja ? '30 seconden van het origineel is genoeg voor de band' : 'Zet eerst de akkoorden in het blad', function(){ if (!db.songs[id]) return toast('Deze cover is op een ander toestel verwijderd.'); if (ja) luisterMee(id); else coverForm(id); });
+}
+function luisterMee(id){
+  var s = db.songs[id]; if (!s || TM) return; if (opname) return toast('Er loopt nog een opname.');
+  if (!window.MediaRecorder || !navigator.mediaDevices) return toast('Luisteren met de micro werkt niet in deze browser.');
+  var delen = tmDelen(s.lyrics), akk = [], begint = [], z = TM = { stukken: [], duur: [], hoort: [], past: [] }, DUUR = 30, GENOEG = 15;
+  delen.forEach(function(d){ d.akk.forEach(function(a){ if (akk.indexOf(a) < 0) akk.push(a); }); });
+  if (akk.length < 2) { TM = null; return toast('Zet minstens twee verschillende akkoorden in het blad.'); }
+  // een akkoord dat vaak een regel opent, valt vaak op tel 1
+  var op = {}, alle = {}; String(s.lyrics).split('\n').forEach(function(r){ gebruikteAkkoordenRij(r).forEach(function(a, i){ alle[a] = (alle[a] || 0) + 1; if (!i) op[a] = (op[a] || 0) + 1; }); });
+  begint = akk.map(function(a){ return 0.6 + 0.8 * (op[a] || 0) / (alle[a] || 1); });
+  // waar het blad zelf de maten telt, wint het blad
+  var blok = Vorm.blokken(s.lyrics), los = blok.length === delen.length ? blok.map(Vorm.maten) : delen.map(function(){ return { maten: 4, akkoorden: [], geschat: true }; }), perSoort = {};
+  var vast = los.map(function(m, i){ var k = tmSoort(delen[i].naam); if (m.akkoorden.length) perSoort[k] = m; else m = perSoort[k] || m; return m.akkoorden.length && !m.geschat ? m : null; });
+  var d = el('div', { klasse: 'k-scherm tm lm', role: 'dialog', 'aria-label': 'Luister mee' }), lijf = el('div', { klasse: 'tm-lijf' }); document.body.appendChild(d); document.body.classList.add('k-open');
+  d.appendChild(el('div', { klasse: 'k-kop' }, [el('button', { klasse: 'k-terug', 'aria-label': 'Sluiten', tekst: '‹', onclick: dicht }), el('div', { klasse: 'k-titel' }, [el('h2', { tekst: s.title || '(naamloos)' }), el('span', { tekst: 'Luister mee met het origineel' })])])); d.appendChild(lijf);
+  function knop(t, f, k){ return kKnop(t, k || '', f); }
+  function microDicht(){ var m = z.micro; z.micro = null; if (!m) return; clearInterval(m.klok); if (m.rec && m.rec.state !== 'inactive') { m.weg = true; m.rec.stop(); } m.stream.getTracks().forEach(function(t){ t.stop(); }); if (m.ctx) m.ctx.close().catch(function(){}); if (m.wakker) m.wakker.release(); }
+  function weg(){ z.dicht = true; microDicht(); if (z.mb) z.mb.weg(); z.stukken = []; d.remove(); document.body.classList.remove('k-open'); if (TM === z) TM = null; }
+  function dicht(){ weg(); coverKaart(id); }
+  function leeg(){ if (z.mb) { z.mb.weg(); z.mb = null; } lijf.innerHTML = ''; }
+
+  function begin(fout){
+    leeg(); var nog = z.stukken.length;
+    lijf.appendChild(el('p', { klasse: 'tm-uitleg', tekst: (nog ? 'Speel een ander stuk van hetzelfde nummer. ' : 'Speel een stuk van het origineel af: een fragment op een site, een plaat of de radio. ') + (MOBIEL ? 'Doe dat op een ander toestel en leg dit ernaast.' : 'Dat mag op deze laptop, luidop en niet in je koptelefoon.') }));
+    lijf.appendChild(el('button', { type: 'button', klasse: 'tm-tik', onclick: luister }, [el('b', { tekst: '◎' }), el('span', { tekst: 'Tik als de muziek speelt' })]));
+    lijf.appendChild(el('p', { klasse: 'k-zeg', role: 'status', tekst: fout || '' }));
+    lijf.appendChild(el('p', { klasse: 'lm-klein', tekst: 'Een stuk met zang en begeleiding werkt best. Het geluid wordt niet bewaard en gaat nergens heen.' }));
+    if (nog) lijf.appendChild(el('div', { klasse: 'k-voet' }, [knop('Terug naar het resultaat', toon)]));
+  }
+  function luister(){
+    if (z.vraagt) return; var mijn = z.vraagt = {}, kreeg = false; kGeluid('auto');
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function(stream){
+      if (z.dicht || z.vraagt !== mijn) return stream.getTracks().forEach(function(t){ t.stop(); }); z.vraagt = null; kreeg = true;
+      var type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].filter(function(t){ return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || '', m = z.micro = { stream: stream }, stukken = [], t0 = performance.now(), hoogst = 0;
+      m.rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ if (z.micro === m) m.wakker = w; else w.release(); }, function(){});
+      leeg(); var tel = el('b', { tekst: String(DUUR) }), onder = el('span', { tekst: 'Ik luister…' }), balk = el('i'), genoeg = knop('Genoeg', klaar, 'groot'), zeg = el('p', { klasse: 'k-zeg', role: 'status' }); genoeg.disabled = true;
+      lijf.appendChild(el('p', { klasse: 'tm-uitleg', tekst: 'Laat de muziek gewoon spelen.' })); lijf.appendChild(el('div', { klasse: 'tm-tik lm-hoort' }, [tel, onder, el('div', { klasse: 'lm-balk' }, [balk])])); lijf.appendChild(zeg);
+      lijf.appendChild(el('p', { klasse: 'lm-klein', tekst: (stream.getAudioTracks()[0] || {}).label ? 'Micro: ' + stream.getAudioTracks()[0].label : '' })); lijf.appendChild(el('div', { klasse: 'k-voet' }, [knop('Annuleren', function(){ microDicht(); if (z.stukken.length) toon(); else begin(); }), genoeg]));
+      var AC = window.AudioContext || window.webkitAudioContext, meter = null, buf; try { m.ctx = new AC(); meter = m.ctx.createAnalyser(); meter.fftSize = 2048; m.ctx.createMediaStreamSource(stream).connect(meter); buf = new Uint8Array(2048); if (m.ctx.resume) m.ctx.resume().catch(function(){}); } catch (e) { meter = null; }
+      m.klok = setInterval(function(){
+        var t = (performance.now() - t0) / 1000; tel.textContent = String(Math.max(0, Math.ceil(DUUR - t))); if (t >= GENOEG) genoeg.disabled = false;
+        if (meter && m.ctx.state === 'running') { meter.getByteTimeDomainData(buf); var p = 0; for (var i = 0; i < buf.length; i++) p = Math.max(p, Math.abs(buf[i] - 128)); hoogst = Math.max(p, hoogst * 0.97); balk.style.width = Math.min(100, Math.round(100 * Math.sqrt(hoogst / 128))) + '%'; zeg.textContent = t > 3 && hoogst < 3 ? 'Ik hoor bijna niets. Zet het geluid harder of leg het toestel dichterbij.' : ''; }
+        if (t >= DUUR) klaar();
+      }, 100);
+      function klaar(){ if (z.micro === m && m.rec.state !== 'inactive') { clearInterval(m.klok); m.rec.stop(); } }
+      m.rec.ondataavailable = function(e){ if (e.data && e.data.size) stukken.push(e.data); };
+      m.rec.onerror = function(){ microDicht(); begin('De micro viel weg. Probeer het nog eens.'); };
+      m.rec.onstop = function(){
+        if (m.weg || z.dicht) return; microDicht(); leeg(); lijf.appendChild(el('p', { klasse: 'tm-uitleg', role: 'status', tekst: 'Even rekenen… Op een ouder toestel duurt dat wat langer.' }));
+        if (!stukken.length) return begin('Er kwam geen geluid binnen.');
+        lmGeluid(new Blob(stukken, { type: m.rec.mimeType || type })).then(function(x){ stukken = []; return new Promise(function(ok){ setTimeout(function(){ ok(x); }, 60); }); }).then(function(x){ if (!z.dicht) neem(x); }).catch(function(e){ if (!z.dicht) begin(e && e.lm ? e.message : 'Ik kon dit geluid niet lezen. Probeer het nog eens.'); });
+      };
+      m.rec.start();
+    }).catch(function(e){ if (!kreeg && z.vraagt !== mijn) return; z.vraagt = null; microDicht(); if (!z.dicht) begin(e && e.name === 'NotAllowedError' ? 'De micro mag nog niet van je toestel. Sta hem toe en tik opnieuw.' : kreeg ? 'Opnemen lukt niet op dit toestel. Probeer het op een ander.' : 'Ik vind geen micro.'); });
+  }
+  function reken(x, bpm, T){ var h; try { h = Luister.hoor(x, { akk: akk, delen: delen, begint: begint, bpm: bpm, T: T, capo: +s.capo || 0 }); } catch (e) { e.lm = true; throw e; } var l = Luister.leg(h, delen, akk); return { tempo: h.tempo, toon: h.toon, T: h.T, duur: l.duur, past: l.past, meet: h.meet }; }
+  function neem(x){
+    var eerst = z.hoort[0], h = reken(x, eerst ? eerst.tempo : parseFloat(String(s.bpm).replace(',', '.')) || null, eerst ? eerst.T : s.maat === '3/4' ? 3 : null);
+    if (eerst && (Math.abs(h.tempo / eerst.tempo - 1) > 0.08 || h.toon !== eerst.toon)) return begin('Dit stuk klinkt als een andere versie: ander tempo of andere toon. Ik heb het niet meegeteld.');
+    z.stukken.push(x); z.hoort.push(h); z.aan = null; toon();
+  }
+  function opnieuw(bpm, T){   // half, dubbel of een andere maat: dezelfde stukken nog eens lezen
+    leeg(); lijf.appendChild(el('p', { klasse: 'tm-uitleg', role: 'status', tekst: 'Even rekenen… Op een ouder toestel duurt dat wat langer.' }));
+    setTimeout(function(){ if (z.dicht) return; try { var l = z.stukken.map(function(x){ return reken(x, bpm, T); }); z.hoort = l; } catch (e) { toast('Zo raak ik er niet uit.'); } z.aan = null; toon(); }, 60);
+  }
+  function gemTempo(){ var n = z.hoort.length; return Math.round(10 * z.hoort.reduce(function(t, h){ return t + h.tempo; }, 0) / n) / 10; }
+  function toon(){
+    z.vraagt = null; leeg(); var h = z.hoort[0], bpm = gemTempo(), T = h.T, capo = +s.capo || 0, bpmNu = parseFloat(String(s.bpm).replace(',', '.')), past = Math.min.apply(null, z.hoort.map(function(q){ return q.past; })) >= 0.9;
+    var duur = z.hoort.reduce(function(l, q){ return l.concat(q.duur); }, []), v = Luister.vorm(delen, duur, T, Maatbalken.kort, vast), geleerd = v.some(function(q){ return q && q.gehoord; }), telt = vast.every(function(q, i){ return q || !delen[i].akk.length; }), naast = Luister.blad(delen, vast, duur, T, Maatbalken.kort);
+    if (naast.secties) v = v.map(function(q, i){ return naast.secties[i] || q; });      // het blad telt zelf, maar het origineel klinkt anders: toon hoe het klonk
+    var x = z.aan || { titel: s.title, tellen: T, noemer: 4, secties: delen.map(function(q, i){ var m = v[i] || { maten: los[i].maten, akkoorden: [], twijfel: [], geschat: true }; return { naam: q.naam, bron: q.bron, maten: m.maten, akkoorden: m.akkoorden, twijfel: m.twijfel, geschat: m.geschat, niveau: 2 }; }) }; z.aan = x;
+    lijf.appendChild(el('div', { klasse: 'lm-uit' }, [
+      el('div', null, [el('b', { tekst: kKomma(bpm) }), el('span', { tekst: 'BPM' })]), el('div', null, [el('b', { tekst: T + '/4' }), el('span', { tekst: 'maat' })]),
+      el('div', null, [el('b', { tekst: h.toon === capo ? '✓' : !h.toon ? '0' : (h.toon > 6 ? '−' + (12 - h.toon) : '+' + h.toon) }), el('span', { tekst: h.toon === capo ? (capo ? 'met je capo' : 'zelfde toon') : !h.toon ? 'zonder capo' : 'halve ' + (h.toon === 1 || h.toon === 11 ? 'toon' : 'tonen') })])]));
+    if (h.toon !== capo) lijf.appendChild(el('p', { klasse: 'lm-klein', tekst: 'Het origineel klinkt ' + (h.toon > 6 ? 12 - h.toon + ' halve ' + (h.toon === 11 ? 'toon' : 'tonen') + ' lager' : h.toon ? h.toon + ' halve ' + (h.toon === 1 ? 'toon' : 'tonen') + ' hoger' : 'even hoog') + ' dan je akkoorden zonder capo.' + (h.toon <= 6 ? h.toon ? ' Met de capo op vak ' + h.toon + ' speel je mee.' : ' Zonder capo speel je mee.' : '') }));
+    if (!past) lijf.appendChild(el('p', { klasse: 'k-zeg', role: 'status', tekst: 'De akkoorden op je blad passen niet goed bij wat ik hoorde. Is het het juiste nummer, en speelde er nog iets anders?' }));
+    lijf.appendChild(el('div', { klasse: 'lm-keus' }, [bpm >= 80 ? knop('Half zo snel', function(){ opnieuw(bpm / 2, T); }) : null, bpm <= 110 ? knop('Dubbel zo snel', function(){ opnieuw(bpm * 2, T); }) : null, knop(T === 4 ? 'Het is 3/4' : 'Het is 4/4', function(){ opnieuw(bpm, T === 4 ? 3 : 4); })]));
+    function vink(aan, tekst){ var i = el('input', { type: 'checkbox' }); i.checked = aan; return { i: i, rij: el('label', { klasse: 'k-vink' }, [i, el('span', { tekst: tekst })]) }; }
+    if (T === 3) lijf.appendChild(el('p', { klasse: 'lm-klein', tekst: 'Ik hoor 3/4, zoals een wals. Klopt dat niet, tik dan op Het is 4/4.' }));
+    var kTempo = vink(past, 'Tempo en maat overnemen' + (bpmNu && Math.abs(bpmNu - bpm) > 0.3 ? ' (nu ' + kKomma(bpmNu) + ' BPM)' : '')), kMaten = null, blad = null;
+    if (naast.secties || geleerd && !telt) {
+      kMaten = vink(!s.maten && past, s.maten ? 'Mijn eigen maten vervangen door deze' : 'Maten overnemen');
+      lijf.appendChild(el('p', { klasse: 'tm-uitleg', tekst: (naast.secties ? naast.anders === 0.5 ? 'Je blad telt de akkoorden dubbel zo lang als in het origineel. Zo klinkt het echt. ' : naast.anders === 2 ? 'Je blad telt de akkoorden half zo lang als in het origineel. Zo klinkt het echt. ' : 'Je blad telt een deel anders dan het origineel. Zo klinkt het echt. ' : '') + 'Zo leert de band je blad. Een vraagteken heb ik niet gehoord maar geschat.' })); lijf.appendChild(blad = el('div', { klasse: 'k-blad tm-blad' }));
+    } else lijf.appendChild(el('p', { klasse: 'tm-uitleg', tekst: telt ? naast.anders === 1 ? 'Je blad telt de maten al zelf, en dat klopt met wat ik hoorde.' : 'Je blad telt de maten al zelf. Ik hoorde te weinig duidelijke wissels om dat na te kijken. Een ander stuk helpt.' : 'Ik hoorde nog geen enkele wissel van begin tot einde. Een ander of langer stuk helpt.' }));
+    if (blad) {
+      var stapel = [], eerst = kMaten.i.checked; z.mb = Maatbalken.maak(blad, { houder: d, verbeter: function(o){
+        var p = null; if (o.doe === 'terug') x = Object.assign({}, x, { secties: stapel.pop() }); else { try { p = Maatbalken.pas(x, o); } catch (e) { return Promise.reject(e); } stapel.push(x.secties); x = Object.assign({}, x, { secties: p.secties }); kMaten.i.checked = true; }
+        x.terug = !!stapel.length; if (!x.terug) kMaten.i.checked = eerst; z.aan = x; z.mb.toon(x); return Promise.resolve(Object.assign({}, x, { ook: p ? p.ook : 0 })); } }); z.mb.toon(x);
+    }
+    lijf.appendChild(kTempo.rij); if (kMaten) lijf.appendChild(kMaten.rij);
+    lijf.appendChild(el('div', { klasse: 'k-voet' }, [knop('Nog een stuk', function(){ begin(); }), knop('Bewaren', function(){
+      var c = db.songs[id]; if (!c) { weg(); toast('Deze cover is op een ander toestel verwijderd.'); return toonCovers(); }
+      if (c.lyrics !== s.lyrics) { weg(); toast('Je blad is intussen veranderd. Luister nog eens.'); return coverKaart(id); }
+      var n = kamerNummer(id) || {}, oud = c.maten || {}, mee = kMaten && kMaten.i.checked;
+      if (!mee && !kTempo.i.checked) return dicht();
+      if (mee && JSON.stringify(c.maten || null) !== JSON.stringify(s.maten || null)) { weg(); toast('De maten zijn intussen op een ander toestel veranderd. Luister nog eens.'); return coverKaart(id); }
+      if (mee) c.maten = { tijd: Math.max(Date.now(), (n.tijd || 0) + 1, (oud.tijd || 0) + 1), blad: delen.map(function(q){ return q.naam; }), secties: x.secties.map(function(q){ return { naam: q.naam, bron: q.bron, maten: q.maten, akkoorden: q.akkoorden, twijfel: q.twijfel || [], geschat: !!q.geschat }; }) };
+      if (kTempo.i.checked) { c.bpm = String(Math.round(bpm)); c.maat = T === 3 ? '3/4' : ''; }
+      c.updated = stempel(c.updated); if (mee && n.songtool && !(c.updated > n.songtool + 1000)) c.maten.bij = c.updated; gewijzigd(); weg(); coverKaart(id); toast(mee ? 'Bewaard. De band speelt het voortaan zo.' : 'Bewaard.');
+    }, 'groot')]));
+  }
+  sluitVel(); begin();
+}
+function gebruikteAkkoordenRij(r){ var l = []; (r.match(/\[([^\]]+)\]/g) || []).forEach(function(g){ g.slice(1, -1).replace(/\s+\/|\/\s+|\|/g, ' ').split(/\s+/).forEach(function(a){ if (bAkkoordWoord(a)) l.push(a); }); }); return l; }
+function lmGeluid(blob){   // het opgenomen stukje als kale getallen, mono op 22050 per seconde
+  return blob.arrayBuffer().then(function(b){
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = Luister.SR, ctx; try { ctx = new OAC(1, sr, sr); } catch (e) { sr *= 2; ctx = new OAC(1, sr, sr); }
+    return new Promise(function(ok, mis){ var p = ctx.decodeAudioData(b, ok, mis); if (p && p.catch) p.catch(mis); }).then(function(a){
+      var k = a.numberOfChannels, n = a.length, x = new Float32Array(n); for (var c = 0; c < k; c++) { var q = a.getChannelData(c); for (var i = 0; i < n; i++) x[i] += q[i] / k; }
+      if (a.sampleRate === Luister.SR) return x; var y = new Float32Array(Math.floor(n / 2)); for (i = 0; i < y.length; i++) y[i] = (x[2 * i] + x[2 * i + 1]) / 2; return y;
+    });
+  });
+}
 // ---------- het origineel bij een cover: een mp3 die Tom zelf heeft ----------
 // De Studio zoekt ze in zijn collectie, of hij kiest ze hier. Dan leert de band tempo, delen en wissels zonder meetikken.
 function orStand(id){
