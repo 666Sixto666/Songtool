@@ -1612,6 +1612,22 @@ button.primair,.primair{ border-radius:999px !important; font-weight:600; backgr
 @media screen{
 /* ---------- Band: de repetitiekamer ---------- */
 @media (min-width:700px){ .d-delen .d-deel:last-child:nth-child(odd){ grid-column:1 / -1; } }
+/* iPhone: alle delen van het startscherm in één oogopslag */
+@media (max-width:699px){
+  .d-compact{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .d-compact::before{ display:none; }
+  .d-compact .d-deel{ margin:0; padding:10px 12px; min-height:62px; flex-wrap:wrap; gap:2px 8px; }
+  .d-compact .d-deel:last-child:nth-child(odd){ grid-column:1 / -1; }
+  .d-compact .d-bol{ display:none; }
+  .d-compact .d-deel b{ font-size:19px; }
+  .d-start .d-delen:not(.d-compact) .d-deel{ padding:12px 14px; min-height:62px; }
+  .d-start .d-album{ margin:10px 0 5px !important; padding:0 !important; min-height:0; }
+  .d-compact .d-groei{ flex:1 1 100%; }
+  .d-compact .d-badge{ position:absolute; top:10px; right:10px; font-size:10px; padding:2px 7px; }
+  .d-compact .d-deel .klein{ line-height:1.25; font-size:12px; }
+  .d-start .d-deel .d-groei .klein{ margin-top:2px; }
+  .d-start .d-vraag{ margin:4px 0 6px !important; font-size:26px !important; }
+}
 .b-lied{ border:1px solid var(--oc-line); border-radius:16px; background:linear-gradient(160deg,var(--oc-panel2),var(--oc-panel)); overflow:hidden; }
 .b-lied + .b-lied{ margin-top:0; }
 .b-liedkop{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none; border:0; box-shadow:none; border-radius:0; padding:14px 16px; min-height:60px; }
@@ -2066,7 +2082,7 @@ var SECTIES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Refrain', 'Bridge', 'S
 
 // Een recente iPhone legt de pagina onder de statusbalk, ook in de app op het beginscherm, terwijl de veilige zone
 // 0 kan blijven: de kopbalk zou dan onbereikbaar zijn. Geeft iOS de zone wel door, dan wint die (zie --top).
-var SONGTOOL_VERSIE = '1 jan, Luister mee';
+var SONGTOOL_VERSIE = '2 jan, betere oren';
 function opRecenteIphone(ua){ var m = /iPhone/.test(ua) && /Version\/(\d+)/.exec(ua); return !!m && parseInt(m[1], 10) >= 26; }
 if (opRecenteIphone(navigator.userAgent)) document.documentElement.style.setProperty('--top-safari', '50px');
 
@@ -2436,7 +2452,6 @@ function toonSonginfo(){
       (s.versies && s.versies.length) ? el('button', { tekst: 'Terug in de tijd…', onclick: toonTijd }) : null,
       el('button', { klasse: 'gevaar', tekst: 'Nummer verwijderen', onclick: function(){ sluitVel(); verwijderSong(s.id); } })])]);
 }
-function toonVersies(){ toonTijd(); }
 // tekst vervangen met een vorige versie als vangnet
 function zetTekst(s, tekst, reden){
   onthoud(s);
@@ -2776,6 +2791,11 @@ function opneemTekst(s, sectie){
   if (!sectie) return s.lyrics || '';
   return blokVan(s.lyrics).lijst.filter(function(b){ return b.naam === sectie; }).map(function(b){ return [b.kop].concat(b.regels).join('\n'); }).join('\n');
 }
+// Meer detail dan de standaard (±128 kbps): wat je hier inzingt, kan de demo worden. Kent een toestel dat niet, dan de gewone weg.
+function memoRecorder(stream, type){
+  var o = type ? { mimeType: type } : {};
+  try { return new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 192000 }, o)); } catch (e) { return new MediaRecorder(stream, type ? o : undefined); }
+}
 function opnemen(bestaand, zing){
   bladWeg();
   if (!window.MediaRecorder || !navigator.mediaDevices) { alert('Opnemen werkt niet in deze browser. Kies dan een bestaand geluidsbestand (bv. uit Dictafoon).'); return kiesMemoBestand(bestaand); }
@@ -2790,7 +2810,7 @@ function opnemen(bestaand, zing){
   kGeluid('auto');
   navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function(stream){
     var type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].filter(function(t){ return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || '';
-    var rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined), stukken = [], t0 = Date.now();
+    var rec = memoRecorder(stream, type), stukken = [], t0 = Date.now();
     if (!stop.isConnected || !$('vel').classList.contains('open')) { stream.getTracks().forEach(function(tr){ tr.stop(); }); return; }   // venster al dicht
     opname = { rec: rec, annuleer: false };
     var wakker = null;   // scherm aan houden zolang je opneemt
@@ -4239,6 +4259,7 @@ function tekenHoofd(){
   toonKop(); toonBalk(); toonUndo(); bandbalk();
   var toonVak = !isSong || (!isEditorStap() && modus === 'bewerk');
   vak.classList.toggle('verborgen', !toonVak);
+  vak.classList.toggle('d-start', hoofd === 'start');
   var voet = $('stapvoet'); voet.innerHTML = ''; voet.classList.toggle('verborgen', isSong && modus !== 'bewerk');
   if (toonVak) vak.innerHTML = '';
   if (isSong) { tekenStappenbalk(); if (toonVak) tekenStap(vak, voet); else if (modus === 'bewerk') voetVolgende(voet); return; }
@@ -4270,17 +4291,17 @@ function tekenStart(vak){
   vak.appendChild(kop('Maken'));
   vak.appendChild(el('div', { klasse: 'd-delen' }, [
     tegel('Ideeën', 'Invallen in woorden en geluid', f ? f + (f === 1 ? ' idee' : ' ideeën') : null, function(){ naarHoofd('fragments'); }),
-    tegel('Schrijven', 'Van idee naar afgewerkt nummer', n ? n + (n === 1 ? ' nummer' : ' nummers') : null, function(){ naarHoofd('writing'); }),
+    tegel('Schrijven', 'Van idee naar nummer', n ? n + (n === 1 ? ' nummer' : ' nummers') : null, function(){ naarHoofd('writing'); }),
     tegel('Opnemen', 'Van nummer naar master', st ? st + (st === 1 ? ' opname' : ' opnames') : null, function(){ naarHoofd('studio'); })]));
   vak.appendChild(kop('Spelen'));
-  vak.appendChild(el('div', { klasse: 'd-delen' }, [
+  vak.appendChild(el('div', { klasse: 'd-delen d-compact' }, [
     tegel('Repetitie', 'Spelen met een volledige band', null, function(){ if (MOBIEL) naarHoofd('repetitie'); else naarRepetitie(''); }),
     tegel('Live', 'Setlists maken en spelen', db.setlists.length ? db.setlists.length + (db.setlists.length === 1 ? ' setlist' : ' setlists') : null, kiesLive),
     tegel('Band', 'Samen spelen met ' + bandNaam(), bandNieuw() ? bandNieuw() + ' nieuw' : null, toonBand),
     tegel('Covers', 'Nummers van anderen spelen', nc ? nc + (nc === 1 ? ' cover' : ' covers') : null, toonCovers),
     tegel('Oefenen', 'Hals, gehoor en stem', null, toonOefenen)]));
   vak.appendChild(kop('Hulp'));
-  vak.appendChild(el('div', { klasse: 'd-delen' }, [
+  vak.appendChild(el('div', { klasse: 'd-delen d-compact' }, [
     tegel('Wegwijzer', 'Hoe je alles aansluit en gebruikt', null, toonSignaal)]));
   if (!verbonden()) vak.appendChild(nietVerbonden());
   vak.appendChild(el('p', { klasse: 'zacht klein d-stand', tekst: 'Versie ' + SONGTOOL_VERSIE + ' · ' + (navigator.standalone ? 'app op het beginscherm' : 'browser') + ' · ' + (verbonden() ? 'verbonden met Dropbox' + (syncFout ? ', probleem: ' + syncFout : '') : 'niet verbonden') + ' · ' + n + ' nummers op dit toestel' }));
